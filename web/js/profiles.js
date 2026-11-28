@@ -9,6 +9,7 @@
 //   sticker-device         { askWho: 'kids' | 'parent' | 'never', deviceId }
 //   sticker-broken-<date>  the text of a saved game that could not be read
 import { today } from './util.js';
+import { changed } from './vault.js';
 
 export const MAX_PROFILES = 4;
 const LIST = 'sticker-profiles', CURRENT = 'sticker-current', DEVICE = 'sticker-device';
@@ -18,7 +19,14 @@ const OLD_KEYS = ['stick-and-speak', 'sticker-proto-v2'];
 // fields of the running game that are kept in sticker-local-<id>, not in the saved game
 const LOCAL_FIELDS = ['kidName', 'mute'];
 
-const ls = localStorage;
+// every write and removal also asks for a new second copy (vault.js): localStorage alone loses its last writes when
+// the app is closed or killed right after them
+const ls = {
+  getItem: k => localStorage.getItem(k),
+  setItem: (k, v) => { localStorage.setItem(k, v); changed(); },
+  removeItem: k => { localStorage.removeItem(k); changed(); },
+};
+const allKeys = () => Object.keys(localStorage);
 const read = (key, fallback) => { try { const v = JSON.parse(ls.getItem(key)); return v == null ? fallback : v; } catch (e) { return fallback; } };
 const write = (key, value) => ls.setItem(key, JSON.stringify(value));
 const uuid = () => crypto.randomUUID ? crypto.randomUUID()
@@ -125,10 +133,10 @@ export function backup(ids) {
   ids.forEach(id => { if (has(id)) rec.profiles.push({ id, at: Date.now(), ...load(id) }); });
   if (rec.profiles.length) write(key, rec);
 }
-export function backups() { return Object.keys(ls).filter(k => k.startsWith(BACKUP)).sort().map(k => ({ key: k, ...read(k, { profiles: [] }) })); }
+export function backups() { return allKeys().filter(k => k.startsWith(BACKUP)).sort().map(k => ({ key: k, ...read(k, { profiles: [] }) })); }
 export function purgeBackups() {
   const limit = new Date(Date.now() - KEEP_DAYS * 864e5).toISOString().slice(0, 10);
-  Object.keys(ls).filter(k => k.startsWith(BACKUP) && k.slice(BACKUP.length) < limit).forEach(k => ls.removeItem(k));
+  allKeys().filter(k => k.startsWith(BACKUP) && k.slice(BACKUP.length) < limit).forEach(k => ls.removeItem(k));
 }
 
 /* ================= the backup file (backup.js) ================= */
@@ -140,7 +148,7 @@ export function replaceAll(profiles, currentId) {
   ls.setItem(CURRENT, profiles.some(p => p.id === currentId) ? currentId : profiles[0].id);
 }
 // bytes the saved games and everything else of the app take in localStorage (two bytes a character)
-export function size() { return Object.keys(ls).filter(k => k.startsWith('sticker-')).reduce((n, k) => n + (k.length + (ls.getItem(k) || '').length) * 2, 0); }
+export function size() { return allKeys().filter(k => k.startsWith('sticker-')).reduce((n, k) => n + (k.length + (ls.getItem(k) || '').length) * 2, 0); }
 
 /* ================= the device ================= */
 export function device() {
@@ -166,7 +174,7 @@ export function migrate() {
 }
 // a parent's "Reset everything" on the Testing tab: every profile, the device record and the old saves
 export function wipe() {
-  Object.keys(ls).filter(k => k.startsWith('sticker-') || OLD_KEYS.includes(k)).forEach(k => ls.removeItem(k));
+  allKeys().filter(k => k.startsWith('sticker-') || OLD_KEYS.includes(k)).forEach(k => ls.removeItem(k));
 }
 
 export const Profiles = { list, has, current, create, switch: switchTo, remove, load, save, patch, setLocal, device, setDevice, migrate, lastPlayed, wipe,

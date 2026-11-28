@@ -4,6 +4,7 @@ import { PRAISE } from './phrases.js';
 import { one } from './util.js';
 import { Profiles } from './profiles.js';
 import { starsOf } from './doc.js';
+import { flush } from './vault.js';
 
 /* ================= state ================= */
 // a new game; a profile's saved game is laid over it
@@ -93,6 +94,7 @@ export function useProfile(id, played = true) {
   if (S.musicVol == null) S.musicVol = S.music === false ? 0 : 50;
   S.parentWho = S.parentWho || '';
   if (S.voiceVol == null) S.voiceVol = 100;      // voice volume 0..100
+  if (S.sfxVol == null) S.sfxVol = 100;          // sound effects volume 0..100 (task 7.5): beeps, coins, the motor, sticker sounds
   if (!LANGS.some(l => l[0] === S.lang)) S.lang = deviceLang();   // language of the instructions (3.10)
   if (!AVATARS.includes(S.avatar)) S.avatar = freeAvatar(id);    // the picture on "Who's playing?"
   if (S.hints == null) S.hints = true;           // spoken task instructions in lessons; praise and English words always play
@@ -140,7 +142,8 @@ export const sceneOpen = id => Object.keys(S.bought).some(k => S.bought[k] > 0 &
 // the daily limit set by a parent (0 = none)
 export function timeUp() { return S.limit > 0 && S.usedMs >= S.limit * 60000; }
 // a parent's "Reset everything"
-export function resetAll() { Profiles.wipe(); location.reload(); }
+// (the second copy is made empty first: the old one would bring everything back at the next start, vault.js)
+export function resetAll() { Profiles.wipe(); flush().then(() => location.reload()); }
 
 /* ================= progress ================= */
 export const isDone = (tr, i) => !!S.prog[tr][i];
@@ -152,11 +155,17 @@ export const doneCount = tr => Object.keys(S.prog[tr]).length;
 export const wordsOf = ls => THEMES[ls.theme].slice(ls.part * 4, ls.part * 4 + 4).map(x => x[0]);
 export const learnedWords = () => TRACKS.main.lessons.flatMap((ls, i) => isDone('main', i) && ls.kind === 'words' ? wordsOf(ls) : []);
 export const learnedLetters = () => TRACKS.abc.lessons.filter((ls, i) => isDone('abc', i) && ls.kind === 'letter').map(ls => ls.li);
-// a level opens when the one before it is finished (or the parent opens them all)
-export function levelOpen(tr) {
+// a level opens when the one before it is finished (levelEarned), or when a grown-up opened it early in the parent
+// zone: S.openTo is the number of the highest level opened that way, the ones before it open with it (task 7.3);
+// S.lvl2open is Testing's "Open all levels"
+export function levelEarned(tr) {
   if (!TRACKS[tr]) return false;   // a placeholder level, no lessons yet (data.js LEVELS)
   const n = LEVELS.findIndex(l => l[0] === tr), before = n > 0 ? LEVELS[n - 1][0] : null;
-  return !before || !!S.lvl2open || nextIdx(before) >= TRACKS[before].lessons.length;
+  return !before || nextIdx(before) >= TRACKS[before].lessons.length;
+}
+export function levelOpen(tr) {
+  if (!TRACKS[tr]) return false;
+  return !!S.lvl2open || LEVELS.findIndex(l => l[0] === tr) < (S.openTo || 0) || levelEarned(tr);
 }
 export const learnedChunks = () => TRACKS.lvl2.lessons.filter((ls, i) => isDone('lvl2', i) && ls.kind === 'chunk').map(ls => ls.ci);
 export function chunkPool(ci) {

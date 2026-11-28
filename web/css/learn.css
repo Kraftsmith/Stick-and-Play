@@ -1,5 +1,5 @@
 /* The lesson path: level tabs, the line of lessons. */
-#ptitle { pointer-events: auto; display: flex; justify-content: center; gap: 16px; top: 28px; }
+#ptitle { pointer-events: auto; display: flex; justify-content: center; gap: 16px; top: 28px; transform-origin: 50% 0; }
 .lvtab { font-family: inherit; font-size: 34px; font-weight: 800; padding: 10px 30px; border-radius: 30px; border: 3px solid #fff; cursor: pointer;
   background: #fffdf6; color: #6d5a47; box-shadow: 0 5px 0 #d8ccb4; }
 .lvtab.on { background: #f28743; color: #fff; box-shadow: 0 5px 0 #c35f22; }

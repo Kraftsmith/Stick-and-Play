@@ -147,6 +147,12 @@ function showLabel(el) {
   l.className = 'label'; l.textContent = STICKERS[el._it.k].w;
   l.style.left = (r.x + r.w / 2) + 'px'; l.style.top = Math.max(10, r.y - 70) + 'px';
   $('album').appendChild(l); setTimeout(() => l.remove(), 1500);
+  // the toolbar opened by the same tap: the name goes above it, or under the sticker, never over its buttons
+  const t = $('tools');
+  if (t.classList.contains('on')) {
+    const tr = rectIn(t), lr = rectIn(l);
+    if (overlap(tr, lr)) l.style.top = (tr.y - lr.h - 8 >= 10 ? tr.y - lr.h - 8 : Math.max(r.y + r.h, tr.y + tr.h) + 8) + 'px';
+  }
   // the name; a rare or special sticker then makes its own sound, a special one plays its little scene with it
   const k = el._it.k;
   if (STICKER_FX[k]) sayThenSound(k, [en(STICKERS[k].w)], () => act(el)); else say(en(STICKERS[k].w));
@@ -392,7 +398,7 @@ function dragPlaced(el) {
     if (ptrs.size === 2) {
       const [a, b] = [...ptrs.values()];
       pinch = { d: Math.hypot(b.x - a.x, b.y - a.y), ang: Math.atan2(b.y - a.y, b.x - a.x), s: el._it.s, r: el._it.r };
-      off = null; moved = true; $('shelf').classList.remove('hot');
+      off = null; moved = true; $('shelf').classList.remove('hot'); raise(el);
     }
   });
   el.addEventListener('pointermove', ev => {
@@ -406,7 +412,7 @@ function dragPlaced(el) {
       applyT(el); return;
     }
     if (!off) return;
-    if (Math.hypot(q.x - startQ.x, q.y - startQ.y) > 8) moved = true;
+    if (!moved && Math.hypot(q.x - startQ.x, q.y - startQ.y) > 8) { moved = true; raise(el); }
     [el._it.x, el._it.y] = inPage(q.x - off.x, q.y - off.y, 620);
     $('shelf').classList.toggle('hot', moved && overShelf(q));   // the shelf lights up: let go and the sticker goes back
     applyT(el);
@@ -423,12 +429,39 @@ function dragPlaced(el) {
   };
   el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
 }
+/* ---- layers (SPEC 3.7, task 8.1) ----
+   A sticker that is dragged or pinched comes to the front, as before. A plain tap no longer does: it opens the toolbar,
+   and the toolbar's "forward" and "behind" move the sticker one step past the sticker it overlaps above or below
+   (a cow behind the fence, a pizza on the plate). Each change numbers the page 1..n again, so z stays small and
+   never climbs over the toolbar (z-index 60), as it could after many touches when every touch added one. */
+// the page's stickers bottom to top; equal z keep the page's order, which is how they are drawn
+const stack = () => sceneData().map((it, n) => [it, n]).sort((a, b) => a[0].z - b[0].z || a[1] - b[1]).map(p => p[0]);
+function restack(order) {
+  order.forEach((it, n) => { it.z = n + 1; });
+  $('page').querySelectorAll('.placed').forEach(e => { if (e._it && order.includes(e._it)) e.style.zIndex = e._it.z; });
+  save(); limitMotion();
+}
+// the sticker being dragged or pinched goes on top of the others
+function raise(el) {
+  const order = stack(), it = el._it;
+  if (order[order.length - 1] === it || !order.includes(it)) return;
+  restack([...order.filter(o => o !== it), it]);
+}
+// dir -1: one step behind, +1: one step forward; past the nearest overlapping sticker that way. false: none there
+const overlap = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+function layer(el, dir) {
+  const it = el._it, order = stack(), at = order.indexOf(it), r = rectIn(el);
+  const near = [...$('page').querySelectorAll('.placed')].filter(e => e !== el && order.includes(e._it) && overlap(r, rectIn(e)))
+    .map(e => order.indexOf(e._it)).filter(n => dir < 0 ? n < at : n > at);
+  if (!near.length) return false;
+  const target = order[dir < 0 ? Math.max(...near) : Math.min(...near)], rest = order.filter(o => o !== it);
+  rest.splice(rest.indexOf(target) + (dir < 0 ? 0 : 1), 0, it);
+  restack(rest);
+  return true;
+}
 function select(el) {
   document.querySelectorAll('.placed.sel').forEach(e => e.classList.remove('sel'));
   selected = el; el.classList.add('sel');
-  // the touched sticker comes to the front
-  const it = el._it, top = Math.max(...sceneData().map(i => i.z));
-  if (it.z < top || sceneData().filter(i => i.z === top).length > 1) { it.z = top + 1; applyT(el); save(); limitMotion(); }
   // a sticker mid-animation (the landing pop) reports a wrong size: place the toolbar when it settles
   const anim = el.getAnimations().find(a => a.playState === 'running' && a.effect && !(a.effect.getTiming().iterations === Infinity));
   if (anim) { anim.onfinish = () => { if (selected === el) select(el); }; return; }
@@ -459,6 +492,10 @@ $('tools').querySelectorAll('button').forEach(b => b.onclick = ev => {
     case 'down': it.s = Math.max(S_MIN, +(it.s - S_STEP).toFixed(2)); break;
     case 'rot': it.r = (it.r + 30) % 360; break;
     case 'flip': it.f = !it.f; break;
+    // nothing to go past that way: the sticker gives a small shake, no "wrong" sound
+    case 'fwd': case 'bwd':
+      if (!layer(selected, b.dataset.t === 'fwd' ? 1 : -1)) selected.animate([{ translate: '0 0' }, { translate: '-6px 0' }, { translate: '6px 0' }, { translate: '0 0' }], { duration: 260 });
+      break;
   }
   save(); applyT(selected); select(selected);
 });

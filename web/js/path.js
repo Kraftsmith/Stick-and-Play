@@ -1,5 +1,5 @@
 // The lesson path: one line of lessons per level, scrolled sideways, centred on the current lesson.
-import { $, scale } from './stage.js';
+import { $, scale, rectIn } from './stage.js';
 import { U } from './session.js';
 import { S, save, nextIdx, levelOpen, starsOf } from './state.js';
 import { TRACKS, LEVELS, THEMES, iconOf, picOf } from './data.js';
@@ -12,6 +12,11 @@ import { Premium, lessonLocked } from './premium.js';
 import { openParent } from './parent.js';
 
 // "Play" on the home screen opens the path, on the level the child played last
+// It hops when the child has not finished a lesson or a game today (SPEC 4, task 8.3): on a new day, and on the very
+// first start, it calls the child to the lessons; after one circle it rests, and Play and Stick are an equal choice.
+// The calendar day of the device, not UTC: "today" is the child's day.
+export const playNudge = () => { const t = S.stats.lastLessonAt; return !t || new Date(t).toDateString() !== new Date().toDateString(); };
+onEnter('home', () => $('playBtn').classList.toggle('nudge', playNudge()));
 $('playBtn').onclick = () => { sfx.pop(); U.pathTr = S.lastTrack && TRACKS[S.lastTrack] && levelOpen(S.lastTrack) ? S.lastTrack : 'main'; go('path'); };
 /* ================= lesson path ================= */
 function renderPath() {
@@ -23,6 +28,7 @@ function renderPath() {
     if (!levelOpen(b.dataset.tr)) { sfx.no(); return; }
     if (b.dataset.tr !== U.pathTr) { U.pathTr = b.dataset.tr; S.lastTrack = U.pathTr; save(); sfx.pop(); renderPath(); }
   });
+  fitTabs();
   // a single line of circles joined by connectors; a small theme tag sits above the first lesson of each theme.
   // The last circle of a theme is its finish: bigger, in a chequered ring, with a cup that lights up when it is done,
   // and a dotted gap leads from it to the next theme (feedback 2026-11-17: the end of a theme did not stand out)
@@ -52,6 +58,23 @@ function renderPath() {
     sfx.pop(); startLesson(U.pathTr, cur < T.lessons.length && !lessonLocked(U.pathTr, cur) ? cur : i);
   });
 }
+
+// The level tabs sit between Back and the coin counter, centred in the room left there, and get smaller when it is
+// short (2026-11-28: on a 16:10 tablet the tab "10" hid under the coins; the counter grows with the number, and the
+// corner buttons follow the window's edges while the tabs are in the frame).
+const TAB_GAP = 20, LOCK_OUT = 10;   // the room kept on each side; how far the lock badge of the last tab sticks out
+function fitTabs() {
+  const row = $('ptitle'), tabs = row.children;
+  if (!tabs.length) return;
+  row.style.left = row.style.right = row.style.scale = '';
+  const b = rectIn($('back')), c = rectIn($('coins'));
+  const lo = b.w ? b.x + b.w + TAB_GAP : TAB_GAP, hi = c.w ? c.x - TAB_GAP : 1280 - TAB_GAP;
+  row.style.left = lo + 'px'; row.style.right = (1280 - hi) + 'px';
+  const first = rectIn(tabs[0]), last = rectIn(tabs[tabs.length - 1]);
+  const need = last.x + last.w + LOCK_OUT - first.x, room = hi - lo;
+  if (need > room) row.style.scale = (room / need).toFixed(3);
+}
+addEventListener('resize', () => { if (U.current === 'path') fitTabs(); });
 
 // swipe the path sideways with a finger or mouse
 (() => {

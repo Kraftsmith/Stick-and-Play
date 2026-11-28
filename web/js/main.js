@@ -1,25 +1,5 @@
-// Stick & Play: the entry point. Importing a screen module registers it with the navigation; boot() starts the app.
-import './path.js';
-import './quiz.js';
-import './trace.js';
-import './puzzle.js';
-import './pairs.js';
-import './lines.js';
-import './race.js';
-import './album.js';
-import './collection.js';
-import './parent.js';
-import { $ } from './stage.js';
-import { registerOffline, fullscreenOnFirstTouch } from './platform.js';
-import { VERSION } from './version.js';
-import { boot } from './startup.js';
-import { Cloud } from './cloud.js';
-import { Premium } from './premium.js';
-
-/* ================= start ================= */
-$('note').textContent = 'Stick & Play · ' + VERSION;
-registerOffline();
-fullscreenOnFirstTouch();
-Cloud.init();
-Premium.init();
-boot();
+// Stick & Play: the entry point. The second copy of what the app keeps on the device is read first (vault.js): when
+// localStorage lost what the copy has (the app was closed before its last writes reached the disk), the copy is put
+// back before any module reads the device. Then the app itself (app.js).
+import { restore } from './vault.js';
+restore().catch(() => {}).then(() => import('./app.js'));
