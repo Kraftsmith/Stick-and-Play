@@ -103,6 +103,7 @@ let frLang = deviceLang();
 let frStep = 'form', frKids = [], frWays = false;   // frWays: the server offers a way to sign in
 Cloud.providers().then(w => { frWays = w.length > 0; if (U.current === 'firstrun' && frStep === 'form') renderFirstRun(); });
 function frShow() {
+  $('firstrun').dataset.step = frStep;   // on a phone the name and the language step aside for the sign-in (startup.css)
   $('frForm').style.display = frStep === 'kids' ? 'none' : '';
   $('frAct').style.display = frStep === 'form' ? '' : 'none';
   $('frSign').style.display = frStep === 'signin' || frStep === 'promo' ? '' : 'none';

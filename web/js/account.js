@@ -129,20 +129,23 @@ export function mountSignIn(el, { lang, firstRun = false, onDone, onBack }) {
     const off = busy ? 'disabled' : '';
     const pass = (id, ph, ac) => `<input type="${shown ? 'text' : 'password'}" id="${id}" placeholder="${ph}" autocomplete="${ac}" maxlength="128" ${off}>
       <button class="sishow ${shown ? 'on' : ''}" id="siShow" type="button" ${off}>${t.show}</button>`;
-    el.innerHTML = `<div class="signin ${busy ? 'busy' : ''}">${
-      mode === 'form' ? `<div class="sirow"><input type="email" id="siEmail" placeholder="${t.emailPh}" value="${esc(email)}" autocomplete="email" ${off}></div>
-          <div class="sirow">${pass('siPass', t.pass, 'current-password')}</div>
-          <div class="sirow"><button class="on" id="siIn" ${off}>${t.ok}</button><button id="siUp" ${off}>${t.create}</button></div>
+    // the error stays next to the buttons, where it is seen with the on-screen keyboard up. On a phone held sideways
+    // the form is in two columns (parent.css): what has the class sif takes one of them
+    const errLine = err ? `<div class="sierr ${mode === 'form' ? 'sif' : ''}">${err}</div>` : '';
+    el.innerHTML = `<div class="signin ${mode === 'forgot' ? '' : 'two'} ${busy ? 'busy' : ''}">${
+      mode === 'form' ? `<div class="sirow sif"><input type="email" id="siEmail" placeholder="${t.emailPh}" value="${esc(email)}" autocomplete="email" ${off}></div>
+          <div class="sirow sif">${pass('siPass', t.pass, 'current-password')}</div>
+          <div class="sirow ${err ? 'sif' : ''}"><button class="on" id="siIn" ${off}>${t.ok}</button><button id="siUp" ${off}>${t.create}</button></div>
+          ${errLine}
           <div class="sinote">${t.passNote}</div>
           <button class="silink" id="siForgot" ${off}>${t.forgot}</button>`
       : mode === 'forgot' ? `<div class="sinote">${t.forgotNote}</div>
           <div class="sirow"><input type="email" id="siEmail" placeholder="${t.emailPh}" value="${esc(email)}" autocomplete="email" ${off}>
-          <button class="on" id="siSend" ${off}>${t.send}</button><button id="siBack" ${off}>${t.back}</button></div>`
+          <button class="on" id="siSend" ${off}>${t.send}</button><button id="siBack" ${off}>${t.back}</button></div>${errLine}`
       : `<div class="sinote">${t.codeAsk} <b>${esc(email)}</b></div>
-          <div class="sirow"><input type="text" id="siCode" inputmode="numeric" maxlength="6" placeholder="······" autocomplete="one-time-code" ${off}></div>
-          <div class="sirow">${pass('siNew', t.newPass, 'new-password')}</div>
-          <div class="sirow"><button class="on" id="siSet" ${off}>${t.setPass}</button><button id="siAgain" ${off}>${t.again}</button><button id="siBack" ${off}>${t.back}</button></div>`}
-      ${err ? `<div class="sierr">${err}</div>` : ''}
+          <div class="sirow sif"><input type="text" id="siCode" inputmode="numeric" maxlength="6" placeholder="······" autocomplete="one-time-code" ${off}></div>
+          <div class="sirow sif">${pass('siNew', t.newPass, 'new-password')}</div>
+          <div class="sirow"><button class="on" id="siSet" ${off}>${t.setPass}</button><button id="siAgain" ${off}>${t.again}</button><button id="siBack" ${off}>${t.back}</button></div>${errLine}`}
       ${onBack && mode === 'form' ? `<button class="silink" id="siLeave" ${off}>${t.back}</button>` : ''}</div>`;
     const on = (id, fn) => { const b = el.querySelector('#' + id); if (b) b.onclick = fn; };
     const val = id => { const i = el.querySelector('#' + id); return i ? i.value : ''; };

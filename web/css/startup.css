@@ -58,3 +58,23 @@
 .frlangs .lpick { font-size: 28px; }
 .kidrow .frlangs { flex: none; }
 .kidrow .frlangs .lpick { font-size: 22px; }
+/* A small window (a phone, 2026-11-28): the card is drawn --pz times larger, as the parent zone (js/stage.js), takes
+   the window's height, scrolls if it must and stays above the on-screen keyboard. While the sign-in or the promo
+   code is open, the name and the language step aside: the keyboard leaves little room. */
+#stage.small .frcard { left: calc(640px - var(--pw) * var(--pz) / 2); right: auto; width: var(--pw); padding: 26px 40px;
+  transform: scale(var(--pz)); transform-origin: 0 0; }
+/* on a tablet the card is as it was until the keyboard comes up */
+#stage.small .frcard, #stage.kb .frcard { top: calc(14px - var(--by) + var(--st)); overflow-y: auto; touch-action: pan-y;
+  max-height: calc((800px + 2 * var(--by) - var(--st) - var(--sb) - 28px - var(--kb)) / var(--pz)); }
+#stage.small .frtitle { margin-bottom: 22px; }
+#stage.small .frrow { margin-bottom: 18px; }
+#stage.small .fract { margin-top: 24px; }
+#stage.small #firstrun[data-step="signin"] #frForm > .frrow, #stage.small #firstrun[data-step="promo"] #frForm > .frrow { display: none; }
+#stage.small #frSign { margin-top: 0; }
+/* a phone held upright (a browser): the labels over their fields */
+#stage.small:not(.wide) .frcard { padding: 26px 28px; }
+#stage.small:not(.wide) .frrow { flex-wrap: wrap; gap: 8px 22px; }
+#stage.small:not(.wide) #frForm > .frrow > span:first-child { width: 100%; }
+#stage.small:not(.wide) .fract .btn { min-width: 220px; }
+#stage.small:not(.wide) .kidrow { flex-wrap: wrap; }
+#stage.small:not(.wide) .kidrow .kmid { width: 260px; }

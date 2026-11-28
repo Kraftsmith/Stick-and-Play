@@ -25,7 +25,7 @@ Any static server works (ES modules need http://, not file://). The VS Code laun
 | `js/profiles.js` | Children's profiles in `localStorage`: the list, the playing one, each profile's saved game and device-only record (keys in `Specs/features/startup.md` 5) |
 | `js/state.js` | The running game `S` of the playing profile (`useProfile(id)` refills it), repairs of old saves, progress helpers, the daily limit |
 | `js/session.js` | Screen state that is not saved (`U`): the open screen, streak, level, album page |
-| `js/stage.js`, `js/util.js` | The 1280×800 frame, scaled to fit the window, and the stage that fills the rest of the window around it (screen backgrounds bleed to the edges, edge controls follow the safe area); pointer maths in frame pixels; small pure helpers |
+| `js/stage.js`, `js/util.js` | The 1280×800 frame, scaled to fit the window, and the stage that fills the rest of the window around it (screen backgrounds bleed to the edges, edge controls follow the safe area); the on-screen keyboard, which never scales the game, and the larger grown-up's panel of a small window (`Specs/features/startup.md` 3.6); pointer maths in frame pixels; small pure helpers |
 | `js/audio.js` | Voice (recorded clips, else speech synthesis, else the native TTS plugin), sound effects, music |
 | `js/platform.js` | Browser vs Capacitor: the native TTS bridge, service worker registration, full screen on phones |
 | `js/ui.js` | Coins, confetti, the overlay card, the greeting |

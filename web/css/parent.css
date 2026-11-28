@@ -123,6 +123,21 @@
 .signin .sishow.on { background: #e4efe0; border-color: #466c67; }
 .signin .sirow input[type=password] { letter-spacing: 2px; }
 .signin .sirow input[type=password]::placeholder { letter-spacing: normal; }
+/* The panel is --pw wide in its own px and drawn --pz times larger (js/stage.js, 2026-11-28): on a tablet that is
+   960 px at full size, as before; on a phone it is larger and wider, and runs down to the window's bottom edge.
+   With the on-screen keyboard up it takes the whole height above the keyboard, over the title, Back and sound. */
+.pstats { left: calc(640px - var(--pw) * var(--pz) / 2); right: auto; width: var(--pw); bottom: auto;
+  height: calc((800px - 130px - 28px) / var(--pz)); transform: scale(var(--pz)); transform-origin: 0 0; }
+#stage.small .pstats { height: calc((800px + var(--by) - var(--sb) - 130px - 12px) / var(--pz)); }
+#stage.kb .pstats { top: calc(12px - var(--by)); height: calc((800px + 2 * var(--by) - var(--kb) - 24px) / var(--pz)); }
+#stage.kb #parent .title, #stage.kb .back, #stage.kb .mute { visibility: hidden; }
+/* a phone held sideways: e-mail and password side by side (the code and the new password too), the error next to
+   the buttons, so the whole form fits above the keyboard */
+#stage.small.wide .signin.two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: center; }
+#stage.small.wide .signin.two > * { grid-column: 1 / -1; }
+#stage.small.wide .signin.two > .sif { grid-column: auto; }
+#stage.small.wide .signin.two .sirow + .sirow { margin-top: 0; }
+#stage.small.wide .signin.two .sinote, #stage.small.wide .signin.two > .sierr.sif { margin: 0; }
 /* the language of each child in its row (startup.md 3.5) */
 .pkid .pklang .lpick { font-size: 22px; }
 .pkid .pklang .lpick .lpcur { min-width: 8.5em; min-height: 72px; border-width: 2px; border-color: #c9c7bd; border-radius: 16px; }
