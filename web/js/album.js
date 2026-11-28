@@ -98,11 +98,13 @@ function renderAlbum() {
 }
 // a cell's state (features/stick.md 4): 'new' not bought, 'have' pieces on the shelf, 'done' every piece is on a page
 function cellState(k) { return S.inv[k] > 0 ? 'have' : S.bought[k] ? 'done' : 'new'; }
+// a piece of this sticker can be bought right now: what a drop on the page does and how the cell looks follow this one rule
+const canBuy = k => !timeUp() && !stickerLocked(STICKERS[k].set) && S.coins >= STICKERS[k].price;
 function renderShelf() {
   const shelf = $('shelf');
   shelf.innerHTML = keysOf(U.sceneId).map(k => {
     const st = STICKERS[k], state = cellState(k);
-    return `<div class="tk ${st.rarity} ${state} ${trial && trial.k === k ? 'trying' : ''}" data-k="${k}">${pic(st)}`
+    return `<div class="tk ${st.rarity} ${state} ${canBuy(k) ? 'can' : ''} ${trial && trial.k === k ? 'trying' : ''}" data-k="${k}">${pic(st)}`
       + (state === 'have' ? (S.inv[k] > 1 ? `<b>${S.inv[k]}</b>` : '') : `<span class="price">${I.coin}${st.price}</span>`)
       + (state === 'done' ? '<i class="got">✓</i>' : '') + '</div>';
   }).join('');
@@ -110,8 +112,7 @@ function renderShelf() {
 }
 // on entering: the stickers the coins are enough for hop once, one after another (features/stick.md 4)
 function hopAffordable() {
-  if (stickerLocked(U.sceneId)) return;
-  [...$('shelf').querySelectorAll('.tk:not(.have)')].filter(t => S.coins >= STICKERS[t.dataset.k].price)
+  [...$('shelf').querySelectorAll('.tk.can:not(.have)')]
     .forEach((t, i) => setTimeout(() => { t.classList.remove('hop'); void t.offsetWidth; t.classList.add('hop'); }, 400 + i * 160));
 }
 // the very first album: a hand drags a sticker from the shelf to the page, once (features/stick.md 3)
@@ -211,7 +212,7 @@ function dragFromShelf(t) {
     if (!wasDrag) { nameSticker(k); return; }
     if (!onPage(q)) return;
     if (S.inv[k] > 0) placeFromShelf(k, q);
-    else if (!stickerLocked(STICKERS[k].set) && S.coins >= STICKERS[k].price) buyDrop(k, q);
+    else if (canBuy(k)) buyDrop(k, q);
     else startTrial(k, q);
   };
   t.addEventListener('pointerup', up);
