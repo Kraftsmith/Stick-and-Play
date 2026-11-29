@@ -5,6 +5,12 @@ import { I } from '../web/js/icons.js';
 import { STICKERS } from '../web/js/data.js';
 
 const WEB = '../web/';
+// the header: the family's page for a browser that is signed in (Specs/features/account.md 3.7). No request is made: the
+// record is left by the sign-in of the site or of the game; storage may be closed, then it is just "Log in".
+try {
+  const m = JSON.parse(localStorage.getItem('sp-web-session') || 'null'), a = document.getElementById('account');
+  if (m && m.id) { a.href = '/account/'; a.textContent = 'Our family'; }
+} catch (e) {}
 const $ = s => document.querySelector(s);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const fileOf = w => w.toLowerCase().replace(/ /g, '-');

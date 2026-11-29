@@ -52,6 +52,9 @@ h3 { font-size: 21px; line-height: 1.25; font-weight: 800; }
 .links a:hover, .links a:focus-visible { color: var(--ink); border-bottom-color: var(--play-b); }
 .lang { margin-left: auto; }
 .lang select { font: inherit; font-size: 15px; font-weight: 700; color: var(--ink); background: #fff; border: 2px solid #493c5026; border-radius: 14px; padding: 8px 10px; max-width: 108px; }
+.account { font-size: 16px; font-weight: 800; text-decoration: none; padding: 8px 12px; border-radius: 14px; white-space: nowrap; }
+.account:hover { background: #fff1d2; }
+@media (max-width: 620px) { .top { gap: 8px; } .top .lang { display: none; } .account { margin-left: auto; } .account, .top .btn.small { font-size: 15px; padding-inline: 10px; } }
 @media (min-width: 900px) { .links { display: flex; } }
 @media (max-width: 420px) { .logo { font-size: 17px; } }
 
