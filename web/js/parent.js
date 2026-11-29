@@ -19,7 +19,7 @@ import { langPick, wireLangPick } from './langpick.js';
 import { Cloud } from './cloud.js';
 import { mountAccount } from './account.js';
 import { saveBackupFile, readBackup, restoreBackup } from './backup.js';
-import { flush, vaultLog } from './vault.js';
+import { seal, vaultLog } from './vault.js';
 import { Premium, FREE } from './premium.js';
 import { mountPremium, premiumText } from './paywall.js';
 
@@ -314,7 +314,7 @@ function deviceWire() {
     if (!confirm(t.loadAsk(got.date, kids))) { e.target.value = ''; return; }
     save();
     if (!restoreBackup(got.file, !!Cloud.account())) { fileNote = { text: t.fileErr.room, bad: true }; showStats(); return; }
-    detach(); flush().then(() => location.reload());
+    detach(); seal().then(() => location.reload());
   };
 }
 // Testing: what the last cold start did (startup.md 10)

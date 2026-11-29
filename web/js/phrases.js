@@ -47,7 +47,6 @@ export const PHRASES = {
   tapBall:        { ru: 'Нажми на шарик!', de: 'Tipp auf eine Kugel!', fr: 'Touche une boule !' },
   whereTo:        { ru: 'А теперь — куда его поставить!', de: 'Und jetzt: Wohin damit?', fr: 'Et maintenant, où la mettre ?' },
   // album and stickers (album.js)
-  newAlbum:       { ru: 'И новый альбом!', de: 'Und ein neues Album!', fr: 'Et un nouvel album !' },
   moreCoins:      { ru: 'Ещё немного монет! Пойдём играть?', de: 'Noch ein paar Münzen! Spielen wir?', fr: 'Encore quelques pièces ! On va jouer ?' },
   setDone:        { ru: 'Весь набор собран!', de: 'Das ganze Set ist komplett!', fr: 'Toute la collection est complète !' },
   cup:            { ru: 'Тебе кубок!', de: 'Ein Pokal für dich!', fr: 'Une coupe pour toi !' },

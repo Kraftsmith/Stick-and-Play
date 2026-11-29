@@ -3,8 +3,8 @@
 import { Cloud } from './cloud.js';
 import { $, frame, pt, rectIn, capture, bleed } from './stage.js';
 import { U } from './session.js';
-import { S, save, sceneOpen, timeUp } from './state.js';
-import { stickerLocked } from './premium.js';
+import { S, save, timeUp } from './state.js';
+import { stickerLocked, albumOpen } from './premium.js';
 import { openParent, labelSleep } from './parent.js';
 import { SCENES, SETS, STICKERS, STICKER_FX, MAX_MOVING, pic, iconOf } from './data.js';
 import { BG } from './gen/art.js';
@@ -15,16 +15,15 @@ import { go, onEnter, onLeave } from './nav.js';
 
 /* ================= buying (features/stick.md 5) ================= */
 // Spends the coins and counts the sticker as bought. Where the new piece goes (the shelf or straight onto the page)
-// is up to the caller. Returns null if the coins are short, else { first, newPage }: the child's first piece of this
-// sticker, and the first sticker of its set (the album opens with it).
+// is up to the caller. Returns null if the coins are short, else { first }: the child's first piece of this sticker.
 export function buySticker(st) {
   if (S.coins < st.price) return null;
-  const first = !S.bought[st.key], newPage = !sceneOpen(st.set);
+  const first = !S.bought[st.key];
   S.coins -= st.price;
   S.bought[st.key] = (S.bought[st.key] || 0) + 1;
   save(); renderCoins(true);
   Cloud.pushSoon();   // a purchase goes to the cloud copy at once (cloud-sync.md 4.4)
-  return { first, newPage };
+  return { first };
 }
 // Giving a sticker back (features/stick.md 5): half the price comes back, the piece is no longer the child's.
 export const refundOf = st => Math.floor(st.price / 2);
@@ -53,7 +52,8 @@ export function checkSetComplete(setId) {
 }
 
 /* ================= album ================= */
-// features/stick.md: every album page can be opened; one is open (lit) once a sticker of its set is bought.
+// features/stick.md: every album page can be opened, and looks open, with stickers or without; only an album outside the
+// free plan without a sticker of the child's is dimmed (premium.js albumOpen).
 // Its shelf holds all 12 stickers of the set; a sticker not bought (or with every piece on the page) is bought by
 // dragging it onto the page, if the coins are enough.
 let selected = null;   // the tapped sticker (its toolbar is open)
@@ -62,10 +62,10 @@ const setOf = id => SETS.find(s => s.id === id);
 const keysOf = id => setOf(id).items.map(([, w]) => id + ':' + w);   // the set's own order: 8 common, 3 rare, 1 special
 function renderTabs() {
   $('scenetabs').innerHTML = SCENES.map(s => {
-    const open = sceneOpen(s.id);
+    const open = albumOpen(s.id);
     return `<button class="st ${s.id === U.sceneId ? 'on' : ''} ${open ? '' : 'locked'} ${S.rewarded.includes(s.id) ? 'cup' : ''}" data-s="${s.id}" style="background:${s.bg}">${iconOf(setOf(s.id) || s)}</button>`;   // no "5/12" on a tab: a number the child does not need (2026-11-14)
   }).join('');
-  // a closed album opens too: the child sees what can be collected there
+  // a dimmed album opens too: the child sees what can be collected there
   $('scenetabs').querySelectorAll('.st').forEach(b => b.onclick = () => {
     if (b.dataset.s === U.sceneId) return;
     U.sceneId = b.dataset.s; sfx.pop(); renderAlbum();
@@ -75,7 +75,7 @@ function renderAlbum() {
   cancelTrial(true);
   $('album').classList.toggle('sleep', timeUp());
   if (timeUp()) labelSleep();
-  $('album').classList.toggle('closed', !sceneOpen(U.sceneId));
+  $('album').classList.toggle('closed', !albumOpen(U.sceneId));
   if (S.lastScene !== U.sceneId) { S.lastScene = U.sceneId; save(); }
   renderTabs();
   // the picture is on the scene, which runs out to the window's edges; the decoration and the stickers are on the page,
@@ -255,7 +255,7 @@ function buyDrop(k, q) {
   cancelTrial(true);
   if (timeUp()) return;
   hideTools();
-  const st = STICKERS[k], set = setOf(st.set);
+  const st = STICKERS[k];
   const got = buySticker(st);
   if (!got) return;
   const it = { k, x: clampX(q.x), y: clampY(q.y), s: 1, r: 0, f: false, z: topZ() + 1 };
@@ -264,11 +264,9 @@ function buyDrop(k, q) {
   el.animate([{ scale: .3 }, { scale: 1.2 }, { scale: 1 }], { duration: 320 });
   flyCoins(el);
   sfx.snap(); limitMotion();
-  // only the sticker's name is said: no "Ура! Новый стикер!" (2026-11-15)
-  say(en(st.w), ...(got.newPage ? [ph('newAlbum'), en(set.name)] : []));
+  // only the sticker's name is said: no "Ура! Новый стикер!" (2026-11-15), no "И новый альбом!" (2026-11-29)
+  say(en(st.w));
   if (got.first) confetti();
-  // the first sticker opens the album: the page and its tab light up
-  $('album').classList.remove('closed');
   renderTabs(); renderShelf();
   checkSetComplete(st.set);
 }
@@ -376,7 +374,7 @@ function flyCoins(el, back) {
 // a sticker dragged back onto the shelf is given back; there is no trash (2026-11-15)
 const overShelf = q => q.y >= rectIn($('shelf')).y;
 // Given back: the piece leaves the page and the child's stickers, half its price returns to the counter. The album
-// that loses its last sticker closes again; a trophy already won stays.
+// stays open without stickers; a trophy already won stays.
 function removePlaced(el) {
   const it = el._it, d = sceneData();
   d.splice(d.indexOf(it), 1);
@@ -384,7 +382,7 @@ function removePlaced(el) {
   sellSticker(STICKERS[it.k]);
   hideTools();
   el.animate([{ opacity: 1 }, { opacity: 0, scale: .2 }], { duration: 200, fill: 'forwards' });
-  setTimeout(() => { el.remove(); $('album').classList.toggle('closed', !sceneOpen(U.sceneId)); renderTabs(); renderShelf(); limitMotion(); }, 200);
+  setTimeout(() => { el.remove(); $('album').classList.toggle('closed', !albumOpen(U.sceneId)); renderTabs(); renderShelf(); limitMotion(); }, 200);
   sfx.pop();
 }
 function dragPlaced(el) {

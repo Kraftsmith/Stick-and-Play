@@ -201,7 +201,7 @@ export const LEVEL_COUNT = 10;
 export const LEVELS = [['main', 'Level 1'], ['abc', 'Level 2'], ['lvl2', 'Level 3'],
   ...Array.from({ length: LEVEL_COUNT - 3 }, (_, i) => ['soon' + (i + 4), 'Level ' + (i + 4)])];
 
-// Album pages: one per sticker set. A page opens when the first sticker of its set is bought.
+// Album pages: one per sticker set. All of them are open from the start (premium.js albumOpen).
 export const SCENES = [
   { id:'farm', css:'meadow', icon:'🐄', bg:'#9fdc7c', deco:[['🌳',60,250,150],['🌳',1090,230,170],['☁️',300,40,90],['☁️',820,70,80]] },
   { id:'forest', css:'forest', icon:'🦊', bg:'#5f9e6e', deco:[['🌲',20,170,230],['🌲',1060,150,250],['🌳',230,260,150],['🌲',880,280,150],['🍂',600,520,50]] },

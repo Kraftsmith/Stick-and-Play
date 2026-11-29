@@ -20,6 +20,7 @@ Any static server works (ES modules need http://, not file://). The VS Code laun
 | `css/` | One file per area, linked in order: `base` (stage, top bar, buttons, overlay), `home`, `learn` (lesson path), `lesson` (intro, quiz, trace, puzzle, pairs, lines, race), `album`, `collection`, `parent`, `startup` (first run, "Who's playing?"). Every file holds the original rules and then the storybook-skin rules that refine them; order matters. |
 | `js/main.js` | Entry point: reads the second copy of the device's data (`vault.js`), then loads `app.js` |
 | `js/app.js` | The app: imports the screens, registers the service worker, calls `boot()` |
+| `js/vaultjoin.js` | Joins a copy that answered late with what was played meanwhile; no DOM, no storage |
 | `js/vault.js` | The second copy of everything the app keeps in `localStorage`: native Preferences in the apps, IndexedDB in a browser; written soon after every change and when the app is hidden, put back at the start when `localStorage` lost it (`Specs/features/startup.md` 5.2) |
 | `js/data.js` | Content: sticker sets, words, letters, letter teams, lesson tracks, album pages, the economy. No DOM, so `app/voice.js` imports it in Node |
 | `js/icons.js` | The SVG icon set |

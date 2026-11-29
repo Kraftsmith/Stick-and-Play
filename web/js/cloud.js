@@ -12,7 +12,7 @@ import { U } from './session.js';
 import { isNative } from './platform.js';
 import { onLeave } from './nav.js';
 import { SCHEMA, toDoc, fromDoc, mergeDoc, migrateDoc, isEmptyDoc, countsOf } from './doc.js';
-import { changed, flush } from './vault.js';
+import { changed, frozen, seal } from './vault.js';
 
 // on the site the API is the same domain; the native apps are served from the device and call the site
 const API_BASE = isNative ? 'https://stickandplay.kids' : '';
@@ -21,7 +21,7 @@ const PULL_EVERY = 5 * 60000, QUIET = 60000, TIMEOUT = 20000;
 
 const read = () => { try { const a = JSON.parse(localStorage.getItem(ACCOUNT)); return a && a.id ? a : null; } catch (e) { return null; } };
 let acct = read();
-const keep = () => { if (acct) localStorage.setItem(ACCOUNT, JSON.stringify(acct)); else localStorage.removeItem(ACCOUNT); changed(); };
+const keep = () => { if (frozen()) return; if (acct) localStorage.setItem(ACCOUNT, JSON.stringify(acct)); else localStorage.removeItem(ACCOUNT); changed(); };
 const fail = kind => Object.assign(new Error(kind), { kind });
 const wait = ms => new Promise(res => setTimeout(res, ms));
 
@@ -354,7 +354,7 @@ export function forceConflict() {
   return push();
 }
 // every copy pretends to be old: after a reload the documents must come from the cloud
-export function forgetVersions() { Profiles.list().forEach(p => Profiles.setLocal(p.id, { baseVersion: 0, dirty: false })); return flush(); }
+export function forgetVersions() { Profiles.list().forEach(p => Profiles.setLocal(p.id, { baseVersion: 0, dirty: false })); return seal(); }
 
 /* ================= start ================= */
 export function init() {

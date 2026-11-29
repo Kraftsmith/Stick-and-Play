@@ -2,7 +2,7 @@
 // The only place that knows the border of the free plan; every screen asks here.
 //   sticker-premium   { account, until, forever, source, checkedAt }   what the server said last, kept for 7 days offline
 //   sticker-paywall   the Testing switch: '' | 'on' | 'free' | 'premium'
-import { S, isDone, doneCount } from './state.js';
+import { S, isDone, doneCount, sceneOpen } from './state.js';
 import { TRACKS, SETS } from './data.js';
 import { CAP, isNative } from './platform.js';
 import { Cloud } from './cloud.js';
@@ -64,6 +64,9 @@ export const lessonsDone = () => Object.keys(TRACKS).reduce((n, tr) => n + doneC
 export const lessonLocked = (tr, i) => !isPremium() && !isDone(tr, i) && lessonsDone() >= FREE.lessons;
 // new stickers are bought in the free album only; stickers the child already has stay and stick anywhere
 export const stickerLocked = setId => !isPremium() && setId !== FREE.album;
+// An album looks closed only when it is: outside the free plan and without a sticker of the child's. An empty album is as
+// bright as the others (2026-11-29): nothing but the coins stops the child from sticking the first sticker there.
+export const albumOpen = setId => !stickerLocked(setId) || sceneOpen(setId);
 // a second child on the device
 export const canAddProfile = n => isPremium() || n < FREE.profiles;
 

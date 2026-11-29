@@ -9,7 +9,7 @@
 //   sticker-device         { askWho: 'kids' | 'parent' | 'never', deviceId }
 //   sticker-broken-<date>  the text of a saved game that could not be read
 import { today } from './util.js';
-import { changed } from './vault.js';
+import { changed, frozen } from './vault.js';
 
 export const MAX_PROFILES = 4;
 const LIST = 'sticker-profiles', CURRENT = 'sticker-current', DEVICE = 'sticker-device';
@@ -20,11 +20,11 @@ const OLD_KEYS = ['stick-and-speak', 'sticker-proto-v2'];
 const LOCAL_FIELDS = ['kidName', 'mute'];
 
 // every write and removal also asks for a new second copy (vault.js): localStorage alone loses its last writes when
-// the app is closed or killed right after them
+// the app is closed or killed right after them. Nothing is written once the page is about to start again (frozen).
 const ls = {
   getItem: k => localStorage.getItem(k),
-  setItem: (k, v) => { localStorage.setItem(k, v); changed(); },
-  removeItem: k => { localStorage.removeItem(k); changed(); },
+  setItem: (k, v) => { if (frozen()) return; localStorage.setItem(k, v); changed(); },
+  removeItem: k => { if (frozen()) return; localStorage.removeItem(k); changed(); },
 };
 const allKeys = () => Object.keys(localStorage);
 const read = (key, fallback) => { try { const v = JSON.parse(ls.getItem(key)); return v == null ? fallback : v; } catch (e) { return fallback; } };

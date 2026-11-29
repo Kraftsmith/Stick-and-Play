@@ -4,7 +4,7 @@ import { PRAISE } from './phrases.js';
 import { one } from './util.js';
 import { Profiles } from './profiles.js';
 import { starsOf } from './doc.js';
-import { flush } from './vault.js';
+import { seal } from './vault.js';
 
 /* ================= state ================= */
 // a new game; a profile's saved game is laid over it
@@ -137,13 +137,13 @@ export const praise = () => one(PRAISE);   // the name is never spoken: it is sh
 
 // derived from the saved game
 export const uniqueOwned = () => Object.keys(S.bought).filter(k => S.bought[k] > 0).length;
-// an album page opens when the first sticker of its set is bought
+// the child has a sticker of this set
 export const sceneOpen = id => Object.keys(S.bought).some(k => S.bought[k] > 0 && STICKERS[k].set === id);
 // the daily limit set by a parent (0 = none)
 export function timeUp() { return S.limit > 0 && S.usedMs >= S.limit * 60000; }
 // a parent's "Reset everything"
 // (the second copy is made empty first: the old one would bring everything back at the next start, vault.js)
-export function resetAll() { Profiles.wipe(); flush().then(() => location.reload()); }
+export function resetAll() { Profiles.wipe(); seal().then(() => location.reload()); }
 
 /* ================= progress ================= */
 export const isDone = (tr, i) => !!S.prog[tr][i];
