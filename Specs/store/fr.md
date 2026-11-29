@@ -38,11 +38,11 @@ LES JEUX
 
 POUR LES PARENTS
 • Pas de publicité, pas d’achats côté enfant. Seul un adulte peut payer, derrière un verrou parental
-• Nous ne collectons aucune donnée sur votre enfant. Seuls les parents ont un compte, et il est facultatif. Le prénom de l’enfant reste sur l’appareil
+• Seuls les parents ont un compte, et il est facultatif. La seule chose que nous gardons sur un enfant est un surnom, si vous en donnez un
 • Impossible de perdre : les erreurs ne coûtent rien, chaque leçon va jusqu’au bout
 • Fonctionne sans internet : en avion, en voiture, chez mamie
 • Limite quotidienne : 15, 20 ou 30 minutes. Ensuite, les stickers vont dormir
-• Jusqu’à 4 enfants, chacun avec ses pièces, ses stickers et ses albums
+• Jusqu’à 2 enfants, chacun avec ses pièces, ses stickers et ses albums
 
 PRIX
 Les 20 premières leçons et l’album de la ferme avec ses 12 stickers sont gratuits pour toujours. Premium ouvre tout le reste : 4,99 € par mois, 29,99 € par an ou 69,99 € une seule fois, pour toujours. Quand Premium s’arrête, tout ce qui a été collectionné reste.

@@ -1,6 +1,6 @@
 # Stores: English texts (TASKS 9.5)
 
-Draft 2026-11-20, for the first Google Play listing (internal and closed testing). Facts are from the English site (`site/index.html`): 64 words in 8 themes, 16 letters, letter teams, six games, up to 4 children, daily limit.
+Draft 2026-11-20, for the first Google Play listing (internal and closed testing). Facts are from the English site (`site/index.html`): 64 words in 8 themes, 16 letters, letter teams, six games, up to 2 children, daily limit. 2026-11-29: the name of a child can be in the account (features/account.md 6), so the texts change together with the Data safety form.
 
 No prices and no "free lessons" here on purpose: the build that goes to Play has no purchases yet (`PAYWALL = false`, TASKS 3.9), and a listing must not promise what the app does not have. When the subscription is in the app, add a PRICING block like the German one (store/de.md) and change the content-rating answer about digital purchases.
 
@@ -38,11 +38,11 @@ GAMES
 
 FOR PARENTS
 • No ads. Nothing to buy on the child's side; the parent area is behind a parental lock
-• We collect no data about your child. Only a parent can have an account, and it is optional. The child's name stays on the device
+• Only a parent can have an account, and it is optional. The one thing we keep about a child is a nickname, if you give one
 • No way to lose: mistakes cost nothing and every lesson reaches the end
 • Works offline: on a plane, in the car, at grandma's
 • Daily time limit: 15, 20 or 30 minutes. Then the stickers go to sleep
-• Up to 4 children, each with their own coins, stickers and albums
+• Up to 2 children, each with their own coins, stickers and albums
 • Spoken instructions in English, German, French or Russian
 
 Played in landscape, on tablets and phones.

@@ -38,11 +38,11 @@ SPIELE
 
 FÜR ELTERN
 • Keine Werbung, keine Käufe auf der Seite des Kindes. Bezahlen kann nur ein Erwachsener, hinter einer Elternsperre
-• Wir erheben keine Daten über Ihr Kind. Nur Eltern haben ein Konto, und auch das ist freiwillig. Der Name des Kindes bleibt auf dem Gerät
+• Nur Eltern haben ein Konto, und auch das ist freiwillig. Das Einzige, was wir über ein Kind speichern, ist ein Spitzname, wenn Sie einen angeben
 • Man kann nicht verlieren: Fehler kosten nichts, jede Lektion kommt ans Ziel
 • Funktioniert ohne Internet: im Flugzeug, im Auto, bei Oma
 • Tageslimit: 15, 20 oder 30 Minuten. Danach schlafen die Sticker
-• Bis zu 4 Kinder, jedes mit eigenen Münzen, Stickern und Alben
+• Bis zu 2 Kinder, jedes mit eigenen Münzen, Stickern und Alben
 
 PREISE
 Die ersten 20 Lektionen und das Bauernhof-Album mit 12 Stickern sind für immer kostenlos. Premium öffnet alles andere: 4,99 € im Monat, 29,99 € im Jahr oder einmalig 69,99 € für immer. Wenn Premium endet, bleibt alles Gesammelte erhalten.

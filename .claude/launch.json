@@ -12,6 +12,12 @@
       "runtimeExecutable": "npx",
       "runtimeArgs": ["--yes", "http-server", ".", "-p", "5181", "-c-1", "-o", "/site/"],
       "port": 5181
+    },
+    {
+      "name": "full",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["--env-file-if-exists=.env.local", "--env-file-if-exists=../../../.env.local", "server/dev.mjs", "3210"],
+      "port": 3210
     }
   ]
 }
