@@ -12,7 +12,9 @@
 | `api/auth.js` | `/api/auth/*` — обработчик Better Auth (путь приходит через rewrite из `vercel.json`) |
 | `api/config.js` | `GET /api/config` — какие способы входа включены |
 | `api/profiles/index.js`, `api/profiles/[id].js` | Профили: список, запись с проверкой версии, удаление |
-| `api/account/delete.js` | Удаление аккаунта |
+| `api/account/delete.js` | Удаление аккаунта (пароль проверяется, если передан) |
+| `api/account/sessions.js` | Где выполнен вход; выход на остальных ([account.md](../Specs/features/account.md) 3.6) |
+| `api/purge.js`, `api/_purge.js` | Раз в день: удалённые больше 30 дней назад дети, истёкшие сессии и коды. Закрытая функция по расписанию (`vercel.json`, Vercel Schedules) |
 | `api/premium.js`, `api/redeem.js` | Премиум, выданный сервером, и промокод ([subscription.md](../Specs/features/subscription.md) 5, 6) |
 | `server/auth.sql` | Таблицы входа Better Auth (сгенерированы его CLI) |
 | `server/schema.sql` | Таблицы приложения: `profiles`, `promo_codes`, `promo_redemptions`, `premium_grants` |
@@ -77,6 +79,8 @@ npx @better-auth/cli generate --config api/_auth.js --output server/auth.sql
 Интеграция Neon по-прежнему подключена ко всем трём окружениям (отвязать её от Preview и Development можно только в настройках ресурса в Vercel); её `DATABASE_URL` вне Production просто не читается. Консоль Neon открывается через Vercel: `vercel integration open neon stick-and-play-db`.
 
 ## Развёртывание
+
+**Порядок для 0.7.0 (account.md):** сначала схема в `main` (`server/apply.mjs --production`), потом выкладка: новый сервер читает колонки `name` и `avatar`, старый их не замечает. После выкладки: `vercel schedules list` показывает `purge`, `vercel schedules invoke purge` запускает её один раз.
 
 Репозиторий подключён к проекту Vercel: пуш в `main` выкладывает Production (`https://stickandplay.kids`), пуш в другую ветку — Preview. Вручную: `vercel deploy` (Preview) и `vercel deploy --prod`.
 

@@ -1,4 +1,6 @@
 // PUT /api/profiles/<id>: a write that checks the version; DELETE marks the profile deleted (cloud-sync.md 5.3).
+// PATCH changes the child's card, { name?, avatar? }, without a version: the last one wins (account.md 4.2, 4.8). PUT never
+// touches the card, DELETE erases the name at once.
 // A profile of another account answers 404, as if it did not exist.
 import { sql } from '../_db.js';
 import { api, json } from '../_http.js';
@@ -6,6 +8,8 @@ import { api, json } from '../_http.js';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const MAX_BYTES = 262144;   // 256 KB, the same limit as the check in the table
 const idOf = request => { const id = new URL(request.url).pathname.split('/').filter(Boolean).pop().toLowerCase(); return UUID.test(id) ? id : null; };
+const MAX_NAME = 12, AVATAR = /^[a-z]{1,20}:[a-z-]{1,19}$/;
+const chars = s => [...s].length;
 const isObj = v => !!v && typeof v === 'object' && !Array.isArray(v);
 
 export default api({
@@ -38,10 +42,24 @@ export default api({
     if (!cur.length) return json({ error: 'not_found' }, 404);
     return json({ ok: false, ...cur[0] });
   },
+  PATCH: async (request, account) => {
+    const id = idOf(request);
+    if (!id) return json({ error: 'not_found' }, 404);
+    let body; try { body = await request.json(); } catch (e) { body = null; }
+    const has = k => isObj(body) && body[k] !== undefined;
+    const name = has('name') && typeof body.name === 'string' ? body.name.replace(/[\u0000-\u001f\u007f]/g, '').trim() : null;
+    if (!has('name') && !has('avatar')) return json({ error: 'bad_request' }, 400);
+    if (has('name') && (name === null || chars(name) > MAX_NAME)) return json({ error: 'bad_name' }, 400);
+    if (has('avatar') && !(typeof body.avatar === 'string' && AVATAR.test(body.avatar))) return json({ error: 'bad_avatar' }, 400);
+    // coalesce: what was not sent stays as it is
+    const rows = await sql`update profiles set name = coalesce(${name}, name), avatar = coalesce(${has('avatar') ? body.avatar : null}, avatar)
+      where id = ${id} and account_id = ${account.id} and deleted_at is null returning id, name, avatar`;
+    return rows.length ? json({ ok: true, name: rows[0].name, avatar: rows[0].avatar }) : json({ error: 'not_found' }, 404);
+  },
   DELETE: async (request, account) => {
     const id = idOf(request);
     if (!id) return json({ error: 'not_found' }, 404);
-    const rows = await sql`update profiles set deleted_at = now()
+    const rows = await sql`update profiles set deleted_at = now(), name = null
       where id = ${id} and account_id = ${account.id} and deleted_at is null returning id`;
     return rows.length ? json({ ok: true }) : json({ error: 'not_found' }, 404);
   },

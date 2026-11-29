@@ -15,10 +15,18 @@ create table if not exists profiles (
 );
 create index if not exists profiles_account_id_idx on profiles (account_id);
 
--- four living profiles per account at most; the API and the app stop earlier, this is the last line of defence
+-- the child's card (Specs/features/account.md 4.2, 4.8): beside the document, so that an older version of the app, which
+-- writes the whole document, cannot erase it. null = never set (an older app, or no consent); '' = cleared by the parent
+alter table profiles add column if not exists name   text check (char_length(name) <= 24);
+alter table profiles add column if not exists avatar text check (char_length(avatar) <= 40);
+
+-- two living profiles per account at most (four until 2026-11-29: a family that has more keeps them); the API and the
+-- app stop earlier, this is the last line of defence. A row that is already there is let through: the trigger also
+-- fires for an `insert ... on conflict do update` that only updates it (account.md 4.7).
 create or replace function profiles_limit() returns trigger language plpgsql as $$
 begin
-  if (select count(*) from profiles where account_id = new.account_id and deleted_at is null) >= 4 then
+  if exists (select 1 from profiles where id = new.id) then return new; end if;
+  if (select count(*) from profiles where account_id = new.account_id and deleted_at is null) >= 2 then
     raise exception 'too many profiles';
   end if;
   return new;
