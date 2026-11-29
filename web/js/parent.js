@@ -1,11 +1,11 @@
 // The parent zone behind the code: settings, progress, testing tools; also the 15-minute extension from the sleep screen.
 import { $ } from './stage.js';
 import { U } from './session.js';
-import { S, save, detach, resetAll, nextIdx, doneCount, learnedWords, learnedLetters, uniqueOwned, levelOpen, levelEarned,
+import { S, save, detach, resetAll, nextIdx, levelOpen, levelEarned,
   useProfile, profileId, newProfile, profileCards, freeAvatar, avatarPic, deviceLang, AVATARS, LANGS } from './state.js';
 import { Profiles, MAX_PROFILES } from './profiles.js';
 import { enterHome, showWho, bootLog } from './startup.js';
-import { TRACKS, LEVELS, LETTERS, WORDS, STICKER_N } from './data.js';
+import { TRACKS, LEVELS } from './data.js';
 import { I } from './icons.js';
 import { pick, esc } from './util.js';
 import { say, ph, en, sfx, music, ttsState, renderMute, tagOf } from './audio.js';
@@ -17,7 +17,10 @@ import { voicesHtml, bindVoices } from './voicelist.js';
 import { WHO, ADDRESS, addressLang } from './phrases.js';
 import { langPick, wireLangPick } from './langpick.js';
 import { Cloud } from './cloud.js';
-import { mountAccount } from './account.js';
+import { mountAccount, openSignIn } from './account.js';
+import { remindHtml, remindWire } from './remind.js';
+import { report } from './report.js';
+import { toDoc } from './doc.js';
 import { saveBackupFile, readBackup, restoreBackup } from './backup.js';
 import { seal, vaultLog } from './vault.js';
 import { Premium, FREE } from './premium.js';
@@ -30,7 +33,7 @@ import { mountPremium, premiumText } from './paywall.js';
 const T = {
   en: {
     tap: 'Tap in order:', settings: 'Settings', progress: 'Progress', testing: 'Testing',
-    children: 'Children', changePic: 'Change the picture', noName: 'No name', name: 'Name', words: n => `${n} words`, playingNow: 'playing now',
+    children: 'Children', changePic: 'Change the picture', noName: 'No name', name: 'Name', nick: 'Name or nickname', words: n => `${n} words`, playingNow: 'playing now',
     switchTo: 'Switch', del: 'Delete', instructions: 'Instructions:', callsYou: 'Child calls you:', add: 'Add', cancel: 'Cancel',
     addChild: '+ Add a child', most: n => `${n} children at most`, freeOne: n => `The free plan is for one child. Premium opens up to ${n}.`,
     who: { '': 'Mom or Dad', mom: 'Mom', dad: 'Dad', grandma: 'Grandma', grandpa: 'Grandpa', custom: 'Other' },
@@ -69,7 +72,7 @@ const T = {
   // German (TASKS 4б.4): the grown-up is "Sie", as on the account and payment screens
   de: {
     tap: 'Tippen Sie der Reihe nach:', digits: ['null', 'eins', 'zwei', 'drei', 'vier', 'fünf', 'sechs', 'sieben', 'acht', 'neun'], settings: 'Einstellungen', progress: 'Fortschritt',
-    children: 'Kinder', changePic: 'Bild ändern', noName: 'Ohne Namen', name: 'Name', words: n => `${n} Wörter`, playingNow: 'spielt gerade',
+    children: 'Kinder', changePic: 'Bild ändern', noName: 'Ohne Namen', name: 'Name', nick: 'Name oder Spitzname', words: n => `${n} Wörter`, playingNow: 'spielt gerade',
     switchTo: 'Wechseln', del: 'Löschen', instructions: 'Anleitungen:', callsYou: 'Das Kind nennt Sie:', add: 'Hinzufügen', cancel: 'Abbrechen',
     addChild: '+ Kind hinzufügen', most: n => `Höchstens ${n} Kinder`, freeOne: n => `Die kostenlose Version ist für ein Kind. Mit Premium bis zu ${n}.`,
     who: { '': 'Mama oder Papa', mom: 'Mama', dad: 'Papa', grandma: 'Oma', grandpa: 'Opa', custom: 'Andere' },
@@ -108,7 +111,7 @@ const T = {
   // French (TASKS 4в.4): the grown-up is "vous", as on the account and payment screens
   fr: {
     tap: 'Touchez dans l’ordre :', digits: ['zéro', 'un', 'deux', 'trois', 'quatre', 'cinq', 'six', 'sept', 'huit', 'neuf'], settings: 'Réglages', progress: 'Progrès',
-    children: 'Enfants', changePic: 'Changer l’image', noName: 'Sans nom', name: 'Prénom', words: n => `${n} mots`, playingNow: 'joue en ce moment',
+    children: 'Enfants', changePic: 'Changer l’image', noName: 'Sans nom', name: 'Prénom', nick: 'Prénom ou surnom', words: n => `${n} mots`, playingNow: 'joue en ce moment',
     switchTo: 'Passer à', del: 'Supprimer', instructions: 'Consignes :', callsYou: 'L’enfant vous appelle :', add: 'Ajouter', cancel: 'Annuler',
     addChild: '+ Ajouter un enfant', most: n => `${n} enfants au maximum`, freeOne: n => `La version gratuite est pour un enfant. Premium en permet jusqu’à ${n}.`,
     who: { '': 'Maman ou Papa', mom: 'Maman', dad: 'Papa', grandma: 'Mamie', grandpa: 'Papi', custom: 'Autre' },
@@ -160,7 +163,7 @@ let code = [], entered = [], parentTab = 'settings';
 let fileNote = null;   // the line under the backup buttons: { text, bad }
 let avEdit = null, adding = null, showBoot = false, showVoices = false, cloudDoc = null;   // the Children block: whose picture is being chosen, the new child's form
 // a lock on the child's side (a lesson or a sticker outside the free plan) leads here: the parent code, then the tab
-export function openParent(tab) { parentTab = tab; go('parent'); }
+export function openParent(tab) { parentTab = tab; U.parentThen = null; go('parent'); }
 // sleep screen: a grown-up enters the code and the child gets 15 more minutes today
 $('keepon').onclick = () => { sfx.pop(); U.parentThen = 'extend'; go('parent'); };
 // the digits of the code in words, in the grown-up's language (T.<lang>.digits); English where a language has none
@@ -194,7 +197,7 @@ function kidsHtml() {
   return `<div class="pkids"><div class="ph">${t.children}</div>
     ${kids.map(k => `<div class="pkid ${k.playing ? 'cur' : ''}">
       <button class="pav" data-av="${k.id}" title="${t.changePic}">${avatarPic(k.avatar)}</button>
-      <input type="text" data-name="${k.id}" maxlength="12" placeholder="${t.noName}" value="${esc(k.name)}">
+      <input type="text" data-name="${k.id}" maxlength="12" placeholder="${t.nick}" value="${esc(k.name)}">
       <span class="pklang">${langPick(k.lang, `data-lid="${k.id}"`)}</span>
       <span class="pkw">${t.words(k.words)}</span>
       ${k.playing ? `<b class="pknow">${t.playingNow}</b>` : `<button data-sw="${k.id}">${t.switchTo}</button>`}
@@ -202,7 +205,7 @@ function kidsHtml() {
       ${avEdit === k.id ? pics(k.avatar, `data-id="${k.id}" data-pick`) : ''}
     </div>`).join('')}
     ${adding ? `<div class="pkid new">
-        <input type="text" id="akname" maxlength="12" placeholder="${t.name}" value="${esc(adding.kidName)}">
+        <input type="text" id="akname" maxlength="12" placeholder="${t.nick}" value="${esc(adding.kidName)}">
         <span class="pkrow">${t.instructions} ${langPick(adding.lang)}</span>
         <span class="pkrow">${t.callsYou} ${WHO.map(k => `<button data-aw="${k}" class="${adding.parentWho === k ? 'on' : ''}">${t.who[k]}</button>`).join('')}</span>
         ${pics(adding.avatar, 'data-apick')}
@@ -221,12 +224,13 @@ function kidsWire(p) {
   q('[data-name]').forEach(i => i.oninput = () => {
     const id = i.dataset.name, name = i.value.trim();
     if (id === profileId()) { S.kidName = name; save(); renderHello(); } else Profiles.setLocal(id, { kidName: name });
+    Cloud.markCard(id);
   });
   q('[data-av]').forEach(b => b.onclick = () => { avEdit = avEdit === b.dataset.av ? null : b.dataset.av; showStats(); });
   q('[data-pick]').forEach(b => b.onclick = () => {
     const id = b.dataset.id;
     if (id === profileId()) { S.avatar = b.dataset.pick; save(); } else { Profiles.patch(id, { avatar: b.dataset.pick }); Cloud.markDirty(id); }
-    avEdit = null; showStats();
+    Cloud.markCard(id); avEdit = null; showStats();
   });
   q('[data-sw]').forEach(b => b.onclick = () => { sfx.pop(); enterHome(b.dataset.sw); });
   // the language of each child (startup.md 3.5): the playing child hears it from the next line, and this zone turns to
@@ -253,7 +257,7 @@ function kidsWire(p) {
     $('akname').oninput = e => { adding.kidName = e.target.value.trim(); };
     q('[data-aw]').forEach(b => b.onclick = () => { adding.parentWho = b.dataset.aw; showStats(); });
     q('[data-apick]').forEach(b => b.onclick = () => { adding.avatar = b.dataset.apick; showStats(); });
-    $('akadd').onclick = () => { newProfile(adding); adding = null; Cloud.onProfile(); showStats(); };
+    $('akadd').onclick = () => { const id = newProfile(adding); if (id) Cloud.markCard(id); adding = null; Cloud.onProfile(); showStats(); };
     $('akcancel').onclick = () => { adding = null; showStats(); };
   }
   q('[data-ask]').forEach(b => b.onclick = () => { Profiles.setDevice({ askWho: b.dataset.ask }); showStats(); });
@@ -338,12 +342,8 @@ function bootHtml() {
 function showStats() {
   $('lockpad').style.display = 'none'; const p = $('pstats'); p.style.display = 'block'; const t = tx();
   document.querySelector('#parent .title').textContent = t.title;   // the language may have just changed
-  const acc = S.stats.correct + S.stats.wrong ? Math.round(S.stats.correct / (S.stats.correct + S.stats.wrong) * 100) : 0;
-  const words = learnedWords(), letters = learnedLetters().map(i => LETTERS[i][0]);
-  const weak = Object.entries(S.stats.err).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([k, n]) => `${k} (${n})`);
-  const mins = Math.round(S.usedMs / 60000);
-  const where = tr => { const i = nextIdx(tr), n = TRACKS[tr].lessons.length;
-    return t.of(doneCount(tr), n) + ' · ' + (i < n ? t.now(TRACKS[tr].islands.find(is => is.idx.includes(i)).label) : t.allDone); };
+  // the same numbers as on the family page of the site (report.js)
+  const R = report(toDoc(S)), where = tr => { const l = R.levels[tr]; return t.of(l.done, l.of) + ' · ' + (l.now ? t.now(l.now) : t.allDone); };
   // "Unlock all" is there once the free plan has its locks (premium.js), and for a family that already has premium
   const prem = Premium.limitsOn() || Premium.state().kind !== 'free';
   if (parentTab === 'premium' && !prem) parentTab = 'settings';
@@ -353,16 +353,16 @@ function showStats() {
     <tr><td>${t.lvl1}</td><td>${where('main')}</td></tr>
     <tr><td>${t.lvl2}</td><td>${where('abc')}</td></tr>
     <tr><td>${t.lvl3}</td><td>${where('lvl2')}</td></tr>
-    <tr><td>${t.correct}</td><td>${acc}%</td></tr>
-    <tr><td>${t.engWords(words.length, WORDS.length)}</td><td style="font-weight:400;font-size:22px">${words.slice(-12).join(', ') || '—'}</td></tr>
-    <tr><td>${t.letters(letters.length, LETTERS.length)}</td><td>${letters.join(' ') || '—'}</td></tr>
-    <tr><td>${t.mistakes}</td><td style="font-weight:400;font-size:22px">${weak.join(', ') || '—'}</td></tr>
-    <tr><td>${t.puzzles}</td><td>${S.stats.puzzles}</td></tr>
-    <tr><td>${t.pairs}</td><td>${S.stats.pairs || 0}</td></tr>
-    <tr><td>${t.lines}</td><td>${t.linesN(S.stats.lines || 0, S.stats.linesWords || 0)}</td></tr>
-    <tr><td>${t.races}</td><td>${t.racesN(S.stats.races || 0, S.stats.raceWins || 0)}</td></tr>
-    <tr><td>${t.stickers}</td><td>${t.of(uniqueOwned(), STICKER_N)}</td></tr>
-    <tr><td>${t.today}</td><td>${t.min(mins)}</td></tr>
+    <tr><td>${t.correct}</td><td>${R.correct}%</td></tr>
+    <tr><td>${t.engWords(R.words.length, R.wordsOf)}</td><td style="font-weight:400;font-size:22px">${R.words.slice(-12).join(', ') || '—'}</td></tr>
+    <tr><td>${t.letters(R.letters.length, R.lettersOf)}</td><td>${R.letters.join(' ') || '—'}</td></tr>
+    <tr><td>${t.mistakes}</td><td style="font-weight:400;font-size:22px">${R.mistakes.map(([k, n]) => `${k} (${n})`).join(', ') || '—'}</td></tr>
+    <tr><td>${t.puzzles}</td><td>${R.puzzles}</td></tr>
+    <tr><td>${t.pairs}</td><td>${R.pairs}</td></tr>
+    <tr><td>${t.lines}</td><td>${t.linesN(R.lines, R.linesWords)}</td></tr>
+    <tr><td>${t.races}</td><td>${t.racesN(R.races, R.raceWins)}</td></tr>
+    <tr><td>${t.stickers}</td><td>${t.of(R.stickers, R.stickersOf)}</td></tr>
+    <tr><td>${t.today}</td><td>${t.min(R.minutes)}</td></tr>
   </table>`;
   const TESTING = `<div class="ptime">For testing:
     <button id="gift">+100 coins</button>
@@ -372,6 +372,9 @@ function showStats() {
     <button id="tlines1">Lines ★</button><button id="tlines2">Lines ★★</button><button id="tlines3">Lines ★★★</button><button id="tlines4">Lines sh·ch</button><button id="tlines5">Lines ai·oa</button><button id="tlines6">Lines in order</button>
     <button id="tup">Time is up</button>
     <button id="treset">Reset time</button>
+    <button id="tremind">Show the reminder</button>
+    <button id="tnames">Ask about names again</button>
+    <button id="tother">Simulate: other account</button>
     <button id="twho">Show “Who’s playing?”</button>
     <button id="tboot" class="${showBoot ? 'on' : ''}">Boot log</button>
     <button id="tvoices" class="${showVoices ? 'on' : ''}">Voices</button>
@@ -403,8 +406,9 @@ function showStats() {
   <div class="ptime">${t.voiceOf} <span id="vstat">…</span> <button id="vtest">${t.test}</button>${NTTS ? ` <button id="vinst">${t.installVoices}</button>` : ''}</div>
   <div class="ptime">${t.limit} ${[15,20,30,0].map(m => `<button data-m="${m}" class="${S.limit === m ? 'on' : ''}">${m ? t.min(m) : t.noLimit}</button>`).join('')}</div>
   <div class="ptime plegal"><a href="${LEGAL}privacy/" target="_blank" rel="noopener">${t.privacy}</a><a href="${LEGAL}delete-account/" target="_blank" rel="noopener">${t.delAcc}</a></div>`;
-  p.innerHTML = tabs + (parentTab === 'progress' ? PROGRESS : parentTab === 'testing' ? TESTING : parentTab === 'premium' ? '<div id="ppremium"></div>' : SETTINGS);
+  p.innerHTML = tabs + (parentTab === 'testing' ? '' : remindHtml(S.lang)) + (parentTab === 'progress' ? PROGRESS : parentTab === 'testing' ? TESTING : parentTab === 'premium' ? '<div id="ppremium"></div>' : SETTINGS);
   p.querySelectorAll('[data-pt]').forEach(b => b.onclick = () => { parentTab = b.dataset.pt; showStats(); });
+  remindWire(p, { toAccount: how => { parentTab = 'settings'; showStats(); openSignIn(how); }, redraw: showStats });
   p.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { S.limit = +b.dataset.m; save(); showStats(); });
   if (parentTab === 'premium') mountPremium($('ppremium'), { lang: S.lang, toSettings: () => { parentTab = 'settings'; showStats(); } });
   if (parentTab === 'testing') {
@@ -423,6 +427,9 @@ function showStats() {
     $('tlines5').onclick = () => startAt('lvl2', gameAt('lvl2', 3, 'lines'), 'lines');
     $('tlines6').onclick = () => startAt('main', gameAt('main', 5, 'lines'), 'lines', { order: true });
     $('treset').onclick = () => { S.usedMs = 0; save(); showStats(); };
+    $('tremind').onclick = () => { Profiles.setDevice({ remindAfter: 0, remindTest: true }); parentTab = 'settings'; showStats(); };
+    $('tnames').onclick = () => { Profiles.setDevice({ names: null }); parentTab = 'settings'; showStats(); };
+    $('tother').onclick = () => { Cloud.simOther(); showStats(); };
     $('twho').onclick = () => showWho();
     $('tboot').onclick = () => { showBoot = !showBoot; showStats(); if (showBoot) storageCheck().then(() => { if (showBoot && parentTab === 'testing' && $('tboot')) showStats(); }); };
     $('tvoices').onclick = () => { showVoices = !showVoices; showStats(); };
@@ -450,6 +457,8 @@ function showStats() {
   deviceWire();
   // the parent's account; when the device joins or leaves one, the children around the block may have changed
   mountAccount($('paccount'), { onJoined: () => {
+    // "Sign out and remove the children": the device is as new
+    if (!Profiles.list().length) { go('firstrun'); return; }
     if (!Profiles.has(profileId())) { useProfile(Profiles.list()[0].id); U.home = 'home'; }
     renderHello(); renderCoins(); renderMute(); showStats();
   } });

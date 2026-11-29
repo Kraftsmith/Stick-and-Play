@@ -3,11 +3,13 @@
 // this module watches it, sends it to the server in the background and takes in what the account has.
 // Nothing here is ever shown to the child and nothing waits for the network. Without a sign-in the module sleeps.
 //
-//   sticker-account   { id, email, token, pending, needsLogin, ahead, savedAt, deletes }   the signed-in parent
+//   sticker-account   { id, email, verified, token, at, pending, needsLogin, other, ahead, savedAt, deletes }   the signed-in parent
 //   per profile (sticker-local-<id>): baseVersion, the version in the cloud this copy grew from; dirty, there are
 //   changes the cloud has not got; changedAt, when the last of them was made.
 import { Profiles, MAX_PROFILES } from './profiles.js';
-import { profileId, watchSave, reloadProfile, renameProfile } from './state.js';
+import { profileId, watchSave, reloadProfile, renameProfile, detach } from './state.js';
+import { readMark, writeMark } from './websession.js';
+import { toCard, fromCard } from './avatars.js';
 import { U } from './session.js';
 import { isNative } from './platform.js';
 import { onLeave } from './nav.js';
@@ -46,14 +48,20 @@ async function request(method, path, body, { keepalive = false } = {}) {
   const headers = {};
   if (body) headers['Content-Type'] = 'application/json';
   if (acct && acct.token) headers.Authorization = 'Bearer ' + acct.token;
+  // whose games these are: the cookie, shared with the site, may by now belong to another account (account.md 4.3)
+  if (acct && !path.startsWith('/api/auth') && path !== '/api/config') headers['X-Account'] = acct.id;
   const stop = new AbortController(), timer = setTimeout(() => stop.abort(), TIMEOUT);
   let res;
   try {
     res = await fetch(API_BASE + path, { method, headers, body: body ? JSON.stringify(body) : undefined, credentials: 'include', keepalive, signal: stop.signal });
   } catch (e) { throw fail('network'); } finally { clearTimeout(timer); }
   let data = null; try { data = await res.json(); } catch (e) {}
+  if (res.status === 409 && data && data.error === 'other_account') { otherAccount(); throw fail('stop'); }
   return { status: res.status, data, token: res.headers.get('set-auth-token') };
 }
+// Another account signed in on the site in this browser. Nothing of it is applied here and nothing of the family that
+// plays here is sent there: the sync stops, the child plays on, and the next start moves the device over (resume).
+function otherAccount() { if (acct && !acct.other) { acct.other = true; keep(); emit(); } }
 // the session is gone (the account was deleted elsewhere, the sign-in was revoked): the device plays on locally
 function relogin() { if (acct && !acct.needsLogin) { acct.needsLogin = true; keep(); emit(); } }
 
@@ -61,18 +69,20 @@ function relogin() { if (acct && !acct.needsLogin) { acct.needsLogin = true; kee
 let pushing = false, pulling = null, offline = false, deferred = false, lastPullAt = 0;
 let quietTimer = null, soonTimer = null, retryTimer = null, retryMs = 0;
 const blocked = new Set();   // profiles the server did not take; they wait for the next pull
-const ready = () => !!acct && !acct.needsLogin && !acct.pending;
+const ready = () => !!acct && !acct.needsLogin && !acct.pending && !acct.other;
 // the playing profile's game may be replaced only where nothing on screen holds a part of it
 const safe = () => ['home', 'path', 'who', 'firstrun', 'parent'].includes(U.current);
 const dirtyIds = () => Profiles.list().map(p => p.id).filter(id => Profiles.load(id).local.dirty);
+// a name or a picture the account has not got; a child the cloud does not know yet goes up first
+const cardIds = () => Profiles.list().map(p => p.id).filter(id => { const l = Profiles.load(id).local; return l.cardDirty && l.baseVersion; });
 
-export const account = () => acct && { id: acct.id, email: acct.email, pending: !!acct.pending };
+export const account = () => acct && { id: acct.id, email: acct.email, pending: !!acct.pending, verified: acct.verified !== false };
 // what the parent zone shows (cloud-sync.md 3.2):
 //   'out' | 'relogin' | 'update' | 'saving' | 'offline' | 'saved', and when the cloud last took a write
 export function status() {
   if (!acct) return { state: 'out' };
   const at = acct.savedAt || 0;
-  if (acct.needsLogin) return { state: 'relogin', at };
+  if (acct.needsLogin || acct.other) return { state: 'relogin', at };
   if (acct.ahead) return { state: 'update', at };
   if (pushing) return { state: 'saving', at };
   if ((offline || navigator.onLine === false) && dirtyIds().length) return { state: 'offline', at };
@@ -88,6 +98,24 @@ export function markDirty(id) {
   if (!id || !(acct || Profiles.device().lastAccountId) || !Profiles.has(id)) return;
   Profiles.setLocal(id, { dirty: true, changedAt: Date.now() });
   if (ready() && !quietTimer) quietTimer = setTimeout(() => { quietTimer = null; push(); }, QUIET);
+}
+// the name or the picture of a child changed here (account.md 4.2, 4.8)
+let cardTimer = null;
+export function markCard(id) {
+  if (!Profiles.has(id)) return;
+  Profiles.setLocal(id, { cardDirty: true });
+  clearTimeout(cardTimer); cardTimer = setTimeout(() => { if (ready()) push(); }, 1200);   // after the last letter
+}
+// May names go to the account (account.md 4.2)? They were typed on this device under the promise to stay on it.
+//   'off' no account   'ask' there are such names and nobody has answered yet   'cloud' | 'local' the answer
+export function names() {
+  if (!acct) return 'off';
+  return Profiles.device().names || (Profiles.list().some(p => Profiles.load(p.id).local.kidName) ? 'ask' : 'cloud');
+}
+export function setNames(how) {
+  Profiles.setDevice({ names: how });
+  if (how === 'cloud') Profiles.list().forEach(p => Profiles.setLocal(p.id, { cardDirty: true }));
+  emit(); pushSoon();
 }
 export function pushSoon() {
   if (!ready() || soonTimer) return;
@@ -105,12 +133,14 @@ export function pull() {
       const r = await request('GET', '/api/profiles');
       if (r.status === 401) { relogin(); Object.assign(lastPull, { text: 'the session is not valid: sign in again' }); return null; }
       if (r.status !== 200 || !r.data) throw fail('server');
+      // an answer for another account (a server without the check of X-Account): nothing of it is applied
+      if (r.data.account && r.data.account.id !== acct.id) { otherAccount(); Object.assign(lastPull, { text: 'the session belongs to another account' }); return null; }
       offline = false; lastPullAt = Date.now();
-      if (r.data.account && r.data.account.email) acct.email = r.data.account.email;
+      if (r.data.account && r.data.account.email) { acct.email = r.data.account.email; acct.verified = r.data.account.verified; }
       const rows = apply(r.data.profiles || []);
       Object.assign(lastPull, { at: new Date().toLocaleTimeString(), ms: Math.round(performance.now() - t0), rows,
         text: `answered in ${Math.round(performance.now() - t0)} ms` });
-      if (dirtyIds().length) pushSoon();
+      if (dirtyIds().length || cardIds().length) pushSoon();
       return rows;
     } catch (e) {
       offline = true; Object.assign(lastPull, { ms: Math.round(performance.now() - t0), text: 'no answer: ' + (e.kind || e.message) });
@@ -120,6 +150,25 @@ export function pull() {
   return pulling;
 }
 
+// The card of a child (name, picture) as the account has it, taken over unless this device has a newer one to send.
+// true: something changed. null in the account: nobody has sent it yet, so this device does.
+function takeCard(p) {
+  if (p.name === undefined) return false;   // a server from before cards
+  const { state, local } = Profiles.load(p.id), how = names(), mine = !!local.cardDirty;
+  if (!mine && (p.avatar === null || (p.name === null && local.kidName && how === 'cloud'))) Profiles.setLocal(p.id, { cardDirty: true });
+  if (mine) return false;   // changed here and not sent yet: the last change wins
+  const pic = p.avatar && fromCard(p.avatar), newPic = pic && pic !== state.avatar;
+  // "only on this device": the name typed here stays; a child without one still gets what the account knows
+  const newName = typeof p.name === 'string' && p.name !== local.kidName && !(how !== 'cloud' && local.kidName);
+  if (newPic) Profiles.patch(p.id, { avatar: pic });
+  if (newName) Profiles.setLocal(p.id, { kidName: p.name });
+  return !!(newPic || newName);
+}
+// the picture of the account is stronger than the document's (avatars.js)
+const cardPic = (p, state, local, doc) => {
+  const a = (local.cardDirty && state.avatar) || (p.avatar && fromCard(p.avatar)) || (p.avatar !== undefined && state.avatar) || (doc.settings || {}).avatar;
+  return a ? { avatar: a } : {};
+};
 // The rules of startup.md 4.3 for one answer of the server. Returns { id: { cloud, action } } for the Boot log.
 function apply(server) {
   const rows = {}, seen = new Set();
@@ -133,16 +182,19 @@ function apply(server) {
     if (!doc) { acct.ahead = true; blocked.add(p.id); note(p.id, p.version, 'a newer format: not applied, update the app'); continue; }
     const at = Date.parse(p.updated_at) || 0;
     if (!Profiles.has(p.id)) {
-      // added on another device: appears here without a name, with the picture and the language of the document
+      // added on another device: appears here with the name and the picture of the account and the document's language
       const ok = Profiles.adopt(p.id, fromDoc(doc), { baseVersion: p.version, dirty: false });
+      if (ok) takeCard(p);
       profiles = profiles || ok; note(p.id, p.version, ok ? 'created from the cloud' : 'no free place on this device'); continue;
     }
+    // the card has no version: it is looked at whatever the document says
+    if ((p.id !== profileId() || safe()) && takeCard(p)) { if (p.id === profileId()) applied = true; else profiles = true; }
     const { state, local } = Profiles.load(p.id);
     if (p.version <= (local.baseVersion || 0)) { note(p.id, p.version, p.version < local.baseVersion ? 'the cloud is older than the base (!)' : 'unchanged'); continue; }
     const playing = p.id === profileId();
     if (playing && !safe()) { deferred = true; note(p.id, p.version, 'newer in the cloud: waits for a safe moment'); continue; }
     const next = local.dirty ? mergeDoc({ doc: toDoc(state), at: local.changedAt || 0 }, { doc, at }) : doc;
-    Profiles.save(p.id, fromDoc(next, local));
+    Profiles.save(p.id, Object.assign(fromDoc(next, local), cardPic(p, state, local, next)));
     Profiles.setLocal(p.id, { baseVersion: p.version });
     note(p.id, p.version, local.dirty ? 'merged with the cloud' : 'taken from the cloud');
     applied = applied || playing;
@@ -172,7 +224,7 @@ function apply(server) {
 export async function push({ keepalive = false } = {}) {
   if (!ready() || pushing) return;
   clearTimeout(quietTimer); quietTimer = null;
-  if (!dirtyIds().length && !(acct.deletes || []).length) return;
+  if (!dirtyIds().length && !cardIds().length && !(acct.deletes || []).length) return;
   pushing = true; emit();
   try {
     for (const id of (acct.deletes || []).slice()) {
@@ -182,6 +234,7 @@ export async function push({ keepalive = false } = {}) {
       acct.deletes = acct.deletes.filter(x => x !== id); keep();
     }
     for (const { id } of Profiles.list()) await pushOne(id, keepalive);
+    for (const id of cardIds()) await pushCard(id, keepalive);
     offline = false; retryMs = 0;
   } catch (e) {
     if (e.kind === 'network' || e.kind === 'server') {
@@ -190,6 +243,20 @@ export async function push({ keepalive = false } = {}) {
       if (e.kind === 'server') { retryMs = Math.min(retryMs ? retryMs * 2 : 1000, 600000); clearTimeout(retryTimer); retryTimer = setTimeout(push, retryMs); }
     } else if (e.kind !== 'stop') console.error(e);
   } finally { pushing = false; emit(); }
+}
+// the name goes only with the parent's consent, the picture always
+async function pushCard(id, keepalive) {
+  const { state, local } = Profiles.load(id), sent = { avatar: toCard(state.avatar || '') };
+  if (names() === 'cloud') sent.name = local.kidName || '';
+  if (!fromCard(sent.avatar)) delete sent.avatar;
+  if (!('avatar' in sent) && !('name' in sent)) { Profiles.setLocal(id, { cardDirty: false }); return; }
+  const r = await request('PATCH', '/api/profiles/' + id, sent, { keepalive });
+  if (r.status === 401) { relogin(); throw fail('stop'); }
+  if (r.status >= 500) throw fail('server');
+  const now = Profiles.load(id);
+  if (r.status !== 200) { console.warn('cloud: card not saved,', r.data && r.data.error || r.status); Profiles.setLocal(id, { cardDirty: false }); return; }
+  Profiles.setLocal(id, { cardDirty: now.local.kidName !== local.kidName || now.state.avatar !== state.avatar });
+  acct.savedAt = Date.now(); keep();
 }
 async function pushOne(id, keepalive) {
   for (let i = 0; i < 3; i++) {
@@ -218,7 +285,7 @@ async function pushOne(id, keepalive) {
     if (!doc) { acct.ahead = true; keep(); blocked.add(id); return; }
     const playing = id === profileId();
     if (playing && !safe()) { deferred = true; return; }
-    Profiles.save(id, fromDoc(mergeDoc({ doc: toDoc(state), at: sentAt }, { doc, at: Date.parse(r.data.updated_at) || 0 }), local));
+    Profiles.save(id, Object.assign(fromDoc(mergeDoc({ doc: toDoc(state), at: sentAt }, { doc, at: Date.parse(r.data.updated_at) || 0 }), local), state.avatar ? { avatar: state.avatar } : {}));
     Profiles.setLocal(id, { baseVersion: r.data.version, dirty: true });
     if (playing) { reloadProfile(); emit({ applied: true }); }
   }
@@ -236,6 +303,8 @@ export async function providers() {
   } catch (e) { return ['email']; }
   return ways;
 }
+// the server has really said so (and not: no network, the e-mail is assumed)
+export const waysKnown = () => !!ways && ways.length > 0;
 const authFail = r => r.status === 429 ? fail('often') : r.status >= 500 ? fail('server') : null;
 // e-mail and password (cloud-sync.md 4.1); each resolves to what link() found
 export async function signIn(email, password) {
@@ -262,22 +331,47 @@ export async function resetPassword(email, otp, password) {
   }
   return signIn(email, password);
 }
-// a start with ?signedin=1 (the way back from a sign-in on another page; Google and Apple used it until 2026-11-15):
-// null if this start is not one, else what link() found
+// A start in a browser: what happened on the site since (account.md 4.3).
+//   signed out there                           -> signed out here, the children stay on the device
+//   signed in there, as the same parent        -> nothing to do (or the sign-in here is good again)
+//   signed in there, here nobody or another    -> the device joins that account: what link() found
+// null: nothing of the kind. The way to a lesson never waits for it longer than the launch screen does (startup.js).
 export async function resume() {
-  const url = new URL(location.href);
-  if (!url.searchParams.has('signedin')) return null;
-  url.searchParams.delete('signedin'); history.replaceState(null, '', url);
-  try {
-    const r = await request('GET', '/api/auth/get-session');
-    return r.status === 200 && r.data && r.data.user ? await signedIn(r.data.user, null) : null;
-  } catch (e) { return null; }
+  if (isNative) return null;
+  const m = readMark();
+  if (m && !m.id) { if (acct && m.at > (acct.at || 0)) leave(false); return null; }
+  if (!m && !(acct && acct.other)) return null;
+  if (acct && m && acct.id === m.id && !acct.other) {
+    if (acct.needsLogin && m.at > (acct.at || 0)) { delete acct.needsLogin; acct.at = m.at; keep(); }
+    return acct.pending ? link().catch(() => null) : null;
+  }
+  let r;
+  try { r = await request('GET', '/api/auth/get-session'); } catch (e) { return null; }
+  const user = r.status === 200 && r.data && r.data.user;
+  if (!user) {
+    if (acct && acct.other) { delete acct.other; keep(); relogin(); }
+    if (r.status === 200) writeMark(acct);   // the sign-in on the site has run out
+    return null;
+  }
+  if (acct && acct.id === user.id) { delete acct.other; delete acct.needsLogin; keep(); return acct.pending ? link().catch(() => null) : null; }
+  // a slow answer, and a lesson has begun: nothing is moved under the child's hands, the next start does it
+  if (!safe()) { if (acct) otherAccount(); return null; }
+  const moved = !!acct;
+  if (moved) setAside();
+  try { const got = await signedIn(user, null, false); return moved ? { ...got, lostCurrent: true } : got; } catch (e) { return null; }
 }
-function signedIn(user, token) {
+// the children of the account that was here give way to another account: every one is kept for 30 days
+function setAside() {
+  const ids = Profiles.list().map(p => p.id);
+  detach(); Profiles.backup(ids); ids.forEach(id => Profiles.drop(id));
+}
+function signedIn(user, token, mark = true) {
   // the same account as before on this device: the copies still match their versions; another one: they start anew
   if (Profiles.device().lastAccountId !== user.id) Profiles.list().forEach(p => Profiles.setLocal(p.id, { baseVersion: 0, dirty: false }));
-  acct = { id: user.id, email: user.email, token: isNative ? token : null, pending: true, deletes: [] };
-  Profiles.setDevice({ lastAccountId: user.id }); keep();
+  acct = { id: user.id, email: user.email, verified: !!user.emailVerified, token: isNative ? token : null, at: Date.now(), pending: true, deletes: [] };
+  // no name was typed here before the sign-in: whoever types one from now on is told where it goes
+  Profiles.setDevice({ lastAccountId: user.id, names: Profiles.list().some(p => Profiles.load(p.id).local.kidName) ? null : 'cloud' }); keep();
+  if (mark && !isNative) writeMark(user);
   return link();
 }
 
@@ -322,24 +416,61 @@ function join(cloud, fresh, replaced) {
 }
 
 /* ================= leaving ================= */
-// the progress stays on the device and stops going to the cloud
-export async function signOut() {
-  try { await push(); await request('POST', '/api/auth/sign-out', {}); } catch (e) {}
-  acct = null; keep(); found = null; emit();
+function leave(mark = true) {
+  acct = null; keep(); found = null;
+  Profiles.setDevice({ names: null });
+  if (mark && !isNative) writeMark(null);
+  emit();
+}
+// The progress stays on the device and stops going to the cloud. `remove` (a shared computer, account.md 3.6): the
+// children leave the device too, when everything is in the cloud; a copy without names is kept for 30 days.
+export async function signOut({ remove = false } = {}) {
+  try { await push(); } catch (e) {}
+  if (remove && (!ready() || dirtyIds().length || cardIds().length || (acct.deletes || []).length)) throw fail('unsaved');
+  try { await request('POST', '/api/auth/sign-out', {}); } catch (e) {}
+  if (remove) { const ids = Profiles.list().map(p => p.id); detach(); Profiles.backup(ids, { names: false }); ids.forEach(id => Profiles.drop(id)); }
+  leave();
 }
 // deletes the account and the progress of every child in the cloud; the device keeps its copy
-export async function deleteAccount() {
-  const r = await request('POST', '/api/account/delete', {});
-  if (r.status !== 200) throw fail(r.status === 401 ? 'code' : 'server');
-  acct = null; keep(); found = null;
+export async function deleteAccount(password) {
+  const r = await request('POST', '/api/account/delete', { password });
+  if (r.status !== 200) throw fail(r.status === 400 ? 'password' : r.status === 401 ? 'code' : 'server');
+  leave();
   Profiles.setDevice({ lastAccountId: null });
-  Profiles.list().forEach(p => Profiles.setLocal(p.id, { baseVersion: 0, dirty: false }));
+  Profiles.list().forEach(p => Profiles.setLocal(p.id, { baseVersion: 0, dirty: false, cardDirty: false }));
   emit();
 }
 // a child is deleted in the parent zone: call before the profile is removed from the device
 export function forget(id) {
   if (!acct || !Profiles.load(id).local.baseVersion) return;
   acct.deletes = [...(acct.deletes || []), id]; keep(); pushSoon();
+}
+
+/* ================= the account itself (account.md 3.6) ================= */
+// a new password signs out every other device; this one gets a new session
+export async function changePassword(currentPassword, newPassword) {
+  const r = await request('POST', '/api/auth/change-password', { currentPassword, newPassword, revokeOtherSessions: true });
+  if (r.status !== 200) throw authFail(r) || fail(r.status === 401 ? 'relogin' : /SHORT/.test(r.data && r.data.code || '') ? 'short' : 'password');
+  if (r.token && isNative) { acct.token = r.token; keep(); }
+}
+export async function sessions() {
+  const r = await request('GET', '/api/account/sessions');
+  if (r.status !== 200) throw fail(r.status === 401 ? 'relogin' : 'server');
+  return r.data.sessions;
+}
+export async function signOutOthers() {
+  const r = await request('DELETE', '/api/account/sessions');
+  if (r.status !== 200) throw fail('server');
+}
+// the address: a letter with a code went out at the sign-up, another one goes on request
+export async function sendVerifyCode() {
+  const r = await request('POST', '/api/auth/email-otp/send-verification-otp', { email: acct.email, type: 'email-verification' });
+  if (r.status !== 200) throw authFail(r) || fail('email');
+}
+export async function verifyEmail(otp) {
+  const r = await request('POST', '/api/auth/email-otp/verify-email', { email: acct.email, otp });
+  if (r.status !== 200) throw authFail(r) || fail('code');
+  acct.verified = true; keep(); emit();
 }
 
 // a request under the parent's session for another module (premium.js); without an account it answers 401
@@ -353,16 +484,23 @@ export function forceConflict() {
   Profiles.setLocal(id, { baseVersion: Math.max(0, (local.baseVersion || 0) - 1), dirty: true, changedAt: Date.now() });
   return push();
 }
+// the next start finds another account in the browser (account.md 4.3): the session is asked, nothing else is changed
+export function simOther() { otherAccount(); }
 // every copy pretends to be old: after a reload the documents must come from the cloud
 export function forgetVersions() { Profiles.list().forEach(p => Profiles.setLocal(p.id, { baseVersion: 0, dirty: false })); return seal(); }
 
 /* ================= start ================= */
 export function init() {
   Profiles.purgeBackups();
+  if (acct) {
+    // signed in before names went to the account: without names there is nothing to ask about
+    if (!Profiles.device().names && names() === 'cloud') Profiles.setDevice({ names: 'cloud' });
+    if (!isNative && !acct.pending && !readMark()) writeMark(acct);
+  }
   watchSave(markDirty);
   // a screen change is the moment to write (the end of a lesson, leaving the album, the collection or the settings)
   // and, if a newer cloud copy is waiting, the moment to take it in
-  onLeave(() => { if (deferred && safe()) pull(); else if (acct && dirtyIds().length) pushSoon(); });
+  onLeave(() => { if (deferred && safe()) pull(); else if (acct && (dirtyIds().length || cardIds().length)) pushSoon(); });
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) push({ keepalive: true });
     else if (ready() && Date.now() - lastPullAt > PULL_EVERY) pull();
@@ -384,5 +522,5 @@ export function bootPull() {
   return pull();
 }
 
-export const Cloud = { init, bootPull, onProfile, pull, push, pushSoon, markDirty, account, status, onChange, providers, signIn, signUp, sendResetCode, resetPassword, resume,
+export const Cloud = { init, bootPull, onProfile, pull, push, pushSoon, markDirty, markCard, names, setNames, waysKnown, simOther, changePassword, sessions, signOutOthers, sendVerifyCode, verifyEmail, account, status, onChange, providers, signIn, signUp, sendResetCode, resetPassword, resume,
   link, choose, signOut, deleteAccount, forget, call, sim, setSim, lastPull, cloudDocs, forceConflict, forgetVersions };

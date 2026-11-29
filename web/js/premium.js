@@ -3,22 +3,12 @@
 //   sticker-premium   { account, until, forever, source, checkedAt }   what the server said last, kept for 7 days offline
 //   sticker-paywall   the Testing switch: '' | 'on' | 'free' | 'premium'
 import { S, isDone, doneCount, sceneOpen } from './state.js';
-import { TRACKS, SETS } from './data.js';
+import { TRACKS } from './data.js';
+import { PAYWALL, FREE, PLANS } from './plan.js';
 import { CAP, isNative } from './platform.js';
 import { Cloud } from './cloud.js';
 
-// The locks are switched off until a subscription can really be bought in the stores (TASKS 3.9): a child must never
-// meet a lock that the parent has no way to open. The Testing tab switches them on for one device.
-export const PAYWALL = false;
-// the free plan: 20 circles of the lesson path (any levels, counted once and for ever), one album, one child
-export const FREE = { lessons: 20, album: SETS[0].id, profiles: 1 };
-// The plans. The prices are the ones set in the stores for the euro countries; inside the native apps the store's own
-// price in the local currency replaces them when the purchases are connected (TASKS 3.2).
-export const PLANS = [
-  { id: 'premium_monthly', kind: 'month', price: '4,99 €' },
-  { id: 'premium_yearly', kind: 'year', price: '29,99 €', best: true },
-  { id: 'premium_lifetime', kind: 'forever', price: '69,99 €' },
-];
+export { PAYWALL, FREE, PLANS };
 // Apple does not allow an app to open paid content with its own codes (App Store Review Guideline 3.1.1): the iOS app
 // has no field for a promo code and never mentions one. The site on an iPhone is the site: the field is there.
 export const promoAllowed = !(isNative && CAP.getPlatform && CAP.getPlatform() === 'ios');

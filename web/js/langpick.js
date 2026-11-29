@@ -1,7 +1,7 @@
 // The language of the instructions as a drop-down list: a flag and the language's own name. Russian has no flag
 // (the owner's choice, 2026-11-15); an empty place of the same size keeps the names in one column.
 // Used on the first run (startup.js), for a new child in Settings (parent.js) and for the children from the cloud (account.js).
-import { LANGS } from './state.js';
+import { LANGS } from './langs.js';
 
 const svg = body => `<svg viewBox="0 0 60 40" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${body}</svg>`;
 const FLAGS = {

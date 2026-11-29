@@ -1,6 +1,6 @@
 // Things every screen uses: the coin counter and flying coins, confetti, the overlay card, the greeting.
 import { $, frame, rectIn } from './stage.js';
-import { S, save, uniqueOwned } from './state.js';
+import { S, save, uniqueOwned, avatarPic } from './state.js';
 import { STICKER_N } from './data.js';
 import { ART, BG } from './gen/art.js';
 import { I } from './icons.js';
@@ -60,5 +60,7 @@ export function closeOverlay() { $('overlay').classList.remove('on'); }
 export function renderCollN() { $('collN').textContent = uniqueOwned() + '/' + STICKER_N; }
 // the greeting on the home screen; the voice never says the name
 export function renderHello() { $('hello').textContent = S.kidName ? 'Hi, ' + S.kidName + '!' : ''; }
+// the child's picture in the corner of the home screen: it opens "Who's playing?" (account.md 3.2)
+export function renderMe() { $('mePic').innerHTML = avatarPic(S.avatar); $('me').setAttribute('aria-label', S.kidName || 'Who’s playing?'); }
 // the home screen and the two screens before it share one landscape; with artwork it is a picture
 if (BG.includes('homescreen')) ['home', 'who', 'firstrun'].forEach(id => $(id).classList.add('art'));

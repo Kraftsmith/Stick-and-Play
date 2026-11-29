@@ -4,7 +4,7 @@
 //   fromDoc(doc, local)    the document -> a saved game; `local` is what never leaves the device (the name, mute)
 //   mergeDoc(a, b)         two documents that grew apart on two devices -> one, field by field
 //   migrateDoc(doc)        a document of an older format -> the format this app writes
-// The name of the child is not in the document: the cloud holds no personal data of a child.
+// The name of the child is not in the document: in the account it is beside it (account.md 4.2).
 
 export const SCHEMA = 2;   // the format this app reads and writes. 2: prog.abc, the letters path (2026-11-13)
 

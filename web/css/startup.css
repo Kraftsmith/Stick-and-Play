@@ -69,7 +69,6 @@
 #stage.small .frtitle { margin-bottom: 22px; }
 #stage.small .frrow { margin-bottom: 18px; }
 #stage.small .fract { margin-top: 24px; }
-#stage.small #firstrun[data-step="signin"] #frForm > .frrow, #stage.small #firstrun[data-step="promo"] #frForm > .frrow { display: none; }
 #stage.small #frSign { margin-top: 0; }
 /* a phone held upright (a browser): the labels over their fields */
 #stage.small:not(.wide) .frcard { padding: 26px 28px; }
@@ -78,3 +77,72 @@
 #stage.small:not(.wide) .fract .btn { min-width: 220px; }
 #stage.small:not(.wide) .kidrow { flex-wrap: wrap; }
 #stage.small:not(.wide) .kidrow .kmid { width: 260px; }
+
+/* ---------- the account (features/account.md, 2026-11-29) ---------- */
+/* first run, step 1: create an account, sign in, or play without one */
+.frwhy { font-size: 30px; line-height: 1.35; margin: -10px 0 6px; color: #5c5a63; }
+#frWelcome { position: relative; }
+#frWelcome .fract { gap: 28px; margin-top: 44px; }
+#frWelcome .fract .btn { min-width: 320px; }
+.btn.frin { background: #fff; color: var(--ink); border: 3px solid #d9d4c3; box-shadow: 0 8px 0 #d7d3bd; }
+.frlinks { display: flex; justify-content: center; gap: 40px; flex-wrap: wrap; margin-top: 26px; }
+.frlinks .fracc { margin: 0; font-size: 28px; min-height: 72px; }
+.frcorner { position: absolute; right: 0; top: -92px; }
+.frcorner .lpick { font-size: 24px; }
+/* step 2: the child */
+.frnote { margin: -18px 0 20px 322px; font-size: 22px; color: #8a867c; }
+.frpics { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 6px; flex: 1; min-width: 0; }
+.frpics button { aspect-ratio: 1; min-width: 0; padding: 2px; border: 3px solid transparent; border-radius: 14px; background: none; cursor: pointer; display: grid; place-items: center; line-height: 1; }
+.frpics button .spic { display: block; width: 100%; height: 100%; object-fit: contain; }
+.frpics button.on { border-color: #466c67; background: #e4efe0; }
+#frForm .frrow { margin-bottom: 20px; }
+#frForm .fract { margin-top: 26px; }
+#frBack { margin-top: 10px; }
+#stage.small .frcorner { top: -66px; }
+#stage.small #frWelcome .fract { margin-top: 26px; }
+#stage.small #frWelcome .fract .btn, #stage.small .fract .btn { min-width: 250px; }
+#stage.small .frwhy { font-size: 26px; }
+#stage.small .frnote { margin-left: 0; }
+#stage.small.wide #frForm .frrow > span:first-child { width: 220px; }
+#stage.small.wide .frnote { margin-left: 242px; margin-top: -14px; }
+/* a phone held sideways: the whole form without scrolling, the language in the card's corner, next to the title */
+#stage.small.wide #frForm .frlangrow { position: absolute; right: 40px; top: 18px; margin: 0; }
+#stage.small.wide #frForm .frlangrow > span:first-child { display: none; }
+#stage.small.wide #frForm .frlangs .lpick { font-size: 22px; }
+#stage.small.wide #firstrun[data-step="player"] .frtitle, #stage.small.wide #firstrun[data-step="add"] .frtitle { margin-bottom: 16px; font-size: 36px; }
+#stage.small.wide #frForm .frrow { margin-bottom: 12px; }
+#stage.small.wide #frForm .frrow input { padding: 10px 18px; }
+#stage.small.wide #frForm .frnote { margin: -8px 0 10px 242px; font-size: 20px; }
+#stage.small.wide #frForm .frpics { grid-template-columns: repeat(10, minmax(0, 64px)); gap: 2px 6px; }
+#stage.small.wide #frForm .fract { margin: 12px 0 0; }
+#stage.small.wide #frForm .fract .btn { min-height: 64px; padding-top: 8px; padding-bottom: 8px; }
+#stage.small.wide #frBack { position: absolute; right: 40px; bottom: 18px; margin: 0; }
+#stage.small:not(.wide) .frpics { grid-template-columns: repeat(7, minmax(0, 1fr)); flex-basis: 100%; }
+#stage.small:not(.wide) .frcorner { position: static; margin-top: 18px; display: flex; justify-content: center; }
+
+/* who's playing? */
+.whopar { position: absolute; top: 24px; right: calc(124px + var(--er)); height: 78px; padding: 0 26px 0 18px; display: flex; align-items: center; gap: 14px; border-radius: 39px;
+  border: 3px solid #fff; background: var(--paper); color: var(--ink); box-shadow: 0 5px 0 #d7d3bd, 0 8px 18px #44535214; font: inherit; font-size: 30px; font-weight: 800; cursor: pointer; }
+.whopar .ic { width: 60px; height: 45px; }
+.whopar:active { transform: translateY(4px); box-shadow: 0 1px 0 #d7d3bd; }
+#who .title { top: 36px; font-size: 52px; }
+.whocard { position: relative; }
+.whocards { top: 200px; height: 440px; gap: 44px; }
+.whocard { width: 290px; height: 370px; }
+.whocard .wav { width: 230px; height: 230px; font-size: 218px; }
+.whocard.last { width: 316px; height: 402px; }
+.whocard.now { border-color: #8ccf7d; }
+.whocard .wname { max-width: 260px; }
+.wtick { position: absolute; right: -14px; top: -14px; width: 72px; height: 72px; border-radius: 50%; background: #5fb86a; border: 5px solid #fff; box-shadow: 0 4px 10px #384c4833; display: grid; place-items: center; }
+.wtick .ic { width: 44px; height: 44px; }
+.whoadd { background: #fffdf5a6; box-shadow: none; border-style: dashed; border-color: #b9cdb4; }
+.wplus { width: 150px; height: 150px; border-radius: 50%; background: #ffffffd9; color: #8fae93; display: grid; place-items: center; }
+.wplus svg { width: 84px; height: 84px; }
+.whopromo { position: absolute; left: 50%; transform: translateX(-50%); bottom: 26px; min-height: 72px; padding: 0 30px; border: none; border-radius: 36px; background: #fffdf5cc; color: #466c67;
+  font: inherit; font-size: 28px; font-weight: 800; text-decoration: underline; cursor: pointer; white-space: nowrap; }
+/* several children of a family from before the limit of two */
+.whocards:has(.whocard:nth-child(3)) { gap: 24px; }
+.whocards:has(.whocard:nth-child(4)) .whocard { width: 262px; height: 340px; }
+.whocards:has(.whocard:nth-child(4)) .wav { width: 200px; height: 200px; font-size: 190px; }
+/* no account, five lessons played: a dot for the grown-up (js/remind.js) */
+.whopar.dot::after, .lock.dot::after { content: ""; position: absolute; right: -4px; top: -4px; width: 26px; height: 26px; border-radius: 50%; background: #ff8a3d; border: 4px solid #fff; }

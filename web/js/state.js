@@ -1,27 +1,15 @@
 // The running game of the playing profile and everything derived from it: progress, what is open, the daily limit.
-import { STICKERS, SETS, ECON, TRACKS, LEVELS, THEMES, THEME_ORDER, LETTERS, CHUNKS, pic } from './data.js';
+import { STICKERS, SETS, TRACKS, LEVELS, THEMES, THEME_ORDER, LETTERS, CHUNKS, pic } from './data.js';
 import { PRAISE } from './phrases.js';
 import { one } from './util.js';
 import { Profiles } from './profiles.js';
+import { LANGS, deviceLang } from './langs.js';
+import { AVATARS, avatarOf } from './avatars.js';
+import { fresh } from './newgame.js';
 import { starsOf } from './doc.js';
 import { seal } from './vault.js';
 
 /* ================= state ================= */
-// a new game; a profile's saved game is laid over it
-const fresh = () => ({
-  coins: ECON.start,
-  inv: {},        // stickers on the shelf, ready to place: key -> count
-  bought: {},     // total ever bought: key -> count
-  scenes: {},     // sceneId -> placed items
-  unlocked: [],   // (old saves) scenes opened by completing sets — no longer used
-  rewarded: [],   // set ids whose completion reward was given
-  stats: { tasks:0, correct:0, wrong:0, puzzles:0, pairs:0, lines:0, linesWords:0, races:0, raceWins:0, words:{}, letters:{} },
-  limit: 0, day: '', usedMs: 0,   // daily limit in minutes, 0 = none; only a parent sets it
-  prog: null,     // track -> { lessonIdx: stars 1..3 } (older saves: 'ok' | 'gold', read with starsOf)
-  lastTrack: null,
-  stickHint: false, // the hand on the album shelf was shown (features/stick.md 3)
-  lastScene: null,  // the album the child opened last: Stick on the home screen opens it (features/stick.md 3)
-});
 // The running game of the profile that is playing. It is always this one object: useProfile() refills it in place,
 // so modules may keep the import. Until the start-up has chosen a profile (startup.js) it is a new game that is not
 // stored. Stored per profile by profiles.js (the child's name and mute stay on the device).
@@ -102,21 +90,15 @@ export function useProfile(id, played = true) {
   return true;
 }
 /* ================= children ================= */
-// languages of the instructions; the device language if it is one of them, English otherwise
-export const LANGS = [['en', 'English'], ['ru', 'Русский'], ['uk', 'Українська'], ['de', 'Deutsch'], ['fr', 'Français'], ['es', 'Español']];
-export function deviceLang() {
-  const l = (typeof navigator !== 'undefined' && navigator.language || 'en').slice(0, 2).toLowerCase();
-  return LANGS.some(x => x[0] === l) ? l : 'en';
-}
-// a child's picture on "Who's playing?": the eight word stickers of the free Farm set (startup.md 4.5)
-export const AVATARS = SETS[0].items.slice(0, 8).map(([, w]) => SETS[0].id + ':' + w);
-export const avatarPic = key => pic(STICKERS[key] || STICKERS[AVATARS[0]]);
+export { LANGS, deviceLang, AVATARS };
+// a child's picture on "Who's playing?" (account.md 4.8)
+export const avatarPic = key => pic(avatarOf(key));
 // the first picture no other child on this device has
 export function freeAvatar(exceptId) {
   const taken = Profiles.list().filter(p => p.id !== exceptId).map(p => Profiles.load(p.id).state.avatar);
   return AVATARS.find(a => !taken.includes(a)) || AVATARS[0];
 }
-// a new child: starts an empty game with a name (kept on the device), settings and a free picture; null at the limit
+// a new child: starts an empty game with a name, settings and a free picture; null at the limit
 export function newProfile({ kidName = '', lang = deviceLang(), parentWho = '', avatar } = {}) {
   return Profiles.create({ kidName, state: { lang, parentWho, avatar: AVATARS.includes(avatar) ? avatar : freeAvatar() } });
 }
