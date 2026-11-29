@@ -59,6 +59,13 @@
 .big .ico svg { width: 200px; height: 200px; }
 .hello { position: absolute; left: 0; right: 0; top: 44px; text-align: center; font-size: 56px; font-weight: 800; color: #fff; text-shadow: 0 3px 0 #0000002a; pointer-events: none; }
 
+/* Play hops only to call the child back (SPEC 4, task 8.3; js/path.js playNudge): no lesson finished today. Otherwise
+   both cards rest, so the child chooses freely. A double hop, higher than the old constant one, every 2.8 s. */
+.b-play { animation: none; }
+.b-play.nudge { animation: nudge 2.8s ease-in-out infinite; }
+@keyframes nudge { 0%, 66%, 100% { transform: translateY(0); } 76% { transform: translateY(-26px); } 84% { transform: translateY(0); }
+  90% { transform: translateY(-10px); } 95% { transform: translateY(0); } }
+
 /* The landscape as a picture in the style of the stickers (js/ui.js sets .art when the picture exists): the drawn sun and clouds go. */
 .screen.art { background: #b7e8e2 url("../img/bg/homescreen.jpg") center / cover no-repeat !important; }
 .screen.art .sun, .screen.art .cloud { display: none; }
