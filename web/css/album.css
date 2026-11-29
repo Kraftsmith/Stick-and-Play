@@ -162,9 +162,13 @@
 #album.closed .deco { filter: brightness(.55); }
 /* the shelf: one row of all 12, scrolled sideways (a finger along it scrolls, up drags) */
 .shelf .tk { touch-action: none; }   /* js/album.js scrolls the shelf itself: a diagonal drag must stay a drag */
-.shelf .tk.new > :not(.price) { filter: saturate(.6); }
-.shelf .tk.new > :not(.price) { opacity: .5; }
-.shelf .tk.trying > .spic { opacity: .25; }
+/* A sticker the coins are enough for (.can, js/album.js canBuy) is in full colour with a bright price tag; one that is too
+   expensive now is faded together with its tag (2026-11-28: every sticker not bought yet was faded, so with 31 coins
+   the 20-coin ones looked closed). A bought sticker keeps its colours, only its tag fades. */
+.shelf .tk.new:not(.can) > :not(.price) { filter: saturate(.6); opacity: .5; }
+.shelf .tk:not(.can) .price { filter: saturate(.35); opacity: .65; }
+.shelf .tk.can .price { background: linear-gradient(#ffe9a8, #f7c95c); color: #6b4312; box-shadow: 0 3px 0 #d09a35; }
+.shelf .tk.trying > .spic, .shelf .tk.new.trying > .spic { opacity: .25; }
 .shelf .tk .price .ic { font-size: 20px; vertical-align: -3px; margin-right: 2px; }
 .shelf .tk .got { position: absolute; top: -8px; right: -8px; width: 40px; height: 40px; border-radius: 50%; border: 3px solid #fff7e3;
   background: #3d8068; color: #fff; font-style: normal; font-size: 24px; font-weight: 900; display: grid; place-items: center; }

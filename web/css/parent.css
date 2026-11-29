@@ -144,3 +144,24 @@
 /* links to the privacy policy and account deletion on the site, at the end of Settings */
 .plegal { gap: 28px; }
 .plegal a { font-size: 22px; color: #6b7f9a; text-decoration: underline; }
+/* Settings → Levels (task 7.3): an open level is green with a tick; a closed one shows a small lock. A level the child
+   earned cannot be closed, so it does not look pressable. */
+.ptime button.plv { display: inline-flex; align-items: center; gap: 10px; }
+.ptime button.plv .lk { display: inline-grid; width: 30px; height: 30px; }
+.ptime button.plv .lk svg { width: 30px; height: 30px; }
+.ptime button.plv.fixed { cursor: default; opacity: .75; }
+
+/* the account (features/account.md 3.5, 3.6): the reminder on top, questions inside the block, the devices */
+.premind { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 0 0 20px; padding: 16px 20px; border-radius: 20px; background: #fff1dc; border: 2px solid #f2cf9c; color: #6b4a1f; font-size: 24px; }
+.premind span { flex: 1 1 320px; }
+.premind button { min-height: 72px; padding: 10px 20px; border: 2px solid #c9c7bd; border-radius: 16px; background: #fff; color: #4e535c; font: inherit; cursor: pointer; }
+.premind button.on { background: #466c67; border-color: #466c67; color: #fff; }
+.accask { margin: 0 0 14px; padding: 14px 18px; border-radius: 18px; background: #f1f6ee; font-size: 22px; line-height: 1.35; color: #4e535c; }
+.pacc .accask .accbtns { margin-top: 10px; }
+.pacc .accbtns #accCode { width: 190px; letter-spacing: 8px; text-align: center; }
+.accdev { width: 100%; font-size: 22px; margin: 0; }
+.accdev td:last-child { font-weight: 400; color: #66636a; }
+.pacc .accnames { margin: 14px 0 0; }
+.pacc .accnames .silink { min-height: 0; padding: 4px 8px; border: none; background: none; text-decoration: underline; font-size: 20px; color: #466c67; }
+.pacc .pgood { color: #466c67; font-weight: 800; margin-top: 12px; }
+.pavs { max-width: 100%; }

@@ -42,6 +42,7 @@
 
   <button class="mute" id="mute" aria-label="Sound on/off"></button>
   <div class="coins" id="coins"><span class="c"><svg class="ic" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="26" r="20" fill="#c98a1a"/><circle cx="24" cy="23" r="20" fill="#f3b63a"/><circle cx="24" cy="23" r="14" fill="#ffd25f"/><path d="M24 14l2.6 5.4 6 .9-4.3 4.2 1 5.9-5.3-2.8-5.3 2.8 1-5.9-4.3-4.2 6-.9z" fill="#fff4c4"/></svg></span><span id="coinN">0</span></div>
+  <button class="me" id="me" style="display:none"><span class="mepic" id="mePic"></span><svg class="memenu" viewBox="0 0 48 48" aria-hidden="true"><path d="M12 16h24M12 24h24M12 32h24" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/></svg></button>
   <button class="back" id="back" style="display:none" aria-label="Back"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M38 24H11M22 12L10 24l12 12" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
   <div class="note" id="note"></div>
 
@@ -83,7 +84,7 @@
 </svg></span>Stick</button>
     </div>
     <button class="collbtn" data-go="collection"><span><svg class="ic" viewBox="0 0 48 48" aria-hidden="true"><path d="M14 40h20v4H14z" fill="#c98a1a"/><path d="M14 38h20v4H14z" fill="#e9a832"/><path d="M20 30h8v9h-8z" fill="#e9a832"/><path d="M12 6h24v12a12 12 0 0 1-24 0z" fill="#e9a832"/><path d="M12 4h24v12a12 12 0 0 1-24 0z" fill="#ffd25f"/><path d="M12 9H6v4a7 7 0 0 0 7 7M36 9h6v4a7 7 0 0 1-7 7" fill="none" stroke="#e9a832" stroke-width="4"/><path d="M19 9v8" stroke="#fff4c4" stroke-width="3" stroke-linecap="round"/></svg></span><em id="collN" style="font-style:normal">0/36</em></button>
-    <button class="lock" data-go="parent" title="Parents"><svg class="ic" viewBox="0 0 48 48" aria-hidden="true"><path d="M15 22v-6a9 9 0 0 1 18 0v6" fill="none" stroke="#8d879b" stroke-width="5" stroke-linecap="round"/><rect x="9" y="22" width="30" height="22" rx="7" fill="#4f4a5e"/><rect x="9" y="20" width="30" height="22" rx="7" fill="#6d6681"/><circle cx="24" cy="30" r="3.5" fill="#fff"/><rect x="22.3" y="31" width="3.4" height="6" rx="1.5" fill="#fff"/></svg></button>
+    <button class="lock" id="homeLock" data-go="parent" title="Parents"><svg class="ic" viewBox="0 0 48 48" aria-hidden="true"><path d="M15 22v-6a9 9 0 0 1 18 0v6" fill="none" stroke="#8d879b" stroke-width="5" stroke-linecap="round"/><rect x="9" y="22" width="30" height="22" rx="7" fill="#4f4a5e"/><rect x="9" y="20" width="30" height="22" rx="7" fill="#6d6681"/><circle cx="24" cy="30" r="3.5" fill="#fff"/><rect x="22.3" y="31" width="3.4" height="6" rx="1.5" fill="#fff"/></svg></button>
   </section>
 
 
@@ -179,6 +180,9 @@
       <button data-t="down" title="Smaller"><svg class="ic" viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"><path d="M10 24h28"/></svg></button>
       <button data-t="rot" title="Rotate"><svg class="ic" viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M36 24a12 12 0 1 1-4-9"/><path d="M34 6v10H24"/></svg></button>
       <button data-t="flip" title="Flip"><svg class="ic" viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 24h36M14 15l-8 9 8 9M34 15l8 9-8 9"/></svg></button>
+      <!-- layers (SPEC 3.7): the filled square is the chosen sticker, in front of the other one or behind it -->
+      <button data-t="fwd" title="Forward"><svg class="ic" viewBox="0 0 48 48" aria-hidden="true" stroke-width="4" stroke-linejoin="round"><rect x="4" y="4" width="26" height="26" rx="7" fill="none" stroke="currentColor"/><rect x="18" y="18" width="26" height="26" rx="7" fill="#f0a35a" stroke="currentColor"/></svg></button>
+      <button data-t="bwd" title="Behind"><svg class="ic" viewBox="0 0 48 48" aria-hidden="true" stroke-width="4" stroke-linejoin="round"><rect x="18" y="18" width="26" height="26" rx="7" fill="#f0a35a" stroke="currentColor"/><rect x="4" y="4" width="26" height="26" rx="7" fill="#f2eddf" stroke="currentColor"/></svg></button>
     </div>
     <div class="sleepmsg"><div class="m"><svg class="ic" viewBox="0 0 48 48" aria-hidden="true"><path d="M30 4a20 20 0 1 0 14 34A17 17 0 0 1 30 4z" fill="#e9b94f"/><path d="M28 2a20 20 0 1 0 14 34A17 17 0 0 1 28 2z" fill="#ffe08a"/><circle cx="18" cy="16" r="2.5" fill="#fff6cc"/><circle cx="14" cy="28" r="3.5" fill="#fff6cc"/></svg></div><div class="t">The stickers are sleepy.<br>Come back tomorrow!</div>
       <button class="btn orange keepon" id="keepon"><svg class="ic" viewBox="0 0 48 48" aria-hidden="true"><path d="M15 22v-6a9 9 0 0 1 18 0v6" fill="none" stroke="#8d879b" stroke-width="5" stroke-linecap="round"/><rect x="9" y="22" width="30" height="22" rx="7" fill="#4f4a5e"/><rect x="9" y="20" width="30" height="22" rx="7" fill="#6d6681"/><circle cx="24" cy="30" r="3.5" fill="#fff"/><rect x="22.3" y="31" width="3.4" height="6" rx="1.5" fill="#fff"/></svg> Keep learning +15 min</button></div>
@@ -191,31 +195,34 @@
     <div class="colsets" id="colsets"></div>
   </section>
 
-  <!-- FIRST RUN: one screen for the grown-up, text only, shown once on a new device -->
+  <!-- FIRST RUN: for the grown-up, text only, in steps (js/startup.js); also the form behind "+" of "Who's playing?" -->
   <section class="screen" id="firstrun">
     <div class="frcard">
-      <div id="frForm">
-        <div class="frtitle" id="frTitle"></div>
+      <div class="frtitle" id="frTitle"></div>
+      <div id="frWelcome" style="display:none"></div>
+      <div id="frForm" style="display:none">
         <label class="frrow"><span id="frAsk"></span><input type="text" id="frName" maxlength="12" autocomplete="off"></label>
-        <div class="frrow"><span id="frLangL"></span><span class="frlangs" id="frLangs"></span></div>
-        <div id="frAct">
-          <div class="frrow fract"><button class="btn orange" id="frStart"></button><button class="frskip" id="frSkip"></button></div>
-          <button class="fracc" id="frAcc"></button>
-          <button class="fracc frpromo" id="frPromo" style="display:none"></button>
-        </div>
-        <!-- "Already have an account?": the ways to sign in replace the buttons (js/account.js) -->
-        <div id="frSign" style="display:none"></div>
+        <div class="frnote" id="frNote"></div>
+        <div class="frrow"><span id="frPicL"></span><span class="frpics" id="frPics"></span></div>
+        <div class="frrow frlangrow"><span id="frLangL"></span><span class="frlangs" id="frLangs"></span></div>
+        <div class="frrow fract"><button class="btn orange" id="frStart"></button><button class="frskip" id="frSkip"></button></div>
+        <button class="fracc" id="frBack"></button>
       </div>
-      <!-- after a sign-in: the children that came from the cloud get their names -->
+      <!-- the sign-in or the promo code (js/account.js, js/paywall.js) -->
+      <div id="frSign" style="display:none"></div>
+      <!-- after a sign-in: the children that have no name in the account get one -->
       <div id="frKids" style="display:none"></div>
+      <!-- signed in on the site, and this browser had progress of its own -->
+      <div id="frFound" style="display:none"></div>
     </div>
   </section>
 
-  <!-- WHO'S PLAYING: at the start, when the device has two or more children -->
+  <!-- WHO'S PLAYING: at the start, when the device has two or more children; from the child's picture on the home screen -->
   <section class="screen" id="who">
     <div class="title" id="whoTitle"></div>
+    <button class="whopar" id="whoPar"></button>
     <div class="whocards" id="whoCards"></div>
-    <button class="lock" id="whoLock" data-go="parent" title="Parents"></button>
+    <button class="whopromo" id="whoPromo" style="display:none"></button>
   </section>
 
   <!-- PARENT -->

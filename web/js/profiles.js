@@ -4,13 +4,17 @@
 //   sticker-profiles       [ { id, createdAt, lastPlayedAt } ]   the order is the order of creation
 //   sticker-current        id of the profile that is playing
 //   sticker-profile-<id>   the saved game: progress, coins, stickers, albums, settings
-//   sticker-local-<id>     { kidName, mute, baseVersion, dirty, changedAt }: what never leaves this device
+//   sticker-local-<id>     { kidName, mute, baseVersion, dirty, changedAt, cardDirty }: beside the game; the name goes to
+//                          the account only with the parent's consent (account.md 4.2), cardDirty: not sent yet
 //   sticker-backup-<date>  profiles put aside before the cloud copy or a backup file replaced or removed them, kept for 30 days
-//   sticker-device         { askWho: 'kids' | 'parent' | 'never', deviceId }
+//   sticker-device         { askWho: 'kids' | 'parent' | 'never', deviceId, lastAccountId, names: 'cloud' | 'local', remindAfter }
 //   sticker-broken-<date>  the text of a saved game that could not be read
 import { today } from './util.js';
+import { changed, frozen } from './vault.js';
 
-export const MAX_PROFILES = 4;
+// Two children in an account (account.md 4.7). There were four until 2026-11-29: a family that has more keeps them all,
+// on every device, so what comes from the cloud, a backup file or the second copy is only held to the old limit.
+export const MAX_PROFILES = 2, MAX_KEPT = 4;
 const LIST = 'sticker-profiles', CURRENT = 'sticker-current', DEVICE = 'sticker-device';
 const DOC = id => 'sticker-profile-' + id, LOCAL = id => 'sticker-local-' + id;
 // saves made before profiles existed; the first one found becomes profile 1. The old key stays for one more version.
@@ -18,7 +22,14 @@ const OLD_KEYS = ['stick-and-speak', 'sticker-proto-v2'];
 // fields of the running game that are kept in sticker-local-<id>, not in the saved game
 const LOCAL_FIELDS = ['kidName', 'mute'];
 
-const ls = localStorage;
+// every write and removal also asks for a new second copy (vault.js): localStorage alone loses its last writes when
+// the app is closed or killed right after them. Nothing is written once the page is about to start again (frozen).
+const ls = {
+  getItem: k => localStorage.getItem(k),
+  setItem: (k, v) => { if (frozen()) return; localStorage.setItem(k, v); changed(); },
+  removeItem: k => { if (frozen()) return; localStorage.removeItem(k); changed(); },
+};
+const allKeys = () => Object.keys(localStorage);
 const read = (key, fallback) => { try { const v = JSON.parse(ls.getItem(key)); return v == null ? fallback : v; } catch (e) { return fallback; } };
 const write = (key, value) => ls.setItem(key, JSON.stringify(value));
 const uuid = () => crypto.randomUUID ? crypto.randomUUID()
@@ -86,7 +97,7 @@ export function save(id, game) {
 }
 function localOf(id) { const v = read(LOCAL(id), {}); return isObj(v) ? v : {}; }
 // changes fields of a stored game without loading it (the picture of a child who is not playing now)
-export function patch(id, fields) { const { state, local } = load(id); save(id, Object.assign(state, local, fields)); }
+export function patch(id, fields) { const { state, local } = load(id); save(id, Object.assign(state, { kidName: local.kidName, mute: local.mute }, fields)); }
 // baseVersion and dirty belong to the copy on this device (the cloud sync reads and sets them)
 export function setLocal(id, patch) { write(LOCAL(id), Object.assign(localOf(id), patch)); }
 
@@ -94,7 +105,7 @@ export function setLocal(id, patch) { write(LOCAL(id), Object.assign(localOf(id)
 // a profile that came from the cloud: it keeps the id it has there. Returns false at the limit or for a known id.
 export function adopt(id, state, local = {}) {
   const l = list();
-  if (l.length >= MAX_PROFILES || l.some(p => p.id === id)) return false;
+  if (l.length >= MAX_KEPT || l.some(p => p.id === id)) return false;
   write(LIST, [...l, { id, createdAt: Date.now(), lastPlayedAt: 0 }]);
   write(LOCAL(id), Object.assign({ kidName: '', mute: false, baseVersion: 0, dirty: false }, local));
   write(DOC(id), state);
@@ -120,15 +131,16 @@ export function reid(id) {
 }
 // puts profiles aside before they are replaced or removed: one record per day, kept for 30 days
 const BACKUP = 'sticker-backup-', KEEP_DAYS = 30;
-export function backup(ids) {
+// `names` false: the children leave a shared computer, their names leave with them (account.md 3.6)
+export function backup(ids, { names = true } = {}) {
   const key = BACKUP + today(), rec = read(key, { profiles: [] });
-  ids.forEach(id => { if (has(id)) rec.profiles.push({ id, at: Date.now(), ...load(id) }); });
+  ids.forEach(id => { if (has(id)) { const p = load(id); if (!names) p.local.kidName = ''; rec.profiles.push({ id, at: Date.now(), ...p }); } });
   if (rec.profiles.length) write(key, rec);
 }
-export function backups() { return Object.keys(ls).filter(k => k.startsWith(BACKUP)).sort().map(k => ({ key: k, ...read(k, { profiles: [] }) })); }
+export function backups() { return allKeys().filter(k => k.startsWith(BACKUP)).sort().map(k => ({ key: k, ...read(k, { profiles: [] }) })); }
 export function purgeBackups() {
   const limit = new Date(Date.now() - KEEP_DAYS * 864e5).toISOString().slice(0, 10);
-  Object.keys(ls).filter(k => k.startsWith(BACKUP) && k.slice(BACKUP.length) < limit).forEach(k => ls.removeItem(k));
+  allKeys().filter(k => k.startsWith(BACKUP) && k.slice(BACKUP.length) < limit).forEach(k => ls.removeItem(k));
 }
 
 /* ================= the backup file (backup.js) ================= */
@@ -140,7 +152,7 @@ export function replaceAll(profiles, currentId) {
   ls.setItem(CURRENT, profiles.some(p => p.id === currentId) ? currentId : profiles[0].id);
 }
 // bytes the saved games and everything else of the app take in localStorage (two bytes a character)
-export function size() { return Object.keys(ls).filter(k => k.startsWith('sticker-')).reduce((n, k) => n + (k.length + (ls.getItem(k) || '').length) * 2, 0); }
+export function size() { return allKeys().filter(k => k.startsWith('sticker-')).reduce((n, k) => n + (k.length + (ls.getItem(k) || '').length) * 2, 0); }
 
 /* ================= the device ================= */
 export function device() {
@@ -166,7 +178,7 @@ export function migrate() {
 }
 // a parent's "Reset everything" on the Testing tab: every profile, the device record and the old saves
 export function wipe() {
-  Object.keys(ls).filter(k => k.startsWith('sticker-') || OLD_KEYS.includes(k)).forEach(k => ls.removeItem(k));
+  allKeys().filter(k => k.startsWith('sticker-') || OLD_KEYS.includes(k)).forEach(k => ls.removeItem(k));
 }
 
 export const Profiles = { list, has, current, create, switch: switchTo, remove, load, save, patch, setLocal, device, setDevice, migrate, lastPlayed, wipe,

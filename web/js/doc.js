@@ -4,7 +4,7 @@
 //   fromDoc(doc, local)    the document -> a saved game; `local` is what never leaves the device (the name, mute)
 //   mergeDoc(a, b)         two documents that grew apart on two devices -> one, field by field
 //   migrateDoc(doc)        a document of an older format -> the format this app writes
-// The name of the child is not in the document: the cloud holds no personal data of a child.
+// The name of the child is not in the document: in the account it is beside it (account.md 4.2).
 
 export const SCHEMA = 2;   // the format this app reads and writes. 2: prog.abc, the letters path (2026-11-13)
 
@@ -32,7 +32,8 @@ export function toDoc(g) {
     stats,
     time: { day: g.day || '', usedMs: num(g.usedMs) },
     settings: { lang: g.lang || '', musicVol: num(g.musicVol, 50), voiceVol: num(g.voiceVol, 100), sfxVol: num(g.sfxVol, 100), hints: g.hints !== false,
-                limit: num(g.limit), parentWho: g.parentWho || '', parentAcc: g.parentAcc || '', parentDat: g.parentDat || '', avatar: g.avatar || '' },
+                limit: num(g.limit), parentWho: g.parentWho || '', parentAcc: g.parentAcc || '', parentDat: g.parentDat || '', avatar: g.avatar || '',
+                openTo: num(g.openTo) },   // levels a grown-up opened early (state.js levelOpen)
     // where the child is with the album: the hand on the shelf was shown, the album opened last (features/stick.md 3)
     album: { hint: !!g.stickHint, last: g.lastScene || null },
   });
@@ -59,6 +60,7 @@ export function fromDoc(doc, local) {
     stickHint: !!a.hint, lastScene: a.last || null,
     lang: s.lang || '', musicVol: num(s.musicVol, 50), music: num(s.musicVol, 50) > 0, voiceVol: num(s.voiceVol, 100), sfxVol: num(s.sfxVol, 100),
     hints: s.hints !== false, parentWho: s.parentWho || '', parentAcc: s.parentAcc || '', parentDat: s.parentDat || '', avatar: s.avatar || '',
+    openTo: num(s.openTo),
     kidName: l.kidName || '', mute: !!l.mute,
   };
 }

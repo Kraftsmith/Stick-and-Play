@@ -5,6 +5,19 @@
   "buildCommand": "node site/build.mjs",
   "outputDirectory": "dist",
   "regions": ["fra1"],
+  "functions": {
+    "api/purge.js": { "experimentalTriggers": [{ "type": "schedule/v1beta" }] }
+  },
+  "schedules": {
+    "purge": { "schedule": "20 3 * * *", "function": "api/purge" }
+  },
+  "headers": [
+    { "source": "/(login|account)/(.*)", "headers": [
+      { "key": "X-Robots-Tag", "value": "noindex" },
+      { "key": "X-Frame-Options", "value": "DENY" },
+      { "key": "Cache-Control", "value": "no-store" }
+    ] }
+  ],
   "rewrites": [
     { "source": "/api/auth/:path*", "destination": "/api/auth?path=:path*" }
   ]

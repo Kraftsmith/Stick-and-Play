@@ -2,23 +2,13 @@
 // The only place that knows the border of the free plan; every screen asks here.
 //   sticker-premium   { account, until, forever, source, checkedAt }   what the server said last, kept for 7 days offline
 //   sticker-paywall   the Testing switch: '' | 'on' | 'free' | 'premium'
-import { S, isDone, doneCount } from './state.js';
-import { TRACKS, SETS } from './data.js';
+import { S, isDone, doneCount, sceneOpen } from './state.js';
+import { TRACKS } from './data.js';
+import { PAYWALL, FREE, PLANS } from './plan.js';
 import { CAP, isNative } from './platform.js';
 import { Cloud } from './cloud.js';
 
-// The locks are switched off until a subscription can really be bought in the stores (TASKS 3.9): a child must never
-// meet a lock that the parent has no way to open. The Testing tab switches them on for one device.
-export const PAYWALL = false;
-// the free plan: 20 circles of the lesson path (any levels, counted once and for ever), one album, one child
-export const FREE = { lessons: 20, album: SETS[0].id, profiles: 1 };
-// The plans. The prices are the ones set in the stores for the euro countries; inside the native apps the store's own
-// price in the local currency replaces them when the purchases are connected (TASKS 3.2).
-export const PLANS = [
-  { id: 'premium_monthly', kind: 'month', price: '4,99 €' },
-  { id: 'premium_yearly', kind: 'year', price: '29,99 €', best: true },
-  { id: 'premium_lifetime', kind: 'forever', price: '69,99 €' },
-];
+export { PAYWALL, FREE, PLANS };
 // Apple does not allow an app to open paid content with its own codes (App Store Review Guideline 3.1.1): the iOS app
 // has no field for a promo code and never mentions one. The site on an iPhone is the site: the field is there.
 export const promoAllowed = !(isNative && CAP.getPlatform && CAP.getPlatform() === 'ios');
@@ -64,6 +54,9 @@ export const lessonsDone = () => Object.keys(TRACKS).reduce((n, tr) => n + doneC
 export const lessonLocked = (tr, i) => !isPremium() && !isDone(tr, i) && lessonsDone() >= FREE.lessons;
 // new stickers are bought in the free album only; stickers the child already has stay and stick anywhere
 export const stickerLocked = setId => !isPremium() && setId !== FREE.album;
+// An album looks closed only when it is: outside the free plan and without a sticker of the child's. An empty album is as
+// bright as the others (2026-11-29): nothing but the coins stops the child from sticking the first sticker there.
+export const albumOpen = setId => !stickerLocked(setId) || sceneOpen(setId);
 // a second child on the device
 export const canAddProfile = n => isPremium() || n < FREE.profiles;
 

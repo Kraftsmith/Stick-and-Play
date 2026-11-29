@@ -116,13 +116,17 @@ export function say(...parts) {
     return src ? playClip(src) : speakPart(p);
   }), hold > 0 ? new Promise(r => setTimeout(r, hold)) : Promise.resolve()).then(() => { if (gen === sayGen) duck(false); return gen === sayGen; });
 }
+// the level of the sound effects, 0..1: the "Sounds volume" slider of the parent zone (SPEC 3.10, task 7.5); the music
+// and the voice have sliders of their own
+const fxLevel = () => Math.max(0, Math.min(100, S.sfxVol == null ? 100 : S.sfxVol)) / 100;
 // The own sound of a rare or special sticker (SPEC 3.6): a short clip from app/sfx.js; silent until its file exists.
 let fxAudio = null;
 function stopFx() { if (fxAudio) { fxAudio.pause(); fxAudio = null; } }
 export function stickerSound(key) {
   stopFx();
   if (S.mute || !SFX.includes(key)) return;
-  const a = new Audio(sfxFile(key)); a.volume = (S.sfxVol == null ? 100 : S.sfxVol) / 100; fxAudio = a;
+  if (!fxLevel()) return;
+  const a = new Audio(sfxFile(key)); a.volume = fxLevel(); fxAudio = a;
   a.onended = a.onerror = () => { if (fxAudio === a) fxAudio = null; };
   a.play().catch(() => {});
 }
@@ -149,7 +153,8 @@ function musicBus() {
   return musicBusNode;
 }
 function beep(freqs, dur = .12, type = 'sine') {
-  if (S.mute) return;
+  const lv = fxLevel();
+  if (S.mute || !lv) return;
   try {
     actx = actx || new (window.AudioContext || window.webkitAudioContext)();
     fxUntil = performance.now() + ((freqs.length - 1) * dur + dur * 1.2) * 1000;
@@ -157,7 +162,7 @@ function beep(freqs, dur = .12, type = 'sine') {
       const o = actx.createOscillator(), g = actx.createGain();
       o.type = type; o.frequency.value = f; o.connect(g); g.connect(actx.destination);
       const t = actx.currentTime + i * dur;
-      g.gain.setValueAtTime(.15, t); g.gain.exponentialRampToValueAtTime(.001, t + dur * 1.5);
+      g.gain.setValueAtTime(.15 * lv, t); g.gain.exponentialRampToValueAtTime(.001 * lv, t + dur * 1.5);
       o.start(t); o.stop(t + dur * 1.6);
     });
   } catch (e) {}
@@ -173,13 +178,13 @@ export const engine = (() => {
   let o = null, g = null;
   return {
     start() {
-      if (o || S.mute) return;
+      if (o || S.mute || !fxLevel()) return;
       try {
         actx = actx || new (window.AudioContext || window.webkitAudioContext)();
         const f = actx.createBiquadFilter(); o = actx.createOscillator(); g = actx.createGain();
         o.type = 'sawtooth'; o.frequency.value = 55; f.type = 'lowpass'; f.frequency.value = 380; g.gain.value = 0;
         o.connect(f); f.connect(g); g.connect(actx.destination); o.start();
-        g.gain.setTargetAtTime(.03, actx.currentTime, .2);
+        g.gain.setTargetAtTime(.03 * fxLevel(), actx.currentTime, .2);
       } catch (e) { o = null; }
     },
     set(k) { if (o) o.frequency.setTargetAtTime(55 + 70 * k, actx.currentTime, .08); },

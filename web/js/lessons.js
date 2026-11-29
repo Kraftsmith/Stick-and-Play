@@ -169,6 +169,9 @@ export function endLesson() {
   // that level 2 opened"): a cup with the level's number over the reward card, rays and fireworks, its own line
   const len = TRACKS[L.tr].lessons.length, wasDone = nextIdx(L.tr) >= len;
   S.prog[L.tr][L.idx] = Math.max(stars, starsOf(S.prog[L.tr][L.idx]));
+  // when a circle was last finished: Play on the home screen hops until the first one of the day (path.js playNudge).
+  // A number among the counters, so the cloud merge keeps the later one (doc.js mergeDoc takes the larger)
+  S.stats.lastLessonAt = Date.now();
   save();
   const lvDone = !wasDone && nextIdx(L.tr) >= len, lvNo = LEVELS.findIndex(l => l[0] === L.tr) + 1;
   confetti(); sfx.ok();

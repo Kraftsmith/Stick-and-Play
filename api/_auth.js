@@ -25,10 +25,20 @@ export const MIN_PASSWORD = 8;
 // The letter with a code: the one that sets a new password (type 'forget-password'). The code is never logged in
 // production (cloud-sync.md 5.5); on a developer's machine without a Resend key (or with AUTH_DEV_CODES=on) it is
 // printed to the console, so a reset can be tried without mail.
-const letterOf = (type, otp) => type === 'forget-password'
+const letterOf = (type, otp) => type === 'email-verification'
+  ? [`${otp} is your Stick & Play code`, `Welcome to Stick & Play!\n\nYour code to confirm this address: ${otp}\n\nEnter it in the game (For Parents, Settings, Account) or at stickandplay.kids/account/family/. It works for 10 minutes; a new one can be sent there at any time. Without a confirmed address a forgotten password cannot be restored if the address has a typo.\n\nIf you did not make this account, ignore this letter.`]
+  : type === 'forget-password'
   ? [`${otp} is your Stick & Play code`, `Your code to set a new password for Stick & Play: ${otp}\n\nIt works for 10 minutes. If you did not ask for it, ignore this letter: your password stays as it is.`]
   : [`${otp} is your Stick & Play code`, `Your code for Stick & Play: ${otp}\n\nIt works for 10 minutes. If you did not ask for it, ignore this letter.`];
-async function sendCode({ email, otp, type }) {
+// The letter that confirms the address goes out together with the sign-up (account.md 3.6): when it cannot be sent, the
+// account is there all the same and the parent asks for another letter later.
+async function sendCode(letter) {
+  try { await sendLetter(letter); } catch (e) {
+    if (letter.type !== 'email-verification') throw e;
+    console.error('the letter that confirms the address was not sent:', e && e.message);
+  }
+}
+async function sendLetter({ email, otp, type }) {
   if (!env.RESEND_API_KEY || (!PRODUCTION && env.AUTH_DEV_CODES === 'on')) {
     if (PRODUCTION) throw new Error('RESEND_API_KEY is not set');
     console.log(`[dev] ${type} code for ${email}: ${otp}`);
@@ -48,8 +58,8 @@ export const auth = betterAuth({
   secret: env.BETTER_AUTH_SECRET,
   database: new Pool({ connectionString: DB_URL }),   // `main` in production, `dev` elsewhere (_db.js)
   trustedOrigins: ORIGINS,
-  // The address is not confirmed at sign-up (a simple sign-in). Whoever owns the mailbox can always take the account
-  // back with "Forgot password?", and a reset signs out every other session.
+  // A letter asks to confirm the address at sign-up, and nothing waits for it (account.md 3.6). Whoever owns the mailbox
+  // can always take the account back with "Forgot password?", and a reset signs out every other session.
   emailAndPassword: { enabled: true, minPasswordLength: MIN_PASSWORD, maxPasswordLength: 128, autoSignIn: true, revokeSessionsOnPasswordReset: true },
   // attempts are counted in the database: a function keeps nothing in memory between requests
   // (AUTH_RATE_LIMIT=off switches it off on a developer's machine, where every request comes from one address)
@@ -57,7 +67,8 @@ export const auth = betterAuth({
   plugins: [
     // the codes set a new password; the sign-in by a code alone makes no new accounts (disableSignUp), and the app
     // does not offer it
-    emailOTP({ otpLength: 6, expiresIn: 600, allowedAttempts: 5, storeOTP: 'hashed', sendVerificationOTP: sendCode, disableSignUp: true }),
+    emailOTP({ otpLength: 6, expiresIn: 600, allowedAttempts: 5, storeOTP: 'hashed', sendVerificationOTP: sendCode, disableSignUp: true,
+      sendVerificationOnSignUp: true }),
     bearer(),
   ],
 });
@@ -65,5 +76,12 @@ export const auth = betterAuth({
 // the signed-in parent of a request, or null
 export async function accountOf(request) {
   const s = await auth.api.getSession({ headers: request.headers });
-  return s && s.user ? { id: s.user.id, email: s.user.email } : null;
+  return s && s.user ? { id: s.user.id, email: s.user.email, verified: !!s.user.emailVerified, session: s.session.id } : null;
+}
+// the password of the signed-in parent, asked again before something that cannot be undone
+export async function passwordFits(request, password) {
+  try { await auth.api.verifyPassword({ body: { password }, headers: request.headers }); return true; } catch (e) {
+    if (e && e.status && e.status !== 'INTERNAL_SERVER_ERROR') return false;
+    throw e;
+  }
 }

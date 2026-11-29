@@ -3,8 +3,8 @@
 import { Cloud } from './cloud.js';
 import { $, frame, pt, rectIn, capture, bleed } from './stage.js';
 import { U } from './session.js';
-import { S, save, sceneOpen, timeUp } from './state.js';
-import { stickerLocked } from './premium.js';
+import { S, save, timeUp } from './state.js';
+import { stickerLocked, albumOpen } from './premium.js';
 import { openParent, labelSleep } from './parent.js';
 import { SCENES, SETS, STICKERS, STICKER_FX, MAX_MOVING, pic, iconOf } from './data.js';
 import { BG } from './gen/art.js';
@@ -15,16 +15,15 @@ import { go, onEnter, onLeave } from './nav.js';
 
 /* ================= buying (features/stick.md 5) ================= */
 // Spends the coins and counts the sticker as bought. Where the new piece goes (the shelf or straight onto the page)
-// is up to the caller. Returns null if the coins are short, else { first, newPage }: the child's first piece of this
-// sticker, and the first sticker of its set (the album opens with it).
+// is up to the caller. Returns null if the coins are short, else { first }: the child's first piece of this sticker.
 export function buySticker(st) {
   if (S.coins < st.price) return null;
-  const first = !S.bought[st.key], newPage = !sceneOpen(st.set);
+  const first = !S.bought[st.key];
   S.coins -= st.price;
   S.bought[st.key] = (S.bought[st.key] || 0) + 1;
   save(); renderCoins(true);
   Cloud.pushSoon();   // a purchase goes to the cloud copy at once (cloud-sync.md 4.4)
-  return { first, newPage };
+  return { first };
 }
 // Giving a sticker back (features/stick.md 5): half the price comes back, the piece is no longer the child's.
 export const refundOf = st => Math.floor(st.price / 2);
@@ -53,7 +52,8 @@ export function checkSetComplete(setId) {
 }
 
 /* ================= album ================= */
-// features/stick.md: every album page can be opened; one is open (lit) once a sticker of its set is bought.
+// features/stick.md: every album page can be opened, and looks open, with stickers or without; only an album outside the
+// free plan without a sticker of the child's is dimmed (premium.js albumOpen).
 // Its shelf holds all 12 stickers of the set; a sticker not bought (or with every piece on the page) is bought by
 // dragging it onto the page, if the coins are enough.
 let selected = null;   // the tapped sticker (its toolbar is open)
@@ -62,10 +62,10 @@ const setOf = id => SETS.find(s => s.id === id);
 const keysOf = id => setOf(id).items.map(([, w]) => id + ':' + w);   // the set's own order: 8 common, 3 rare, 1 special
 function renderTabs() {
   $('scenetabs').innerHTML = SCENES.map(s => {
-    const open = sceneOpen(s.id);
+    const open = albumOpen(s.id);
     return `<button class="st ${s.id === U.sceneId ? 'on' : ''} ${open ? '' : 'locked'} ${S.rewarded.includes(s.id) ? 'cup' : ''}" data-s="${s.id}" style="background:${s.bg}">${iconOf(setOf(s.id) || s)}</button>`;   // no "5/12" on a tab: a number the child does not need (2026-11-14)
   }).join('');
-  // a closed album opens too: the child sees what can be collected there
+  // a dimmed album opens too: the child sees what can be collected there
   $('scenetabs').querySelectorAll('.st').forEach(b => b.onclick = () => {
     if (b.dataset.s === U.sceneId) return;
     U.sceneId = b.dataset.s; sfx.pop(); renderAlbum();
@@ -75,7 +75,7 @@ function renderAlbum() {
   cancelTrial(true);
   $('album').classList.toggle('sleep', timeUp());
   if (timeUp()) labelSleep();
-  $('album').classList.toggle('closed', !sceneOpen(U.sceneId));
+  $('album').classList.toggle('closed', !albumOpen(U.sceneId));
   if (S.lastScene !== U.sceneId) { S.lastScene = U.sceneId; save(); }
   renderTabs();
   // the picture is on the scene, which runs out to the window's edges; the decoration and the stickers are on the page,
@@ -98,11 +98,13 @@ function renderAlbum() {
 }
 // a cell's state (features/stick.md 4): 'new' not bought, 'have' pieces on the shelf, 'done' every piece is on a page
 function cellState(k) { return S.inv[k] > 0 ? 'have' : S.bought[k] ? 'done' : 'new'; }
+// a piece of this sticker can be bought right now: what a drop on the page does and how the cell looks follow this one rule
+const canBuy = k => !timeUp() && !stickerLocked(STICKERS[k].set) && S.coins >= STICKERS[k].price;
 function renderShelf() {
   const shelf = $('shelf');
   shelf.innerHTML = keysOf(U.sceneId).map(k => {
     const st = STICKERS[k], state = cellState(k);
-    return `<div class="tk ${st.rarity} ${state} ${trial && trial.k === k ? 'trying' : ''}" data-k="${k}">${pic(st)}`
+    return `<div class="tk ${st.rarity} ${state} ${canBuy(k) ? 'can' : ''} ${trial && trial.k === k ? 'trying' : ''}" data-k="${k}">${pic(st)}`
       + (state === 'have' ? (S.inv[k] > 1 ? `<b>${S.inv[k]}</b>` : '') : `<span class="price">${I.coin}${st.price}</span>`)
       + (state === 'done' ? '<i class="got">✓</i>' : '') + '</div>';
   }).join('');
@@ -110,8 +112,7 @@ function renderShelf() {
 }
 // on entering: the stickers the coins are enough for hop once, one after another (features/stick.md 4)
 function hopAffordable() {
-  if (stickerLocked(U.sceneId)) return;
-  [...$('shelf').querySelectorAll('.tk:not(.have)')].filter(t => S.coins >= STICKERS[t.dataset.k].price)
+  [...$('shelf').querySelectorAll('.tk.can:not(.have)')]
     .forEach((t, i) => setTimeout(() => { t.classList.remove('hop'); void t.offsetWidth; t.classList.add('hop'); }, 400 + i * 160));
 }
 // the very first album: a hand drags a sticker from the shelf to the page, once (features/stick.md 3)
@@ -147,6 +148,12 @@ function showLabel(el) {
   l.className = 'label'; l.textContent = STICKERS[el._it.k].w;
   l.style.left = (r.x + r.w / 2) + 'px'; l.style.top = Math.max(10, r.y - 70) + 'px';
   $('album').appendChild(l); setTimeout(() => l.remove(), 1500);
+  // the toolbar opened by the same tap: the name goes above it, or under the sticker, never over its buttons
+  const t = $('tools');
+  if (t.classList.contains('on')) {
+    const tr = rectIn(t), lr = rectIn(l);
+    if (overlap(tr, lr)) l.style.top = (tr.y - lr.h - 8 >= 10 ? tr.y - lr.h - 8 : Math.max(r.y + r.h, tr.y + tr.h) + 8) + 'px';
+  }
   // the name; a rare or special sticker then makes its own sound, a special one plays its little scene with it
   const k = el._it.k;
   if (STICKER_FX[k]) sayThenSound(k, [en(STICKERS[k].w)], () => act(el)); else say(en(STICKERS[k].w));
@@ -205,7 +212,7 @@ function dragFromShelf(t) {
     if (!wasDrag) { nameSticker(k); return; }
     if (!onPage(q)) return;
     if (S.inv[k] > 0) placeFromShelf(k, q);
-    else if (!stickerLocked(STICKERS[k].set) && S.coins >= STICKERS[k].price) buyDrop(k, q);
+    else if (canBuy(k)) buyDrop(k, q);
     else startTrial(k, q);
   };
   t.addEventListener('pointerup', up);
@@ -248,7 +255,7 @@ function buyDrop(k, q) {
   cancelTrial(true);
   if (timeUp()) return;
   hideTools();
-  const st = STICKERS[k], set = setOf(st.set);
+  const st = STICKERS[k];
   const got = buySticker(st);
   if (!got) return;
   const it = { k, x: clampX(q.x), y: clampY(q.y), s: 1, r: 0, f: false, z: topZ() + 1 };
@@ -257,11 +264,9 @@ function buyDrop(k, q) {
   el.animate([{ scale: .3 }, { scale: 1.2 }, { scale: 1 }], { duration: 320 });
   flyCoins(el);
   sfx.snap(); limitMotion();
-  // only the sticker's name is said: no "Ура! Новый стикер!" (2026-11-15)
-  say(en(st.w), ...(got.newPage ? [ph('newAlbum'), en(set.name)] : []));
+  // only the sticker's name is said: no "Ура! Новый стикер!" (2026-11-15), no "И новый альбом!" (2026-11-29)
+  say(en(st.w));
   if (got.first) confetti();
-  // the first sticker opens the album: the page and its tab light up
-  $('album').classList.remove('closed');
   renderTabs(); renderShelf();
   checkSetComplete(st.set);
 }
@@ -369,7 +374,7 @@ function flyCoins(el, back) {
 // a sticker dragged back onto the shelf is given back; there is no trash (2026-11-15)
 const overShelf = q => q.y >= rectIn($('shelf')).y;
 // Given back: the piece leaves the page and the child's stickers, half its price returns to the counter. The album
-// that loses its last sticker closes again; a trophy already won stays.
+// stays open without stickers; a trophy already won stays.
 function removePlaced(el) {
   const it = el._it, d = sceneData();
   d.splice(d.indexOf(it), 1);
@@ -377,7 +382,7 @@ function removePlaced(el) {
   sellSticker(STICKERS[it.k]);
   hideTools();
   el.animate([{ opacity: 1 }, { opacity: 0, scale: .2 }], { duration: 200, fill: 'forwards' });
-  setTimeout(() => { el.remove(); $('album').classList.toggle('closed', !sceneOpen(U.sceneId)); renderTabs(); renderShelf(); limitMotion(); }, 200);
+  setTimeout(() => { el.remove(); $('album').classList.toggle('closed', !albumOpen(U.sceneId)); renderTabs(); renderShelf(); limitMotion(); }, 200);
   sfx.pop();
 }
 function dragPlaced(el) {
@@ -392,7 +397,7 @@ function dragPlaced(el) {
     if (ptrs.size === 2) {
       const [a, b] = [...ptrs.values()];
       pinch = { d: Math.hypot(b.x - a.x, b.y - a.y), ang: Math.atan2(b.y - a.y, b.x - a.x), s: el._it.s, r: el._it.r };
-      off = null; moved = true; $('shelf').classList.remove('hot');
+      off = null; moved = true; $('shelf').classList.remove('hot'); raise(el);
     }
   });
   el.addEventListener('pointermove', ev => {
@@ -406,7 +411,7 @@ function dragPlaced(el) {
       applyT(el); return;
     }
     if (!off) return;
-    if (Math.hypot(q.x - startQ.x, q.y - startQ.y) > 8) moved = true;
+    if (!moved && Math.hypot(q.x - startQ.x, q.y - startQ.y) > 8) { moved = true; raise(el); }
     [el._it.x, el._it.y] = inPage(q.x - off.x, q.y - off.y, 620);
     $('shelf').classList.toggle('hot', moved && overShelf(q));   // the shelf lights up: let go and the sticker goes back
     applyT(el);
@@ -423,12 +428,39 @@ function dragPlaced(el) {
   };
   el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
 }
+/* ---- layers (SPEC 3.7, task 8.1) ----
+   A sticker that is dragged or pinched comes to the front, as before. A plain tap no longer does: it opens the toolbar,
+   and the toolbar's "forward" and "behind" move the sticker one step past the sticker it overlaps above or below
+   (a cow behind the fence, a pizza on the plate). Each change numbers the page 1..n again, so z stays small and
+   never climbs over the toolbar (z-index 60), as it could after many touches when every touch added one. */
+// the page's stickers bottom to top; equal z keep the page's order, which is how they are drawn
+const stack = () => sceneData().map((it, n) => [it, n]).sort((a, b) => a[0].z - b[0].z || a[1] - b[1]).map(p => p[0]);
+function restack(order) {
+  order.forEach((it, n) => { it.z = n + 1; });
+  $('page').querySelectorAll('.placed').forEach(e => { if (e._it && order.includes(e._it)) e.style.zIndex = e._it.z; });
+  save(); limitMotion();
+}
+// the sticker being dragged or pinched goes on top of the others
+function raise(el) {
+  const order = stack(), it = el._it;
+  if (order[order.length - 1] === it || !order.includes(it)) return;
+  restack([...order.filter(o => o !== it), it]);
+}
+// dir -1: one step behind, +1: one step forward; past the nearest overlapping sticker that way. false: none there
+const overlap = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+function layer(el, dir) {
+  const it = el._it, order = stack(), at = order.indexOf(it), r = rectIn(el);
+  const near = [...$('page').querySelectorAll('.placed')].filter(e => e !== el && order.includes(e._it) && overlap(r, rectIn(e)))
+    .map(e => order.indexOf(e._it)).filter(n => dir < 0 ? n < at : n > at);
+  if (!near.length) return false;
+  const target = order[dir < 0 ? Math.max(...near) : Math.min(...near)], rest = order.filter(o => o !== it);
+  rest.splice(rest.indexOf(target) + (dir < 0 ? 0 : 1), 0, it);
+  restack(rest);
+  return true;
+}
 function select(el) {
   document.querySelectorAll('.placed.sel').forEach(e => e.classList.remove('sel'));
   selected = el; el.classList.add('sel');
-  // the touched sticker comes to the front
-  const it = el._it, top = Math.max(...sceneData().map(i => i.z));
-  if (it.z < top || sceneData().filter(i => i.z === top).length > 1) { it.z = top + 1; applyT(el); save(); limitMotion(); }
   // a sticker mid-animation (the landing pop) reports a wrong size: place the toolbar when it settles
   const anim = el.getAnimations().find(a => a.playState === 'running' && a.effect && !(a.effect.getTiming().iterations === Infinity));
   if (anim) { anim.onfinish = () => { if (selected === el) select(el); }; return; }
@@ -459,6 +491,10 @@ $('tools').querySelectorAll('button').forEach(b => b.onclick = ev => {
     case 'down': it.s = Math.max(S_MIN, +(it.s - S_STEP).toFixed(2)); break;
     case 'rot': it.r = (it.r + 30) % 360; break;
     case 'flip': it.f = !it.f; break;
+    // nothing to go past that way: the sticker gives a small shake, no "wrong" sound
+    case 'fwd': case 'bwd':
+      if (!layer(selected, b.dataset.t === 'fwd' ? 1 : -1)) selected.animate([{ translate: '0 0' }, { translate: '-6px 0' }, { translate: '6px 0' }, { translate: '0 0' }], { duration: 260 });
+      break;
   }
   save(); applyT(selected); select(selected);
 });

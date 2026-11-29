@@ -8,7 +8,7 @@
 // `state` is the saved game as profiles.js stores it (the flat form of state.js), so a file is an exact copy and
 // state.js repairs an old one when it is loaded. `schema` is the format of the cloud document this app wrote
 // (doc.js): a file made by a newer app is refused, like a newer cloud document.
-import { Profiles, MAX_PROFILES } from './profiles.js';
+import { Profiles, MAX_KEPT } from './profiles.js';
 import { SCHEMA } from './doc.js';
 import { VERSION } from './version.js';
 import { today } from './util.js';
@@ -60,7 +60,7 @@ export function readBackup(text) {
     if (typeof state.coins !== 'number' || !isFinite(state.coins)) delete state.coins;
     profiles.push({ id: p.id, createdAt: +p.createdAt || 0, lastPlayedAt: +p.lastPlayedAt || 0,
       name: typeof p.name === 'string' ? p.name.slice(0, 12) : '', mute: !!p.mute, state });
-    if (profiles.length === MAX_PROFILES) break;
+    if (profiles.length === MAX_KEPT) break;
   }
   if (!profiles.length) return { error: 'empty' };
   const at = Date.parse(f.exportedAt) || 0;

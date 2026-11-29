@@ -59,8 +59,23 @@
 .big .ico svg { width: 200px; height: 200px; }
 .hello { position: absolute; left: 0; right: 0; top: 44px; text-align: center; font-size: 56px; font-weight: 800; color: #fff; text-shadow: 0 3px 0 #0000002a; pointer-events: none; }
 
+/* Play hops only to call the child back (SPEC 4, task 8.3; js/path.js playNudge): no lesson finished today. Otherwise
+   both cards rest, so the child chooses freely. A double hop, higher than the old constant one, every 2.8 s. */
+.b-play { animation: none; }
+.b-play.nudge { animation: nudge 2.8s ease-in-out infinite; }
+@keyframes nudge { 0%, 66%, 100% { transform: translateY(0); } 76% { transform: translateY(-26px); } 84% { transform: translateY(0); }
+  90% { transform: translateY(-10px); } 95% { transform: translateY(0); } }
+
 /* The landscape as a picture in the style of the stickers (js/ui.js sets .art when the picture exists): the drawn sun and clouds go. */
 .screen.art { background: #b7e8e2 url("../img/bg/homescreen.jpg") center / cover no-repeat !important; }
 .screen.art .sun, .screen.art .cloud { display: none; }
 /* the greeting sits on a pale sky: dark letters with a light edge */
 .screen.art .hello { color: var(--ink); text-shadow: 0 2px 0 #ffffffcc, 0 0 14px #ffffff99; }
+
+/* the child's picture in the corner (features/account.md 3.2): where Back is on the other screens, larger, for a small finger */
+.me { position: absolute; top: calc(16px + var(--by)); left: calc(24px + var(--sl)); z-index: 50; width: 124px; height: 124px; padding: 0; border-radius: 50%; place-items: center; cursor: pointer;
+  border: 5px solid #fff; background: radial-gradient(circle at 40% 30%, #fffdf1, #ffe7b8); box-shadow: 0 6px 0 #d7d3bd, 0 12px 22px #384c4826; }
+.me:active { transform: translateY(5px); box-shadow: 0 1px 0 #d7d3bd; }
+.mepic { display: grid; place-items: center; width: 92px; height: 92px; font-size: 86px; line-height: 1; }
+.mepic .spic { display: block; }
+.memenu { position: absolute; right: -8px; bottom: -6px; width: 46px; height: 46px; border-radius: 50%; background: #ff9b4a; border: 4px solid #fff; }
