@@ -14,7 +14,7 @@ export function reminding() {
 }
 export function renderDots() {
   const on = reminding();
-  ['homeLock', 'whoPar'].forEach(id => { const e = document.getElementById(id); if (e) e.classList.toggle('dot', on); });
+  ['homeLock', 'whoPar'].forEach(id => { const e = document.getElementById(id); if (e) e.classList.toggle('reminddot', on); });   // not "dot": that is the circle of a lesson's progress (lesson.css)
 }
 export function remindHtml(lang) {
   if (!reminding()) return '';

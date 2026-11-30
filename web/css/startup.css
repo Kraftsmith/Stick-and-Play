@@ -145,4 +145,8 @@
 .whocards:has(.whocard:nth-child(4)) .whocard { width: 262px; height: 340px; }
 .whocards:has(.whocard:nth-child(4)) .wav { width: 200px; height: 200px; font-size: 190px; }
 /* no account, five lessons played: a dot for the grown-up (js/remind.js) */
-.whopar.dot::after, .lock.dot::after { content: ""; position: absolute; right: -4px; top: -4px; width: 26px; height: 26px; border-radius: 50%; background: #ff8a3d; border: 4px solid #fff; }
+.whopar.reminddot::after, .lock.reminddot::after { content: ""; position: absolute; right: -4px; top: -4px; width: 26px; height: 26px; border-radius: 50%; background: #ff8a3d; border: 4px solid #fff; }
+/* "Found progress" on the first-run card (its styles in parent.css are for the parent zone) */
+#frFound .found b { font-size: 28px; margin-bottom: 12px; }
+#frFound .accbtns { display: flex; flex-wrap: wrap; gap: 14px; margin: 16px 0 14px; }
+#frFound .pnote { margin: 0; font-size: 20px; line-height: 1.35; }
