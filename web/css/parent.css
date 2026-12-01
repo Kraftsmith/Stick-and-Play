@@ -80,7 +80,7 @@
 .vout { width: 100%; height: 160px; font: 18px/1.4 monospace; margin-bottom: 12px; }
 
 /* the parent's account (js/account.js): the sign-in and the lines of the cloud copy */
-.pacc .accmail { font-weight: 800; color: #333; margin-bottom: 6px; }
+.pacc .accmail { font-weight: 800; color: #333; margin-bottom: 6px; overflow-wrap: anywhere; }
 .pacc .accst { font-size: 24px; color: #466c67; margin-bottom: 14px; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
 .pacc .accst.offline, .pacc .accst.saving { color: #8a867c; }
 .pacc .accst.relogin, .pacc .accst.update, .pacc .accst.warn { color: #a4483f; }
@@ -145,7 +145,11 @@
 #stage.small:not(.wide) .ptabs button { font-size: 24px; padding: 10px 14px; }
 #stage.small:not(.wide) .pkids { padding: 16px 14px; }
 #stage.small:not(.wide) .pkid.cur { margin: 0 -6px; padding: 10px 6px; }
-#stage.small:not(.wide) .signin .sirow input { min-width: 0; }
+/* a field takes the whole row; only the password with "Show" next to it and the code share one */
+#stage.small:not(.wide) .signin .sirow input { min-width: 0; flex: 1 0 100%; }
+#stage.small:not(.wide) .signin #siPass, #stage.small:not(.wide) .signin #siNew { flex: 1 1 0; }
+#stage.small:not(.wide) .signin #siCode { flex: none; }
+#stage.small:not(.wide) .pacc .accbtns input { flex: 1 1 220px; }
 #stage.small:not(.wide) .ptime input[type=range] { flex: 1 1 110px; width: auto; min-width: 0; }
 #stage.small:not(.wide) .plans { flex-direction: column; gap: 10px; }
 #stage.small:not(.wide) .found .frow { flex-direction: column; gap: 2px; }

@@ -1,2 +1,2 @@
 // Shown in the corner of the screen and used by the parent zone; bump it with every release.
-export const VERSION = '0.7.2';
+export const VERSION = '0.7.3';

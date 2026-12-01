@@ -27,14 +27,17 @@ const wrap = $('wrap'), full = { w: 0, h: 0 };   // the window as it was without
 const KB_MIN = 80;
 let held = false, shown = 0, revealT = 0;   // shown: the keyboard's height the field was last looked for at
 const touch = matchMedia('(any-pointer: coarse)');
-const typing = () => { const a = document.activeElement;
-  return !!a && !a.readOnly && (a.tagName === 'TEXTAREA' || (a.tagName === 'INPUT' && !/^(range|checkbox|radio|file|button|submit)$/.test(a.type))); };
+// a field something is typed into
+export const isField = a => !!a && !a.readOnly && (a.tagName === 'TEXTAREA' || (a.tagName === 'INPUT' && !/^(range|checkbox|radio|file|button|submit)$/.test(a.type)));
+const typing = () => isField(document.activeElement);
 // the height that can be seen: a pinch zoom is not the keyboard, and 0 is not a height (a new Android WebView takes
 // the keyboard off twice for a moment, from the window and from the visible part)
 const seen = () => { const v = window.visualViewport; return v && Math.abs(v.scale - 1) < .01 && v.height > 0 ? Math.min(innerHeight, v.height) : innerHeight; };
 // the CSS px taken from the window's bottom; full is the window as if they were there
 function taken() {
   const h = seen();
+  // turned with the keyboard up (a step with a field opens and the field is ready at once): the sides change places
+  if (innerWidth !== full.w && typing() && touch.matches && Math.abs(innerWidth - full.h) < 60 && h < full.w - KB_MIN) { [full.w, full.h] = [innerWidth, full.w]; held = true; }
   held = innerWidth === full.w && h < full.h - 1 && (held || (typing() && touch.matches));
   if (!held) { full.w = innerWidth; full.h = innerHeight; }
   return held ? full.h - h : 0;

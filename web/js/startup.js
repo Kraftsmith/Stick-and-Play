@@ -15,6 +15,7 @@ import { today, esc } from './util.js';
 import { say, ph, sfx, renderMute } from './audio.js';
 import { renderHello, renderCoins, renderCollN, renderMe, overlay, closeOverlay, addCoins } from './ui.js';
 import { go, onEnter } from './nav.js';
+import { turn } from './platform.js';
 import { Cloud } from './cloud.js';
 import { mountSignIn, mountKids, mountFound } from './account.js';
 import { text } from './acctext.js';
@@ -121,6 +122,9 @@ function renderFirstRun() {
   if (!frStep) frStep = start();
   const t = text(frLang), step = frStep, form = step === 'player' || step === 'add';
   $('firstrun').dataset.step = step;
+  // every step but the first has a field to type in: upright (platform.js, the rule); "Found progress" has none and stays as
+  // the step before it was
+  if (U.current === 'firstrun' && step !== 'found') turn(step !== 'welcome');
   const show = (id, on) => { $(id).style.display = on ? '' : 'none'; };
   show('frWelcome', step === 'welcome'); show('frForm', form); show('frSign', ['up', 'in', 'promo'].includes(step));
   show('frKids', step === 'kids'); show('frFound', step === 'found'); show('frTitle', step !== 'kids');

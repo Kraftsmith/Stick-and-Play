@@ -5,6 +5,7 @@ import { S, save, timeUp } from './state.js';
 import { today } from './util.js';
 import { stopVoice, music, sfx } from './audio.js';
 import { closeOverlay, renderCollN, renderMe } from './ui.js';
+import { turn } from './platform.js';
 
 /* ================= navigation ================= */
 // the screen a Back press returns to
@@ -27,6 +28,7 @@ export function go(id) {
   $('me').style.display = id === 'home' ? 'grid' : 'none';
   $('coins').style.display = id === 'parent' || id === 'who' || id === 'firstrun' ? 'none' : 'flex';
   $('mute').style.display = id === 'firstrun' ? 'none' : '';
+  turn(false);   // the game is sideways; a screen with a field says otherwise when it is drawn (platform.js, the rule)
   closeOverlay(); leave.forEach(fn => fn());
   if (id === 'home') { renderCollN(); renderMe(); }
   if (id !== 'parent') { U.parentThen = null; music.setMood(LESSON_SCREENS.includes(id) ? 'low' : 'full'); }

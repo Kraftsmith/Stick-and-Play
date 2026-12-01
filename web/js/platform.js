@@ -1,4 +1,5 @@
 // What differs between the browser and the Capacitor shells (Android / iOS). Everything else is plain web.
+import { stage, isField } from './stage.js';
 export const CAP = window.Capacitor;
 export const isNative = !!(CAP && CAP.isNativePlatform && CAP.isNativePlatform());
 
@@ -48,32 +49,43 @@ export function registerOffline() {
   navigator.serviceWorker.register('sw.js', { type: 'module' }).catch(() => {});
 }
 
-// The parent zone on a phone is upright (startup.md 3.7): sideways the on-screen keyboard leaves a strip two fields
-// high. turn(true) when the settings open behind the parent code, turn(false) when the game comes back. Only on a
-// phone; where the device cannot be turned from the page (iOS, a browser tab that is not full screen) nothing happens
-// and the settings work sideways as before. While the window turns the screen is veiled (#stage.turning), so the game
-// is not seen small in the middle of an upright window.
+// THE RULE (the owner, 2026-12-01; startup.md 3.7): where something is typed, the device may be held upright. Sideways the
+// on-screen keyboard leaves a strip two fields high. A phone is turned upright by the game; a tablet, which has room
+// enough either way, is only let go: it turns if it is held so. A screen or a step with a field says turn(true) when it
+// opens; every change of the screen says turn(false) first (nav.js), and the last word of one step counts. A field
+// nobody thought of turns the device when it is touched (focusin below), until the screen changes.
+// Where the device cannot be turned from the page (iOS, a browser tab that is not full screen) nothing happens and the
+// screen works sideways. While the window turns it is veiled (#stage.turning), so that the game is not seen small in
+// the middle of an upright window.
 const isAndroidApp = !!(CAP && CAP.nativePromise && CAP.getPlatform && CAP.getPlatform() === 'android');
-const isPhone = () => matchMedia('(any-pointer: coarse)').matches && Math.min(screen.width, screen.height) < 600;
-const orient = up => isAndroidApp ? CAP.nativePromise('Turn', 'set', { upright: up })
-  : !isNative && screen.orientation && screen.orientation.lock ? screen.orientation.lock(up ? 'portrait' : 'landscape')
+const isTouch = () => matchMedia('(any-pointer: coarse)').matches, isPhone = () => Math.min(screen.width, screen.height) < 600;
+const orient = to => isAndroidApp ? CAP.nativePromise('Turn', 'set', { to })
+  : !isNative && screen.orientation && screen.orientation.lock ? screen.orientation.lock(to)
   : Promise.reject(new Error('cannot turn'));
-let upright = false;
+let want = false, upright = false, asked = false, unveil = null;
+const goal = () => (!upright ? 'landscape' : isPhone() ? 'portrait' : 'any');
 export function turn(up) {
-  if (up === upright || (up && !isPhone())) return;
-  upright = up;
-  const stage = document.getElementById('stage'), there = () => (innerHeight > innerWidth) === up;
-  let t = 0;
-  const done = () => { clearTimeout(t); removeEventListener('resize', look); stage.classList.remove('turning'); };
-  const look = () => { if (there()) done(); };
-  if (there()) return void orient(up).catch(() => {});
-  stage.classList.add('turning'); addEventListener('resize', look); t = setTimeout(done, 900);
-  Promise.resolve().then(() => orient(up)).catch(done);
+  want = up;
+  if (!asked) { asked = true; queueMicrotask(() => { asked = false; turnNow(); }); }
 }
-// the page was loaded anew from the upright settings (a backup was restored): the app is sideways again
-if (isAndroidApp) orient(false).catch(() => {});
+function turnNow() {
+  if (want === upright || (want && !isTouch())) return;
+  upright = want;
+  if (unveil) unveil();   // turned back before the first turn was over
+  const to = goal(), there = () => to === 'any' || stage.classList.contains('tall') === (to === 'portrait');   // tall: without the keyboard (stage.js)
+  if (there()) { orient(to).catch(() => {}); return; }
+  let t = 0;
+  const look = () => { if (there()) done(); };
+  const done = () => { clearTimeout(t); removeEventListener('resize', look); if (unveil === done) { unveil = null; stage.classList.remove('turning'); } };
+  unveil = done;
+  stage.classList.add('turning'); addEventListener('resize', look); t = setTimeout(done, 900);
+  Promise.resolve().then(() => orient(to)).catch(done);
+}
+addEventListener('focusin', ev => { if (isField(ev.target)) turn(true); });
+// the page was loaded anew from an upright screen (a backup was restored): the app is sideways again
+if (isAndroidApp) orient('landscape').catch(() => {});
 
-// Phones and tablets in a browser: the first touch goes full screen and locks the landscape orientation, where the
+// Phones and tablets in a browser: the first touch goes full screen and locks the orientation (landscape), where the
 // browser allows it. Installed from the home screen (manifest: fullscreen, landscape) and in the native shells this is
 // already so; on a computer with a mouse nothing happens.
 export function fullscreenOnFirstTouch() {
@@ -82,7 +94,7 @@ export function fullscreenOnFirstTouch() {
   if (!touch || standalone || !document.documentElement.requestFullscreen) return;
   addEventListener('pointerdown', () => {
     document.documentElement.requestFullscreen({ navigationUI: 'hide' })
-      .then(() => screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape'))
+      .then(() => orient(goal()))   // a step with a field may be open already
       .catch(() => {});
   }, { once: true });
 }

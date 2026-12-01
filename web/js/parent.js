@@ -11,7 +11,7 @@ import { pick, esc } from './util.js';
 import { say, ph, en, sfx, music, ttsState, renderMute, tagOf } from './audio.js';
 import { NTTS, isNative, installed, isIOS, canInstall, install, storage, storageCheck, turn } from './platform.js';
 import { renderCoins, renderHello } from './ui.js';
-import { go, onEnter, onLeave } from './nav.js';
+import { go, onEnter } from './nav.js';
 import { startAt } from './lessons.js';
 import { voicesHtml, bindVoices } from './voicelist.js';
 import { WHO, ADDRESS, addressLang } from './phrases.js';
@@ -186,12 +186,11 @@ function renderParent() {
         U.parentThen = null; S.usedMs = Math.max(0, S.limit * 60000 - 15 * 60000); save();
         U.pathTr = 'main'; go('path'); return;
       }
-      turn(true);   // a phone is turned upright for the settings, and back when the game comes back
+      turn(true);   // the settings have fields: upright, whichever tab is open
       showStats();
     }
   });
 }
-onLeave(() => turn(false));
 // Settings: the children on this device (cloud-sync.md 4.6, startup.md 3.5)
 function kidsHtml() {
   const t = tx(), kids = profileCards(), many = kids.length > 1, ask = Profiles.device().askWho;
