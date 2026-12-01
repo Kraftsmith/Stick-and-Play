@@ -129,8 +129,29 @@
 .pstats { left: calc(640px - var(--pw) * var(--pz) / 2); right: auto; width: var(--pw); bottom: auto;
   height: calc((800px - 130px - 28px) / var(--pz)); transform: scale(var(--pz)); transform-origin: 0 0; }
 #stage.small .pstats { height: calc((800px + var(--by) - var(--sb) - 130px - 12px) / var(--pz)); }
-#stage.kb .pstats { top: calc(12px - var(--by)); height: calc((800px + 2 * var(--by) - var(--kb) - 24px) / var(--pz)); }
-#stage.kb #parent .title, #stage.kb .back, #stage.kb .mute { visibility: hidden; }
+#stage.kb:not(.tall) .pstats { top: calc(12px - var(--by)); height: calc((800px + 2 * var(--by) - var(--kb) - 24px) / var(--pz)); }
+#stage.kb:not(.tall) #parent .title, #stage.kb:not(.tall) .back, #stage.kb:not(.tall) .mute { visibility: hidden; }
+/* upright (a phone in the settings, startup.md 3.7): a bar with Back, the title and sound at the window's top, drawn
+   --pz times larger like the panel, and the panel under it, down to the keyboard or the window's bottom */
+#stage.tall[data-screen="parent"] .back { top: calc(var(--st) + 6px * var(--pz)); left: calc(var(--sl) + 12px * var(--pz));
+  transform: scale(calc(var(--pz) * .82)); transform-origin: 0 0; }
+#stage.tall[data-screen="parent"] .mute { top: calc(var(--st) + 6px * var(--pz)); right: calc(var(--sr) + 12px * var(--pz));
+  transform: scale(calc(var(--pz) * .82)); transform-origin: 100% 0; }
+#stage.tall #parent .title { top: calc(var(--st) - var(--by) + 19px * var(--pz)); font-size: calc(32px * var(--pz)); letter-spacing: 0; }
+#stage.tall .pstats { top: calc(var(--st) - var(--by) + 84px * var(--pz));
+  height: calc((800px + 2 * var(--by) - var(--st) - var(--sb) - var(--kb)) / var(--pz) - 92px); }
+/* a narrow panel: what stood in a row stands one under another */
+#stage.small:not(.wide) .ptabs { flex-wrap: wrap; gap: 4px; padding-bottom: 10px; margin-bottom: 16px; }
+#stage.small:not(.wide) .ptabs button { font-size: 24px; padding: 10px 14px; }
+#stage.small:not(.wide) .pkids { padding: 16px 14px; }
+#stage.small:not(.wide) .pkid.cur { margin: 0 -6px; padding: 10px 6px; }
+#stage.small:not(.wide) .signin .sirow input { min-width: 0; }
+#stage.small:not(.wide) .ptime input[type=range] { flex: 1 1 110px; width: auto; min-width: 0; }
+#stage.small:not(.wide) .plans { flex-direction: column; gap: 10px; }
+#stage.small:not(.wide) .found .frow { flex-direction: column; gap: 2px; }
+#stage.small:not(.wide) .found .frow > span:first-child { width: auto; }
+#stage.small:not(.wide) .ppromo input { width: auto; flex: 1 1 200px; min-width: 0; }
+#stage.small:not(.wide) .vlist { overflow-x: auto; }
 /* a phone held sideways: e-mail and password side by side (the code and the new password too), the error next to
    the buttons, so the whole form fits above the keyboard */
 #stage.small.wide .signin.two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: center; }

@@ -1,5 +1,5 @@
 // Screens: which one is open, Back, the daily time limit. Screens register what to draw when they open.
-import { $ } from './stage.js';
+import { $, stage } from './stage.js';
 import { U, LESSON_SCREENS } from './session.js';
 import { S, save, timeUp } from './state.js';
 import { today } from './util.js';
@@ -21,7 +21,7 @@ export function go(id) {
   stopVoice();
   if (timeUp() && ['path', 'intro', 'quiz', 'trace', 'puzzle', 'pairs', 'lines', 'race', 'collection'].includes(id)) id = 'album';
   document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === id));
-  U.current = id;
+  U.current = id; stage.dataset.screen = id;
   if (id !== 'parent' && id !== 'who') U.backTo = null;
   $('back').style.display = hasBack(id) ? 'grid' : 'none';
   $('me').style.display = id === 'home' ? 'grid' : 'none';

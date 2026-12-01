@@ -25,12 +25,13 @@ function safeArea() {
 // a field drawn anew (the sign-in redraws itself) does not end it. What is taken is the keyboard from KB_MIN on.
 const wrap = $('wrap'), full = { w: 0, h: 0 };   // the window as it was without the keyboard
 const KB_MIN = 80;
-let held = false;
+let held = false, shown = 0, revealT = 0;   // shown: the keyboard's height the field was last looked for at
 const touch = matchMedia('(any-pointer: coarse)');
 const typing = () => { const a = document.activeElement;
   return !!a && !a.readOnly && (a.tagName === 'TEXTAREA' || (a.tagName === 'INPUT' && !/^(range|checkbox|radio|file|button|submit)$/.test(a.type))); };
-// the height that can be seen: a pinch zoom is not the keyboard
-const seen = () => { const v = window.visualViewport; return v && Math.abs(v.scale - 1) < .01 ? Math.min(innerHeight, v.height) : innerHeight; };
+// the height that can be seen: a pinch zoom is not the keyboard, and 0 is not a height (a new Android WebView takes
+// the keyboard off twice for a moment, from the window and from the visible part)
+const seen = () => { const v = window.visualViewport; return v && Math.abs(v.scale - 1) < .01 && v.height > 0 ? Math.min(innerHeight, v.height) : innerHeight; };
 // the CSS px taken from the window's bottom; full is the window as if they were there
 function taken() {
   const h = seen();
@@ -52,7 +53,7 @@ const READ = .72;
 //   --kb         how much of the window's bottom the on-screen keyboard covers (0 without it)
 //   --pz, --pw   the grown-up's panel: how much larger it is drawn (1, or more in a small window; no unit) and its
 //                width in its own px; on the stage the classes small (--pz above 1), wide (room for two fields in a
-//                row) and kb (the keyboard is up)
+//                row), tall (the window is higher than wide) and kb (the keyboard is up)
 export function fit() {
   const kb = taken(), h = full.h;
   scale = Math.min(innerWidth / 1280, h / 800);
@@ -69,12 +70,14 @@ export function fit() {
   const pw = pz > 1 ? Math.min(1100, (1280 + 2 * Math.min(-v.el, -v.er) - 56) / pz) : 960;
   for (const k in v) stage.style.setProperty('--' + k, v[k].toFixed(2) + 'px');
   stage.style.setProperty('--pz', pz.toFixed(3)); stage.style.setProperty('--pw', pw.toFixed(1) + 'px');
-  stage.classList.toggle('small', pz > 1); stage.classList.toggle('wide', pw >= 800);
-  const was = stage.classList.contains('kb'), on = kb >= KB_MIN;
+  stage.classList.toggle('small', pz > 1); stage.classList.toggle('wide', pw >= 800); stage.classList.toggle('tall', H > W);
+  const on = kb >= KB_MIN;
   stage.classList.toggle('kb', on);
   // a browser that only pans the visible part over the page to show the field: the page stays put, the panel moves
   if (on && (scrollX || scrollY)) scrollTo(0, 0);
-  if (on && !was) requestAnimationFrame(reveal);
+  // the window may reach its height with the keyboard in several steps: the field is looked for after each of them
+  if (on && kb !== shown) revealSoon();
+  shown = on ? kb : 0;
 }
 addEventListener('resize', fit);
 if (window.visualViewport) visualViewport.addEventListener('resize', fit);
@@ -84,11 +87,13 @@ new MutationObserver(fit).observe(document.documentElement, { attributes: true, 
 // the keyboard goes away a moment after the field loses focus; if the window does not say so, look again then
 addEventListener('focusout', () => setTimeout(() => { if (held && !typing()) { held = false; fit(); } }, 700));
 // the next field with the keyboard already up
-addEventListener('focusin', () => { if (held) requestAnimationFrame(reveal); });
+addEventListener('focusin', () => { if (held) revealSoon(); });
 
 // The field being typed in stays in sight above the keyboard: its scrolling panel scrolls so that the block of the
 // form it belongs to (the sign-in, a child's row) starts at the panel's top, with as much below the field (the
 // buttons, the error) as there is room for; if the field would not be seen then, the field itself is in the middle.
+// Once at the next frame and once more when the browser has done its own scrolling to the field.
+function revealSoon() { requestAnimationFrame(reveal); clearTimeout(revealT); revealT = setTimeout(reveal, 200); }
 function reveal() {
   const a = document.activeElement;
   if (!stage.classList.contains('kb') || !typing()) return;

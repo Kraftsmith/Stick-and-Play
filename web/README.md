@@ -30,7 +30,7 @@ Any static server works (ES modules need http://, not file://). The VS Code laun
 | `js/session.js` | Screen state that is not saved (`U`): the open screen, streak, level, album page |
 | `js/stage.js`, `js/util.js` | The 1280×800 frame, scaled to fit the window, and the stage that fills the rest of the window around it (screen backgrounds bleed to the edges, edge controls follow the safe area); the on-screen keyboard, which never scales the game, and the larger grown-up's panel of a small window (`Specs/features/startup.md` 3.6); pointer maths in frame pixels; small pure helpers |
 | `js/audio.js` | Voice (recorded clips, else speech synthesis, else the native TTS plugin), sound effects, music |
-| `js/platform.js` | Browser vs Capacitor: the native TTS bridge, service worker registration, full screen on phones |
+| `js/platform.js` | Browser vs Capacitor: the native TTS bridge, service worker registration, full screen on phones, the upright settings of a phone (`turn()`) |
 | `js/ui.js` | Coins, confetti, the overlay card, the greeting |
 | `js/startup.js` | Start-up (`Specs/features/startup.md`): `boot()` reads the device, chooses the first screen (`route()`), takes the launch screen `#splash` away after 2–2.5 s; the first-run and "Who's playing?" screens; `enterHome(id)` loads a profile and counts its new day and daily coins |
 | `js/nav.js` | `go(screen)`, Back, the time limit; screens register `onEnter` / `onLeave` |

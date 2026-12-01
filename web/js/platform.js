@@ -48,6 +48,31 @@ export function registerOffline() {
   navigator.serviceWorker.register('sw.js', { type: 'module' }).catch(() => {});
 }
 
+// The parent zone on a phone is upright (startup.md 3.7): sideways the on-screen keyboard leaves a strip two fields
+// high. turn(true) when the settings open behind the parent code, turn(false) when the game comes back. Only on a
+// phone; where the device cannot be turned from the page (iOS, a browser tab that is not full screen) nothing happens
+// and the settings work sideways as before. While the window turns the screen is veiled (#stage.turning), so the game
+// is not seen small in the middle of an upright window.
+const isAndroidApp = !!(CAP && CAP.nativePromise && CAP.getPlatform && CAP.getPlatform() === 'android');
+const isPhone = () => matchMedia('(any-pointer: coarse)').matches && Math.min(screen.width, screen.height) < 600;
+const orient = up => isAndroidApp ? CAP.nativePromise('Turn', 'set', { upright: up })
+  : !isNative && screen.orientation && screen.orientation.lock ? screen.orientation.lock(up ? 'portrait' : 'landscape')
+  : Promise.reject(new Error('cannot turn'));
+let upright = false;
+export function turn(up) {
+  if (up === upright || (up && !isPhone())) return;
+  upright = up;
+  const stage = document.getElementById('stage'), there = () => (innerHeight > innerWidth) === up;
+  let t = 0;
+  const done = () => { clearTimeout(t); removeEventListener('resize', look); stage.classList.remove('turning'); };
+  const look = () => { if (there()) done(); };
+  if (there()) return void orient(up).catch(() => {});
+  stage.classList.add('turning'); addEventListener('resize', look); t = setTimeout(done, 900);
+  Promise.resolve().then(() => orient(up)).catch(done);
+}
+// the page was loaded anew from the upright settings (a backup was restored): the app is sideways again
+if (isAndroidApp) orient(false).catch(() => {});
+
 // Phones and tablets in a browser: the first touch goes full screen and locks the landscape orientation, where the
 // browser allows it. Installed from the home screen (manifest: fullscreen, landscape) and in the native shells this is
 // already so; on a computer with a mouse nothing happens.

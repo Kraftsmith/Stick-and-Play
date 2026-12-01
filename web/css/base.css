@@ -19,6 +19,9 @@ html, body { margin: 0; height: 100%; background: #2b2540; overflow: hidden;
 .screen::before { content: ""; position: absolute; z-index: -1; inset: calc(0px - var(--by)) calc(0px - var(--bx));
   background: inherit; pointer-events: none; }
 
+/* the window is being turned (platform.js turn) */
+#stage.turning { opacity: 0; }
+
 /* top bar */
 .coins { position: absolute; top: 22px; right: 26px; z-index: 50; display: flex; align-items: center; gap: 10px;
   background: #fff; border-radius: 40px; padding: 8px 22px 8px 10px; font-size: 38px; font-weight: 800; color: #b5770b;
