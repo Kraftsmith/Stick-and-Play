@@ -99,6 +99,9 @@
 #frForm .fract { margin-top: 26px; }
 #frBack { margin-top: 10px; }
 #stage.small .frcorner { top: -66px; }
+/* the list of seven languages (Italian, 2026-12-02) is a little taller than the welcome card on a phone: closer rows */
+#stage.small .frcorner .lpick .lplist { gap: 2px; padding: 4px 6px; }
+#stage.small .frcorner .lpick .lplist button { min-height: 1.85em; }
 #stage.small #frWelcome .fract { margin-top: 26px; }
 #stage.small #frWelcome .fract .btn, #stage.small .fract .btn { min-width: 250px; }
 #stage.small .frwhy { font-size: 26px; }

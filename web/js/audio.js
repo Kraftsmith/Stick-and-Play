@@ -19,7 +19,7 @@ const part = kind => id => {
 };
 export const ph = part('i'), cheer = part('c');
 // the language of a device voice for each language of the instructions
-const TAGS = { en: 'en-US', ru: 'ru-RU', uk: 'uk-UA', de: 'de-DE', fr: 'fr-FR', es: 'es-ES' };
+const TAGS = { en: 'en-US', ru: 'ru-RU', uk: 'uk-UA', de: 'de-DE', fr: 'fr-FR', es: 'es-ES', it: 'it-IT' };
 export const tagOf = lang => TAGS[lang] || lang;
 let voices = {};
 function loadVoices() {

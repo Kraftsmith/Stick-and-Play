@@ -12,6 +12,7 @@ const FLAGS = {
   de: svg('<rect width="60" height="14" fill="#000"/><rect y="13.3" width="60" height="14" fill="#dd0000"/><rect y="26.6" width="60" height="13.4" fill="#ffce00"/>'),
   fr: svg('<rect width="20" height="40" fill="#002395"/><rect x="20" width="20" height="40" fill="#fff"/><rect x="40" width="20" height="40" fill="#ed2939"/>'),
   es: svg('<rect width="60" height="40" fill="#aa151b"/><rect y="10" width="60" height="20" fill="#f1bf00"/>'),
+  it: svg('<rect width="20" height="40" fill="#009246"/><rect x="20" width="20" height="40" fill="#fff"/><rect x="40" width="20" height="40" fill="#ce2b37"/>'),
 };
 const nameOf = l => (LANGS.find(x => x[0] === l) || LANGS[0])[1];
 const item = l => `<span class="lpflag ${FLAGS[l] ? '' : 'none'}">${FLAGS[l] || ''}</span><span class="lpname">${nameOf(l)}</span>`;
