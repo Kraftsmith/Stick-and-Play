@@ -9,7 +9,7 @@ export const fresh = () => ({
   scenes: {},     // sceneId -> placed items
   unlocked: [],   // (old saves) scenes opened by completing sets — no longer used
   rewarded: [],   // set ids whose completion reward was given
-  stats: { tasks:0, correct:0, wrong:0, puzzles:0, pairs:0, lines:0, linesWords:0, races:0, raceWins:0, words:{}, letters:{} },
+  stats: { tasks:0, correct:0, wrong:0, puzzles:0, pairs:0, lines:0, linesWords:0, races:0, raceWins:0, rains:0, words:{}, letters:{} },
   limit: 0, day: '', usedMs: 0,   // daily limit in minutes, 0 = none; only a parent sets it
   prog: null,     // track -> { lessonIdx: stars 1..3 } (older saves: 'ok' | 'gold', read with starsOf)
   lastTrack: null,

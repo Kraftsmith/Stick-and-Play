@@ -7,6 +7,7 @@ import './puzzle.js';
 import './pairs.js';
 import './lines.js';
 import './race.js';
+import './rain.js';
 import './album.js';
 import './collection.js';
 import './parent.js';

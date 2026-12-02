@@ -4,6 +4,7 @@ import { U } from './session.js';
 import { S, save, isDone, nextIdx, starsOf, starsFor, wordsOf, learnedWords, learnedLetters, learnedChunks } from './state.js';
 import { TRACKS, LEVELS, THEMES, LETTERS, letterSound, CHUNKS, CHUNK_WORD, WORD_INFO, SETS, STICKERS, ECON, pic, picOf, markWord, sndOf } from './data.js';
 const letterWords = lis => lis.flatMap(li => LETTERS[li][1].map(x => x[0]));
+const ALL_WORDS = Object.values(THEMES).flat().map(x => x[0]);   // every level 1 word: the last fallback
 import { I } from './icons.js';
 import { one, shuffle } from './util.js';
 import { say, en, cheer, sfx } from './audio.js';
@@ -94,11 +95,17 @@ export function buildLesson(tr, idx) {
     const ws = shuffle(ls.part ? THEMES[ls.theme].map(x => x[0]) : wordsOf(ls));
     tasks = [{ t: 'trace', shape: ls.ti, small: !!ls.part }, { t: 'pick', w: ws[0] }, { t: 'odd', theme: ls.theme }, { t: 'pair', w: ws[1] }, { t: 'pick', w: ws[2] }];
     if (ls.part) tasks.splice(3, 0, { t: 'trace', shape: ls.ti, small: true });
+    // a lesson with no puzzle ends with the sticker rain (Specs/features/rain.md 2): puzzle and rain take turns
+    tasks.push({ t: 'rain', words: ws, more: themeWordsFirst(ls.theme), level: ls.level });
   } else if (ls.kind === 'letter') {
     // level 2: one capital letter per lesson
     intro = [letterIntro(ls.li)];
     tasks = [{ t: 'trace', li: ls.li }, { t: 'find', li: ls.li }, { t: 'first', li: ls.li }, { t: 'first', li: ls.li }];
     const r = reviewWord([]); if (r) tasks.splice(3, 0, { t: 'pick', w: r });
+    // ends with the sticker rain on pictures, not letters (rain.md 6): this letter's words, then those of the letters
+    // learned before; the other cards are level 1 words
+    const before = shuffle(letterWords(learnedLetters().filter(li => li !== ls.li)));
+    tasks.push({ t: 'rain', words: [...letterWords([ls.li]), ...before], more: [...shuffle(learnedWords()), ...shuffle(ALL_WORDS)], level: ls.level });
   } else if (ls.kind === 'letters') {
     // level 2 review: both letters of the group and one learned before
     const [a, b] = shuffle(ls.lis), old = learnedLetters().filter(li => !ls.lis.includes(li));
@@ -130,7 +137,7 @@ export function startLesson(tr, idx) {
   L = buildLesson(tr, idx);
   if (L.intro.length) showIntro(L.intro, runTask); else runTask();
 }
-// the quiz, trace, puzzle, pairs, lines and race modules register how each task type starts
+// the quiz, trace, puzzle, pairs, lines, race and rain modules register how each task type starts
 const starters = {};
 export function onTask(t, fn) { starters[t] = fn; }
 export function runTask() {
@@ -147,7 +154,7 @@ export function startAt(tr, idx, t, extra) {
   runTask();
 }
 // continue only if the child is still in this lesson
-export function later(fn, ms) { const me = L; setTimeout(() => { if (L === me && ['quiz', 'trace', 'puzzle', 'pairs', 'lines', 'race'].includes(U.current)) fn(); }, ms); }
+export function later(fn, ms) { const me = L; setTimeout(() => { if (L === me && ['quiz', 'trace', 'puzzle', 'pairs', 'lines', 'race', 'rain'].includes(U.current)) fn(); }, ms); }
 export const dotsHtml = () => L.tasks.map((_, i) => `<div class="dot ${i < L.i ? 'done' : ''}"></div>`).join('');
 
 /* ---- end of lesson ---- */

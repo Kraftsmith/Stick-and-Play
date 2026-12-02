@@ -297,3 +297,34 @@
 #race.art-sign .rsign.ok { background: url(../img/race/sign.png) center / 100% 100% no-repeat; filter: drop-shadow(0 0 6px #4fb34f) drop-shadow(0 0 16px #4fb34f) drop-shadow(0 0 4px #fff); }
 #race.art-sign .rsign.lit, #race.art-gate.art-sign .rgate.hint .rsign.right { box-shadow: none; filter: drop-shadow(0 0 6px #f0b020) drop-shadow(0 0 16px #f0b020) drop-shadow(0 0 4px #fff); }
 #race.art-sign .rgate.hint .rsign.right { box-shadow: none; filter: drop-shadow(0 0 6px #f0b020) drop-shadow(0 0 16px #f0b020) drop-shadow(0 0 4px #fff); }
+
+/* sticker rain: word cards fall, the voice names one, the child catches it (Specs/features/rain.md) */
+#rain { background: radial-gradient(ellipse at 0 0, #e3eefa, transparent 55%), radial-gradient(#c9b48f26 1.4px, transparent 1.8px), #fbf6ec; background-size: auto, 26px 26px, auto; touch-action: none; }
+#rain .mspk { z-index: 9; }
+#rain .dots { z-index: 6; }
+/* taps land on the sky, which reaches the window's edges like the background; the cards let them through (rain.js finds the card) */
+.rnsky { position: absolute; inset: calc(0px - var(--by)) calc(0px - var(--bx)); }
+#rncards { position: absolute; inset: 0; pointer-events: none; }
+/* a card: picture, word, a strip of tape at the top (the owner's mock-up, 2026-12-02); moved by transform only */
+.rncard { position: absolute; left: 0; top: 0; width: 176px; height: 164px; z-index: 2; will-change: transform; }
+.rncard.got { z-index: 8; }
+.rncard .in { position: absolute; inset: 0; border-radius: 20px; border: 4px solid #fff; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  background: radial-gradient(circle at 50% 38%, #fffef8, #fff3d9); box-shadow: 0 6px 0 #e2ccb2, 0 12px 18px #7a4a2a26; }
+.rncard .tape { position: absolute; top: -13px; left: 50%; width: 70px; height: 24px; margin-left: -35px; transform: rotate(-3deg); border-radius: 3px;
+  background: repeating-linear-gradient(90deg, #f1dfb1d9 0 5px, #e8d29ed9 5px 10px); box-shadow: 0 1px 2px #8a6a3a33; }
+.rncard .pic { font-size: 96px; line-height: 1; margin-top: 6px; }
+.rncard .pic .spic { display: block; width: 104px; height: 104px; }
+.rncard b { color: #a8445e; font-weight: 800; line-height: 1.1; white-space: nowrap; }
+.rncard.got .in { background: #e2f4d2; border-color: #8fd08a; box-shadow: 0 0 0 6px #7fd08a99, 0 6px 0 #629469; animation: bump .35s; }
+.rncard.hint .in { box-shadow: 0 0 0 8px #edbd5a, 0 0 28px 8px #ffd34d, 0 6px 0 #c3ab69; animation: wobble .6s infinite; }
+.rncard.hand .in::after { content: "👆"; position: absolute; left: 50%; bottom: -64px; margin-left: -30px; font-size: 60px; animation: lpoke .7s ease-in-out infinite; }
+/* the shelf with the row of catches: the cards slide behind it */
+.rnshelf { position: absolute; left: calc(0px - var(--bx)); right: calc(0px - var(--bx)); top: 640px; bottom: calc(0px - var(--by)); z-index: 4;
+  background: linear-gradient(#f4e8d1, #eadcc0); border-top: 6px solid #fffaf0; box-shadow: 0 -8px 16px #7a5a2a1f; }
+.rnslot { position: absolute; width: 60px; height: 60px; border-radius: 50%; z-index: 5; display: grid; place-items: center; font-size: 40px; line-height: 1;
+  background: #fbf3e2; border: 3px dashed #d3bf98; box-sizing: border-box; }
+.rnslot .spic { display: block; width: 44px; height: 44px; }
+.rnslot.full { background: #fff; border: 3px solid #fff; box-shadow: 0 3px 0 #d4bd92; animation: pop .3s; }
+.rnslot.lit { box-shadow: 0 0 0 5px #ffd34d, 0 0 18px 5px #ffcf3f; }
+.rnslot.burst { animation: rnburst .8s; }
+@keyframes rnburst { 30% { transform: scale(1.4); filter: brightness(1.25); } 60% { transform: scale(.95); } }

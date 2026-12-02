@@ -35,7 +35,7 @@ export const PHRASES = {
   right:          { ru: 'Правильно!', de: 'Richtig!', fr: 'C’est ça !' },
   great:          { ru: 'Отлично!', de: 'Toll!', fr: 'Génial !' },
   super:          { ru: 'Супер!', de: 'Super!', fr: 'Super !' },
-  // games (pairs.js, race.js, lines.js)
+  // games (pairs.js, race.js, lines.js, rain.js)
   remember:       { ru: 'Запомни!', de: 'Merk dir das!', fr: 'Retiens bien !' },
   findPairs:      { ru: 'Найди парочки!', de: 'Finde die Paare!', fr: 'Trouve les paires !' },
   raceTap:        { ru: 'Жми на кнопку, чтобы ехать быстрее!', de: 'Drück auf den Knopf, dann fährst du schneller!', fr: 'Appuie sur le bouton pour aller plus vite !' },
@@ -46,6 +46,7 @@ export const PHRASES = {
   linesOrder:     { ru: 'Поставь шарики по порядку, чтобы получилось слово!', de: 'Leg die Kugeln der Reihe nach, dann wird daraus ein Wort!', fr: 'Mets les boules dans l’ordre pour former un mot !' },
   tapBall:        { ru: 'Нажми на шарик!', de: 'Tipp auf eine Kugel!', fr: 'Touche une boule !' },
   whereTo:        { ru: 'А теперь — куда его поставить!', de: 'Und jetzt: Wohin damit?', fr: 'Et maintenant, où la mettre ?' },
+  rainGo:         { ru: 'Нажимай на картинку, которую я назову!', de: 'Tipp auf das Bild, das ich sage!', fr: 'Touche l’image que je vais nommer !' },
   // album and stickers (album.js)
   moreCoins:      { ru: 'Ещё немного монет! Пойдём играть?', de: 'Noch ein paar Münzen! Spielen wir?', fr: 'Encore quelques pièces ! On va jouer ?' },
   setDone:        { ru: 'Весь набор собран!', de: 'Das ganze Set ist komplett!', fr: 'Toute la collection est complète !' },

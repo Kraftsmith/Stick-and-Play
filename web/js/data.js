@@ -98,6 +98,10 @@ export const MEM_LEVELS = [[3,2,3000],[4,2,2000],[4,3,0]];   // 3, 4, 6 pairs
 export const RACE = { len: 20000, rest: 260, top: 650 };
 // race levels, the same ladder: [gates, seconds to choose a lane, the wrong picture comes from another theme, top speed ×]
 export const RACE_LEVELS = [[4, 4, true, 1], [5, 3.5, false, 1], [6, 3, false, 1.15]];
+// the sticker rain (Specs/features/rain.md), the same ladder: cards on the screen at most, different words in a game,
+// seconds a card takes to fall through the screen, catches of one word before the voice names another
+export const RAIN = { catches: 10, maxTime: 75, again: 4, hint: 7, gap: 2 };   // catches in a game; seconds: time cap, the word once more, the hint, longest without a right card
+export const RAIN_LEVELS = [{ cards: 4, kinds: 3, fall: 8, hold: 3 }, { cards: 5, kinds: 4, fall: 6.5, hold: 3 }, { cards: 6, kinds: 5, fall: 5, hold: 2 }];
 // lines (Specs/features/Lines.md), the same ladder: the board, words in a game and on the board at the start, the longest
 // word, new balls after a move that made no word, moves before a hint, letters on the balls (none on level 1: colours only)
 export const LINES_LEVELS = [
@@ -265,6 +269,7 @@ export const ECON = {
   pairs: [4, 4, 5],   // memory game finished, by level 1..3
   race: { max: [17, 17, 21], min: 3 },   // one per coin picked up on the road (gates + the trails after them), by level 1..3; never fewer than min at the finish
   lines: [4, 4, 5],   // lines game finished, by level 1..3
+  rain: { catch: 1, series: 5, bonus: 2, min: 3 },   // the sticker rain: one per card caught, +bonus for `series` in a row with no stray tap; min when the time runs out
   lessonFirst: 5,     // + first time a lesson is finished
   daily: 5,           // first visit of the day
 };

@@ -11,4 +11,4 @@ export const U = {
   parentThen: null,      // what the parent code unlocks: null = the parent zone, 'extend' = 15 more minutes
 };
 // lesson screens: quiet music; spoken instructions can be switched off there (settings)
-export const LESSON_SCREENS = ['intro', 'quiz', 'trace', 'puzzle', 'pairs', 'lines', 'race'];
+export const LESSON_SCREENS = ['intro', 'quiz', 'trace', 'puzzle', 'pairs', 'lines', 'race', 'rain'];
