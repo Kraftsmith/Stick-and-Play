@@ -70,7 +70,9 @@ export function showQ(task) {
       P.innerHTML = spk; Q.after = [en(letterSound(task.li))];
     } else {
       const [w, e] = one(LETTERS[task.li][1]);
-      phrase = [ph('firstSound'), en(w)];   // a whole question, then the word (was three clips, the last one a lone "?")
+      // the word first, then a whole question about it (phonics.md, rule 1): "…начинается слово? turtle" left the word
+      // hanging after the question, and it asked for a sound while the cards are letters
+      phrase = [en(w + '.'), ph('firstLetter')];
       P.innerHTML = `${spk}<div class="promptpic">${picOf(w, e)}</div>`; Q.after = [en(letterSound(task.li)), en(w + '.')];
     }
   }
