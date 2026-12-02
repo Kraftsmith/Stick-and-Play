@@ -15,7 +15,9 @@ export const PHRASES = {
   oddOne:         { ru: 'Что здесь лишнее? Нажми!', de: 'Was passt nicht dazu? Tipp drauf!', fr: 'Touche l’intrus !', it: 'Tocca quello che non c’entra!' },
   missingLetters: { ru: 'Каких букв не хватает?', de: 'Welche Buchstaben fehlen?', fr: 'Quelles lettres manquent ?', it: 'Quali lettere mancano?' },
   findLetterSays: { ru: 'Найди букву, которая говорит', de: 'Finde den Buchstaben, der so klingt:', fr: 'Trouve la lettre qui fait le son', it: 'Trova la lettera che fa il suono' },
-  firstSound:     { ru: 'С какого звука начинается слово?', de: 'Mit welchem Laut fängt das Wort an?', fr: 'Par quel son commence le mot ?', it: 'Con quale suono inizia la parola?' },
+  // said after the word ("Turtle. С какой буквы начинается это слово?"): the child picks a letter, so the question asks
+  // for a letter; its sound comes with the answer ("/t/. turtle."), phonics.md rule 1 (2026-12-03)
+  firstLetter:    { ru: 'С какой буквы начинается это слово?', de: 'Mit welchem Buchstaben fängt dieses Wort an?', fr: 'Par quelle lettre commence ce mot ?', it: 'Con quale lettera inizia questa parola?' },
   trace:          { ru: 'Обведи!', de: 'Zeichne nach!', fr: 'Trace !', it: 'Ripassa!' },
   traceLetter:    { ru: 'Обведи букву', de: 'Zeichne den Buchstaben', fr: 'Trace la lettre', it: 'Ripassa la lettera' },
   traceSmall:     { ru: 'Обведи маленькую букву', de: 'Zeichne den kleinen Buchstaben', fr: 'Trace la petite lettre', it: 'Ripassa la lettera piccola' },
