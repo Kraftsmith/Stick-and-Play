@@ -82,3 +82,12 @@
 .conn.gap.done { background: radial-gradient(circle, #9cc595 6px, transparent 7px) 0 50% / 30px 18px repeat-x; }
 .ttag { margin-bottom: 44px; padding: 16px 26px 14px; min-width: 150px; font-size: 64px; }
 .ttag small { font-size: 28px; }
+/* the next level (features/next-level.md): at the end of a finished level, past the dotted gap, a circle the size of a
+   finish in the orange of the current lesson, with the next level's number; it hops like the current finish */
+.lwrap.nextlv { margin-left: 6px; }
+.ln.nextlv { width: 200px; height: 200px; background: linear-gradient(#ffb96c, #f28743); border-color: #fff4cd; color: #fff;
+  box-shadow: 0 8px 0 #c36d38, 0 0 0 12px #ffd89380, 0 16px 24px #b58a3d30; animation: hopfin 3.2s ease-in-out infinite; z-index: 2; }
+.ln.nextlv b { font-size: 116px; font-weight: 900; line-height: 1; text-shadow: 0 6px 0 #c36d38; }
+/* the next level's line comes in from the right after the button */
+.pline.slidein { animation: lvslide .45s cubic-bezier(.2, .8, .3, 1) both; }
+@keyframes lvslide { from { translate: 360px 0; opacity: 0; } to { translate: none; opacity: 1; } }
