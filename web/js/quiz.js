@@ -5,7 +5,7 @@ import { S, save, chunkPool, praise } from './state.js';
 import { WORD_INFO, THEMES, SETS, CHUNKS, CHUNK_WORD, LETTERS, ECON, pic, picOf, gapWord, markWord, sndOf, letterSound } from './data.js';
 import { I } from './icons.js';
 import { pick, shuffle, one } from './util.js';
-import { say, ph, en, cheer, sfx, warm } from './audio.js';
+import { say, ph, en, cheer, sfx, warm, findThe } from './audio.js';
 import { addCoins } from './ui.js';
 import { go } from './nav.js';
 import { L, later, nextTask, dotsHtml, letterPool, onTask } from './lessons.js';
@@ -27,7 +27,10 @@ export function showQ(task) {
     opts = shuffle([a.w, ...others]).map(w => ({ label: pic(WORD_INFO[w]), ok: w === a.w, cls: '' }));
     Q.id = a.w; Q.after = [en(a.w)];
     if (task.t === 'pick') {
-      phrase = [ph('find'), en(a.w)];
+      // English instructions: the whole "Find the cow!", as in the sticker rain, not "Find" + "cow" (2026-12-03); with the
+      // spoken hints off only the word, as in every other language
+      const f = ph('find');
+      phrase = f && f[1] === 'en' ? [S.hints ? findThe(a.w) : en(a.w)] : [f, en(a.w)];
       P.innerHTML = `${spk}<div class="promptword">${a.w}</div>`;
     } else {
       phrase = [ph('dragShadow')];

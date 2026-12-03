@@ -5,7 +5,7 @@ import { S, save, praise } from './state.js';
 import { RAIN, RAIN_LEVELS, ECON, picOf, emojiOf } from './data.js';
 import { I } from './icons.js';
 import { shuffle, one } from './util.js';
-import { say, ph, en, cheer, sfx } from './audio.js';
+import { say, ph, en, cheer, sfx, findThe } from './audio.js';
 import { confetti, addCoins } from './ui.js';
 import { go, onLeave } from './nav.js';
 import { L, later, nextTask, dotsHtml, onTask } from './lessons.js';
@@ -17,7 +17,6 @@ const SHELF = 640;                        // the shelf with the row of catches: 
 const SLOT = 60, SLOT_GAP = 10, SLOT_Y = 662, SLOT_X = 640 - (RAIN.catches * SLOT + (RAIN.catches - 1) * SLOT_GAP) / 2;
 const slotAt = k => ({ x: SLOT_X + k * (SLOT + SLOT_GAP) + SLOT / 2, y: SLOT_Y + SLOT / 2 });
 const SWAY = 4;                           // a falling card rocks this many degrees either way, like paper
-const findThe = w => en(`Find the ${w}!`);
 
 let G = null, raf = 0;
 // only while this game is still the one on the screen
