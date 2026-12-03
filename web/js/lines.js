@@ -9,7 +9,8 @@ import { S, save, praise, learnedWords, learnedLetters, learnedChunks } from './
 import { LINES_LEVELS, LINE_COLORS, ECON, LETTERS, THEMES, WORD_INFO, CHUNKS, picOf, emojiOf, chunkTiles } from './data.js';
 import { I } from './icons.js';
 import { shuffle, one } from './util.js';
-import { say, ph, en, cheer, sfx } from './audio.js';
+import { say, V as VO, sfx } from './audio.js';   // VO: V is the level's settings here
+import { done, GAME } from './says.js';
 import { confetti, addCoins } from './ui.js';
 import { go, onLeave } from './nav.js';
 import { L, later, nextTask, dotsHtml, onTask } from './lessons.js';
@@ -17,7 +18,6 @@ import { L, later, nextTask, dotsHtml, onTask } from './lessons.js';
 // The board is as large as the height between the top bar and the dots allows (and never wider than AREA.w); the word
 // cards stand right beside it and the two are centred together, so a wide phone has no empty band between them.
 const AREA = { y: 120, w: 840, h: 590 }, CARDS_W = 210, CARDS_GAP = 46, FRAME_W = 1280;   // frame pixels
-const SAY_GO = 'linesGo', SAY_ORDER = 'linesOrder';   // phrases.js
 const HOP_MS = 400, IDLE_MS = 15000, TUT_IDLE_MS = 8000;
 
 let G = null;   // the game on the screen
@@ -89,7 +89,7 @@ function addCard(A, fresh) {
   c.className = 'lcard' + (fresh ? ' fresh' : '');
   c.style.setProperty('--c', A.col[0]);
   c.innerHTML = `<div class="lpicw">${picOf(A.w, emo(A.w))}</div><div class="lbar">${A.tiles.map(() => '<b></b>').join('')}</div>`;
-  c.onclick = () => { if (G.tut === 'demo') return; sfx.pop(); say(en(A.w)); bounce(c); };
+  c.onclick = () => { if (G.tut === 'demo') return; sfx.pop(); say(...GAME.lines.word(VO, A.w)); bounce(c); };
   $('lcards').appendChild(c);
   A.card = c;
 }
@@ -134,7 +134,7 @@ function spawn(n) {
   for (let i = 0; i < n; i++) {
     if (!G.buf.length) {
       if (!G.queue.length) return;
-      const A = enterWord(true); say(en(A.w));
+      const A = enterWord(true); say(...GAME.lines.word(VO, A.w));
       G.buf = shuffle(ballsOf(A));
     }
     const free = freeCells().filter(k => !(G.hint && G.hint.k === k)), ok = free.filter(k => !blocked(k));
@@ -180,18 +180,18 @@ function startLines(task) {
   const first = [];
   while (G.active.length < V.start && G.queue.length) first.push(...ballsOf(enterWord(false)));
   scatter(first);
-  const go1 = G.order ? SAY_ORDER : SAY_GO;
-  $('lspk').onclick = () => { if (G.tut !== 'demo') { say(ph(go1)); bounceCards(); } };
+  const go1 = GAME.lines.ask(VO, G.order);
+  $('lspk').onclick = () => { if (G.tut !== 'demo') { say(...go1); bounceCards(); } };
   const me = G;
   (async () => {
     // the instruction, then each card bounces while its word is said (paced by the voice, not by a timer; at least
     // a short pause each when the sound is off). The board is open from the first moment (decided 2026-11-14): a
     // child who starts moving the balls does not wait, and the rest of the explanation, the hand included, is dropped.
     const off = () => !alive(me) || me.began;
-    await Promise.all([say(ph(go1)), wait(900)]); if (off()) return;
+    await Promise.all([say(...go1), wait(900)]); if (off()) return;
     for (const A of G.active.slice()) {
       if (A.card) bounce(A.card);
-      await Promise.all([say(en(A.w)), wait(700)]); if (off()) return;
+      await Promise.all([say(...GAME.lines.word(VO, A.w)), wait(700)]); if (off()) return;
     }
     await wait(300); if (off()) return;
     if (G.tut) await demo(me); if (off()) return;
@@ -220,8 +220,8 @@ const handOff = () => { const h = $('lhand'); if (h) h.classList.remove('on'); }
 async function demo(me, moveIt = true) {
   const m = showMove(); if (!m) { G.tut = null; return; }
   G.lock = true;
-  hand(m.ball.k); await say(ph('tapBall')); await wait(500); if (!alive(me)) return;
-  select(m.ball); hand(m.k); await say(ph('whereTo')); await wait(500); if (!alive(me)) return;
+  hand(m.ball.k); await say(...GAME.lines.tap(VO)); await wait(500); if (!alive(me)) return;
+  select(m.ball); hand(m.k); await say(...GAME.lines.where(VO)); await wait(500); if (!alive(me)) return;
   handOff();
   if (moveIt) {
     await hop(m.ball, m.k, true); if (!alive(me)) return;
@@ -294,7 +294,7 @@ async function afterMove(me) {
       const fresh = G.buf.splice(0);   // the balls of a word that had started to fall
       while (G.active.length < G.start && G.queue.length) fresh.push(...ballsOf(enterWord(true)));
       scatter(fresh); fresh.forEach(b => b.el.classList.add('grow')); sfx.plop();
-      say(...G.active.map(A => en(A.w)));
+      say(...G.active.flatMap(A => GAME.lines.word(VO, A.w)));
     }
   } else {
     if (G.order) { await wrongOrder(me); if (!alive(me)) return; }
@@ -316,7 +316,7 @@ async function wrongOrder(me) {
       if (b.ch === A.tiles[i]) b.el.classList.add('glow');
       else { const inner = b.el.firstChild; inner.classList.remove('wob'); void inner.offsetWidth; inner.classList.add('wob'); }
     });
-    await say(en(A.w)); await wait(400);
+    await say(...GAME.lines.word(VO, A.w)); await wait(400);
     sorted.forEach(b => b.el.classList.remove('glow'));
     if (!alive(me)) return;
   }
@@ -330,7 +330,7 @@ async function collect(A, me) {
   ordered.forEach((b, i) => { b.k = cells[i]; G.at[cells[i]] = b; b.el.classList.add('slide'); place(b); });
   await wait(600); if (!alive(me)) return;
   if (G.letters) for (const b of ordered) { b.el.classList.add('lit'); sfx.tick(); await wait(260); if (!alive(me)) return; }
-  sfx.ok(); say(en(A.w + '!'));
+  sfx.ok(); say(...GAME.lines.made(VO, A.w));
   // the picture above the row (beside a column), inside the board
   const [x0, y0] = xy(cells[0]), [x1, y1] = xy(cells[cells.length - 1]), P = 200;
   const pic = document.createElement('div');
@@ -384,7 +384,7 @@ function linesHint() {
   $('lgrid').insertBefore(ring, $('lgrid').querySelector('.lb'));
   G.hint = { k, w: best.A.w, el: ring };
   const inner = b.el.firstChild; inner.classList.remove('wob'); void inner.offsetWidth; inner.classList.add('wob');
-  say(ph('lookHere'));
+  say(...GAME.lines.hint(VO));
 }
 function clearHint() { if (G && G.hint) { G.hint.el.remove(); G.hint = null; } }
 
@@ -398,7 +398,7 @@ function idle() {
   G.idle = setTimeout(() => {
     if (!alive(me) || G.lock) return idle();
     if (tut) demo(me, false).then(() => alive(me) && idle());
-    else { say(ph(G.order ? SAY_ORDER : SAY_GO)); bounceCards(400); idle(); }
+    else { say(...GAME.lines.ask(VO, G.order)); bounceCards(400); idle(); }
   }, tut ? TUT_IDLE_MS : IDLE_MS);
 }
 
@@ -408,7 +408,7 @@ function linesDone() {
   const gain = ECON.lines[Math.min(G.level, 3) - 1];
   S.stats.lines = (S.stats.lines || 0) + 1; S.stats.linesWords = (S.stats.linesWords || 0) + G.total; S.stats.tasks++; save();
   L.earned += gain;
-  confetti(); sfx.ok(); say(cheer(praise()));
+  confetti(); sfx.ok(); say(...done(VO, [], praise()));
   addCoins(gain, { x: 790, y: 420 });
   later(nextTask, 2200);
 }

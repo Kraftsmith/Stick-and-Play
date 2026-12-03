@@ -5,7 +5,8 @@ import { S, save, praise } from './state.js';
 import { MEM_LEVELS, ECON, picOf, emojiOf } from './data.js';
 import { I, CARD_BACK } from './icons.js';
 import { shuffle, one } from './util.js';
-import { say, ph, en, cheer, sfx } from './audio.js';
+import { say, V, sfx } from './audio.js';
+import { done, GAME } from './says.js';
 import { confetti, addCoins } from './ui.js';
 import { go } from './nav.js';
 import { L, later, nextTask, dotsHtml, onTask } from './lessons.js';
@@ -31,11 +32,11 @@ function startPairs(task) {
     c.onclick = () => flipCard(c);
     g.appendChild(c);
   });
-  const phrase = [ph('findPairs')];
+  const phrase = GAME.pairs.ask(V);
   $('mspk').onclick = () => say(...phrase);
   const begin = () => { say(...phrase); later(() => { M.lock = false; }, 400); };
   if (preview) {   // levels 1–2: show every card first, then turn them over
-    say(ph('remember'));
+    say(...GAME.pairs.preview(V));
     later(() => g.querySelectorAll('.mcard').forEach(c => c.classList.add('open')), 300);
     later(() => { g.querySelectorAll('.mcard').forEach(c => c.classList.remove('open')); begin(); }, 300 + preview);
   } else begin();
@@ -44,16 +45,16 @@ function flipCard(c) {
   if (!M || M.lock || c.classList.contains('open') || c.classList.contains('done')) return;
   const w = c.dataset.w;
   c.classList.add('open'); c._seen = true; sfx.pop(); M.open.push(c);
-  if (M.open.length < 2) { say(en(w)); return; }
+  if (M.open.length < 2) { say(...GAME.pairs.open(V, w)); return; }
   const [a, b] = M.open; M.open = []; M.lock = true;
   if (a.dataset.w === b.dataset.w) {
     M.missRun = 0; M.left--;
     a.classList.remove('open'); b.classList.remove('open'); a.classList.add('done'); b.classList.add('done');
-    sfx.ok(); say(en(w + '!'));
+    sfx.ok(); say(...GAME.pairs.match(V, w));
     if (M.left === 0) later(pairsDone, 600); else later(() => { M.lock = false; }, 500);
   } else {
     // not a mistake: a card never seen cannot be known, so no coins are lost and the gold star stays
-    M.missRun++; say(en(w));
+    M.missRun++; say(...GAME.pairs.open(V, w));
     later(() => {
       a.classList.remove('open'); b.classList.remove('open'); sfx.miss(); M.lock = false;
       if (M.missRun >= 3) pairsHint();
@@ -68,14 +69,14 @@ function pairsHint() {
   const pairs = Object.values(byWord), seen = pairs.filter(p => p.every(c => c._seen));
   const p = one(seen.length ? seen : pairs);
   p.forEach(c => { c.classList.remove('wob'); void c.offsetWidth; c.classList.add('wob'); });
-  say(ph('lookHere'));
+  say(...GAME.pairs.hint(V));
 }
 function pairsDone() {
   if (U.current !== 'pairs') return;
   const gain = ECON.pairs[Math.min(M.level, 3) - 1];
   S.stats.pairs = (S.stats.pairs || 0) + 1; S.stats.tasks++; save();
   L.earned += gain;
-  confetti(); sfx.ok(); say(cheer(praise()));
+  confetti(); sfx.ok(); say(...done(V, [], praise()));
   addCoins(gain, { x: 640, y: 420 });
   later(nextTask, 2200);
 }
