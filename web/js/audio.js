@@ -13,9 +13,6 @@ import { ICON_SND, ICON_MUTE } from './icons.js';
    A part of a phrase is [text, lang, kind]: kind 'i' is an instruction or a hint (silent when the spoken hints are off),
    'c' praise (always said); English words have none. */
 export const en = t => [t, 'en'];
-// "Find the cow!" whole, one clip per word (app/voice.js records it for every word a rain can name): the sticker rain,
-// and the word task of a lesson for a child whose instructions are English (quiz.js)
-export const findThe = w => en(`Find the ${w}!`);
 const part = kind => id => {
   const p = phrase(id, S.lang, { who: S.parentWho, call: S.parentAcc, show: S.parentDat });
   return p ? [p[0], p[1], kind] : null;

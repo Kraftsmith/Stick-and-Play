@@ -113,12 +113,6 @@ function allLines({ SETS, LETTERS, CHUNKS, SHAPES, soundOf }, phrases) {
   SHAPES.forEach(([name]) => lines.push(en(name)));   // the shapes traced on level 1
   lines.push(en('Hello!'), en('Hello! This is a test.'));
   lines.push(en('Three!'), en('Two!'), en('One!'), en('Go!'));   // the race countdown
-  // the sticker rain (Specs/features/rain.md 8): "Find the …!" whole, for every word a rain can name: the level 1 theme
-  // words and the level 2 example words (all nouns, so "the" fits each)
-  const rain = new Set();
-  SETS.forEach(s => s.items.slice(0, 8).forEach(([, w]) => rain.add(w)));
-  LETTERS.forEach(([, ws]) => ws.forEach(([w]) => rain.add(w)));
-  rain.forEach(w => lines.push(en(`Find the ${w}!`)));
   return lines;
 }
 

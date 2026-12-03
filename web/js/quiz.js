@@ -5,7 +5,7 @@ import { S, save, chunkPool, praise } from './state.js';
 import { WORD_INFO, THEMES, SETS, CHUNKS, CHUNK_WORD, LETTERS, ECON, pic, picOf, gapWord, markWord, sndOf, letterSound } from './data.js';
 import { I } from './icons.js';
 import { pick, shuffle, one } from './util.js';
-import { say, ph, en, cheer, sfx, warm, findThe } from './audio.js';
+import { say, ph, en, cheer, sfx, warm } from './audio.js';
 import { addCoins } from './ui.js';
 import { go } from './nav.js';
 import { L, later, nextTask, dotsHtml, letterPool, onTask } from './lessons.js';
@@ -27,10 +27,7 @@ export function showQ(task) {
     opts = shuffle([a.w, ...others]).map(w => ({ label: pic(WORD_INFO[w]), ok: w === a.w, cls: '' }));
     Q.id = a.w; Q.after = [en(a.w)];
     if (task.t === 'pick') {
-      // English instructions: the whole "Find the cow!", as in the sticker rain, not "Find" + "cow" (2026-12-03); with the
-      // spoken hints off only the word, as in every other language
-      const f = ph('find');
-      phrase = f && f[1] === 'en' ? [S.hints ? findThe(a.w) : en(a.w)] : [f, en(a.w)];
+      phrase = [ph('find'), en(a.w)];
       P.innerHTML = `${spk}<div class="promptword">${a.w}</div>`;
     } else {
       phrase = [ph('dragShadow')];
@@ -73,7 +70,9 @@ export function showQ(task) {
       P.innerHTML = spk; Q.after = [en(letterSound(task.li))];
     } else {
       const [w, e] = one(LETTERS[task.li][1]);
-      phrase = [ph('firstSound'), en(w)];   // a whole question, then the word (was three clips, the last one a lone "?")
+      // the word first, then a whole question about it (phonics.md, rule 1): "…начинается слово? turtle" left the word
+      // hanging after the question, and it asked for a sound while the cards are letters
+      phrase = [en(w + '.'), ph('firstLetter')];
       P.innerHTML = `${spk}<div class="promptpic">${picOf(w, e)}</div>`; Q.after = [en(letterSound(task.li)), en(w + '.')];
     }
   }

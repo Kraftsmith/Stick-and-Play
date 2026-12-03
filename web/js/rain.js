@@ -5,7 +5,7 @@ import { S, save, praise } from './state.js';
 import { RAIN, RAIN_LEVELS, ECON, picOf, emojiOf } from './data.js';
 import { I } from './icons.js';
 import { shuffle, one } from './util.js';
-import { say, ph, en, cheer, sfx, findThe } from './audio.js';
+import { say, ph, en, cheer, sfx } from './audio.js';
 import { confetti, addCoins } from './ui.js';
 import { go, onLeave } from './nav.js';
 import { L, later, nextTask, dotsHtml, onTask } from './lessons.js';
@@ -17,6 +17,8 @@ const SHELF = 640;                        // the shelf with the row of catches: 
 const SLOT = 60, SLOT_GAP = 10, SLOT_Y = 662, SLOT_X = 640 - (RAIN.catches * SLOT + (RAIN.catches - 1) * SLOT_GAP) / 2;
 const slotAt = k => ({ x: SLOT_X + k * (SLOT + SLOT_GAP) + SLOT / 2, y: SLOT_Y + SLOT / 2 });
 const SWAY = 4;                           // a falling card rocks this many degrees either way, like paper
+// the voice names the word alone: the instruction at the start already says what to do (decided 2026-12-03)
+const callWord = w => en(w);
 
 let G = null, raf = 0;
 // only while this game is still the one on the screen
@@ -63,7 +65,7 @@ function startRain(task) {
     $('rnslots').appendChild(el); G.slots.push({ el, sid: -1 });
   }
   const intro = [ph('rainGo')];
-  $('rnspk').onclick = () => { if (G && G.cur) say(findThe(G.cur)); else say(...intro); };
+  $('rnspk').onclick = () => { if (G && G.cur) say(callWord(G.cur)); else say(...intro); };
   // the cards start falling at once; the first word comes when the instruction has been said, a second at the earliest.
   // A device voice does not always say when it has finished: the first word comes after a fixed time at the latest.
   const t0 = performance.now(), me = G, first = () => { if (G === me && !G.cur && G.wi === 0) announce(G.seq[0]); };
@@ -77,7 +79,7 @@ function announce(w) {
   if (!G || G.phase !== 'run') return;
   G.cur = w; G.pending = null; G.sinceCall = 0; G.sinceCatch = 0;
   $('rain').dataset.word = w;   // the word being looked for, for a check in the browser
-  say(findThe(w));
+  say(callWord(w));
 }
 // the word has been caught enough: a short pause (taps then count for nothing), its next card falls, then its name
 function nextWord() {
@@ -146,7 +148,7 @@ function frame(now) {
   if (t && !there && G.noTarget >= (G.cur ? RAIN.gap : .3)) { if (spawn(t)) G.noTarget = 0; }
   else if (G.spawnIn <= 0 && falling().length < G.lv.cards) { spawn(); G.spawnIn = G.lv.fall / G.lv.cards * (.8 + Math.random() * .4); }
   // nothing caught for a while: the word once more, then the right cards rock and shine
-  if (G.cur && G.sinceCall >= RAIN.again) { G.sinceCall = -2; say(findThe(G.cur)); }
+  if (G.cur && G.sinceCall >= RAIN.again) { G.sinceCall = -2; say(callWord(G.cur)); }
   if (G.cur && !G.hint && G.sinceCatch >= RAIN.hint) { G.hint = true; G.cards.forEach(c => { if (c.w === G.cur && c.state === 'fall') markHint(c); }); }
   if (G.t >= RAIN.maxTime) finish(true);
 }

@@ -18,7 +18,9 @@ export const PHRASES = {
   oddOne:         { en: 'Which one doesn’t belong? Tap it!', ru: 'Что здесь лишнее? Нажми!', uk: 'Що тут зайве? Натисни!', de: 'Was passt nicht dazu? Tipp drauf!', fr: 'Touche l’intrus !', es: '¿Cuál sobra? ¡Tócalo!' },
   missingLetters: { en: 'Which letters are missing?', ru: 'Каких букв не хватает?', uk: 'Яких літер бракує?', de: 'Welche Buchstaben fehlen?', fr: 'Quelles lettres manquent ?', es: '¿Qué letras faltan?' },
   findLetterSays: { en: 'Find the letter that says', ru: 'Найди букву, которая говорит', uk: 'Знайди літеру, яка звучить так:', de: 'Finde den Buchstaben, der so klingt:', fr: 'Trouve la lettre qui fait le son', es: 'Encuentra la letra que suena así:' },
-  firstSound:     { en: 'What sound does this word start with?', ru: 'С какого звука начинается слово?', uk: 'З якого звуку починається слово?', de: 'Mit welchem Laut fängt das Wort an?', fr: 'Par quel son commence le mot ?', es: '¿Con qué sonido empieza la palabra?' },
+  // said after the word ("Turtle. С какой буквы начинается это слово?"): the child picks a letter, so the question asks
+  // for a letter; its sound comes with the answer ("/t/. turtle."), phonics.md rule 1 (2026-12-03)
+  firstLetter:    { en: 'What letter does this word start with?', ru: 'С какой буквы начинается это слово?', uk: 'З якої літери починається це слово?', de: 'Mit welchem Buchstaben fängt dieses Wort an?', fr: 'Par quelle lettre commence ce mot ?', es: '¿Con qué letra empieza esta palabra?' },
   trace:          { en: 'Trace it!', ru: 'Обведи!', uk: 'Обведи!', de: 'Zeichne nach!', fr: 'Trace !', es: '¡Repasa!' },
   traceLetter:    { en: 'Trace the letter', ru: 'Обведи букву', uk: 'Обведи літеру', de: 'Zeichne den Buchstaben', fr: 'Trace la lettre', es: 'Repasa la letra' },
   traceSmall:     { en: 'Trace the small letter', ru: 'Обведи маленькую букву', uk: 'Обведи маленьку літеру', de: 'Zeichne den kleinen Buchstaben', fr: 'Trace la petite lettre', es: 'Repasa la letra pequeña' },
