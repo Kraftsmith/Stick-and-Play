@@ -19,6 +19,11 @@ export const playNudge = () => { const t = S.stats.lastLessonAt; return !t || ne
 onEnter('home', () => $('playBtn').classList.toggle('nudge', playNudge()));
 $('playBtn').onclick = () => { sfx.pop(); U.pathTr = S.lastTrack && TRACKS[S.lastTrack] && levelOpen(S.lastTrack) ? S.lastTrack : 'main'; go('path'); };
 /* ================= lesson path ================= */
+// another level on the path: its tab, or the next-level button at the end of a finished level, which slides it in
+function showLevel(tr, slide) {
+  U.pathTr = tr; S.lastTrack = tr; save(); sfx.pop(); renderPath();
+  if (slide) $('islands').querySelector('.pline').classList.add('slidein');
+}
 function renderPath() {
   const T = TRACKS[U.pathTr], cur = nextIdx(U.pathTr);
   // the level on screen shows its name, the others only their number, so that many levels fit between the corner buttons
@@ -26,7 +31,7 @@ function renderPath() {
     return `<button class="lvtab ${on ? 'on' : 'num'} ${open ? '' : 'locked'}" data-tr="${tr}" aria-label="${name}">${on ? name : n + 1}${open ? '' : `<span class="lk">${I.lock}</span>`}</button>`; }).join('');
   $('ptitle').querySelectorAll('.lvtab').forEach(b => b.onclick = () => {
     if (!levelOpen(b.dataset.tr)) { sfx.no(); return; }
-    if (b.dataset.tr !== U.pathTr) { U.pathTr = b.dataset.tr; S.lastTrack = U.pathTr; save(); sfx.pop(); renderPath(); }
+    if (b.dataset.tr !== U.pathTr) showLevel(b.dataset.tr);
   });
   fitTabs();
   // a single line of circles joined by connectors; a small theme tag sits above the first lesson of each theme.
@@ -34,6 +39,14 @@ function renderPath() {
   // and a dotted gap leads from it to the next theme (feedback 2026-11-17: the end of a theme did not stand out)
   const firstOf = {}; T.islands.forEach(is => firstOf[is.idx[0]] = is);
   const finish = new Set(T.islands.map(is => is.idx[is.idx.length - 1]));
+  // a finished level ends in a button to the next one (features/next-level.md, 2026-12-03: "when a level ends, a button
+  // should appear to start a new level"): the next level's number in a hopping orange circle, its first theme's picture
+  // and name on a tag above. Not past the last level with lessons: the placeholders have none
+  const lv = LEVELS.findIndex(l => l[0] === U.pathTr), nx = LEVELS[lv + 1], nxTr = nx && nx[0];
+  const toNext = cur >= T.lessons.length && nx && levelOpen(nxTr) ? TRACKS[nxTr].islands[0] : null;
+  const nextBtn = toNext ? `<div class="conn gap done"></div><div class="lwrap nextlv">
+      <div class="ttag">${toNext.set ? iconOf(toNext.set) : toNext.icon}<small>${nx[1]}</small></div>
+      <button class="ln nextlv" id="nextlv" aria-label="${nx[1]}"><b>${lv + 2}</b></button></div>` : '';
   $('islands').innerHTML = '<div class="pline">' + T.lessons.map((ls, i) => {
     // the next lesson past the free twenty waits for a grown-up: a lock, not the orange circle (subscription.md 3)
     const st = S.prog[U.pathTr][i], pay = !st && i === cur && lessonLocked(U.pathTr, i);
@@ -43,11 +56,12 @@ function renderPath() {
       `<div class="lwrap ${fin ? 'fin ' + cls : ''}">${is ? `<div class="ttag">${is.set ? iconOf(is.set) : is.icon}<small>${is.label}</small></div>` : ''}
         ${fin ? `<div class="cup">${I.trophy}</div>` : ''}
         <button class="ln ${cls} ${fin ? 'fin' : ''}" data-i="${i}">${ls.kind === 'words' ? picOf(THEMES[ls.theme][ls.part ? 4 : 0][0], ls.icon) : ls.icon}${st ? starsHtml(starsOf(st), 'lnstars') : pay ? `<span class="mk">${I.lock}</span>` : ''}</button></div>`;
-  }).join('') + '</div>';
-  // centre the U.current lesson
-  const box = $('islands'), target = box.querySelector(`.ln[data-i="${Math.min(cur, T.lessons.length - 1)}"]`);
+  }).join('') + nextBtn + '</div>';
+  // centre the U.current lesson (on a finished level, the next-level button: the scroll stops with it at the right edge)
+  const box = $('islands'), target = box.querySelector(toNext ? '#nextlv' : `.ln[data-i="${Math.min(cur, T.lessons.length - 1)}"]`);
   box.scrollLeft = target.parentElement.offsetLeft - box.clientWidth / 2 + target.offsetWidth / 2;
-  box.querySelectorAll('.ln').forEach(b => b.onclick = () => {
+  if (toNext) $('nextlv').onclick = () => { if (!box._dragged) showLevel(nxTr, true); };
+  box.querySelectorAll('.ln[data-i]').forEach(b => b.onclick = () => {
     if (box._dragged) return;
     const i = +b.dataset.i;
     if (b.classList.contains('locked')) { sfx.no(); return; }
