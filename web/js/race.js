@@ -6,7 +6,8 @@ import { RACE, RACE_LEVELS, ECON, CHUNK_WORD, picOf, emojiOf } from './data.js';
 import { I } from './icons.js';
 import { RACE_ART } from './gen/art.js';
 import { shuffle, one } from './util.js';
-import { say, ph, en, cheer, sfx, engine } from './audio.js';
+import { say, V, sfx, engine } from './audio.js';
+import { GAME } from './says.js';
 import { confetti, addCoins, firework } from './ui.js';
 import { go, onLeave } from './nav.js';
 import { L, later, nextTask, dotsHtml, onTask } from './lessons.js';
@@ -109,22 +110,22 @@ function startRace(task) {
     }
     it.el = el;
   });
-  const intro = [ph('raceTap'), ph('raceCoins')];
-  $('rspk').onclick = () => { if (R && R.cur) say(en(R.cur.w)); else say(...intro); };
+  const intro = GAME.race.ask(V);
+  $('rspk').onclick = () => { if (R && R.cur) say(...GAME.race.word(V, R.cur.w)); else say(...intro); };
   $('rgas').classList.add('wait');
   draw();
   raf = requestAnimationFrame(frame);
   // the instruction, then "Three, two, one, go!" with the numbers on the screen
   say(...intro);
   const wait = S.hints && !S.mute && S.voiceVol ? 3900 : 600;
-  [['3', 'Three!'], ['2', 'Two!'], ['1', 'One!']].forEach(([c, t], i) => soon(() => count(c, t), wait + i * 850));
-  soon(() => { count('GO!', 'Go!'); $('rgas').classList.remove('wait'); R.phase = 'run'; R.v = R.rest; }, wait + 3 * 850);
+  ['3', '2', '1'].forEach((c, i) => soon(() => count(c, GAME.race.count[i]), wait + i * 850));
+  soon(() => { count('GO!', GAME.race.count[3]); $('rgas').classList.remove('wait'); R.phase = 'run'; R.v = R.rest; }, wait + 3 * 850);
   soon(() => { $('rcount').textContent = ''; }, wait + 3 * 850 + 900);
 }
 function count(c, t) {
   const el = $('rcount'); el.textContent = c;
   el.classList.remove('go'); void el.offsetWidth; el.classList.add('go');
-  sfx.pop(); say(en(t));
+  sfx.pop(); say(V.en(t));
 }
 
 /* ================= controls ================= */
@@ -210,20 +211,20 @@ function step(it) {
     if (dist > it.lead) return;
     it.state = 'on'; it.el.classList.add('on');
     if (it.kind === 'gate') {
-      R.cur = it; say(en(it.w));
+      R.cur = it; say(...GAME.race.word(V, it.w));
       if (R.missRun >= 2) { R.missRun = 0; it.el.classList.add('hint'); }   // two coins missed in a row: show where the coin is
     } else it.lane = 1 - R.lane;   // the first coin lies in the other lane, a hand points at it
     return;
   }
   if (it.state !== 'on') return;
   if (it.kind === 'gate') {
-    if (!it.again && R.lv < 3 && dist <= it.lead / 2) { it.again = true; say(en(it.w)); }   // the word once more on the way
+    if (!it.again && R.lv < 3 && dist <= it.lead / 2) { it.again = true; say(...GAME.race.word(V, it.w)); }   // the word once more on the way
     if (dist > 0) return;
     it.state = 'past'; if (R.cur === it) R.cur = null;
     const sign = it.el.children[it.lane];
-    if (carLane() === it.lane) { R.missRun = 0; sign.classList.add('ok'); it.el.classList.remove('hint'); collect(it.lane); say(en(it.w + '!')); }
+    if (carLane() === it.lane) { R.missRun = 0; sign.classList.add('ok'); it.el.classList.remove('hint'); collect(it.lane); say(...GAME.race.got(V, it.w)); }
     // the other picture: not a mistake, the coin just stays behind; the right picture lights up and the word sounds again
-    else { R.missRun++; it.el.classList.remove('hint'); sign.classList.add('lit'); sfx.miss(); say(en(it.w)); }
+    else { R.missRun++; it.el.classList.remove('hint'); sign.classList.add('lit'); sfx.miss(); say(...GAME.race.word(V, it.w)); }
   } else if (dist <= 0 && carLane() === it.lane) { it.state = 'past'; it.el.classList.remove('on'); collect(it.lane); }
   else if (dist < -CAR_H) { it.state = 'past'; R.missRun++; }
 }
@@ -262,7 +263,7 @@ function finish() {
   S.stats.races = (S.stats.races || 0) + 1; if (R.won) S.stats.raceWins = (S.stats.raceWins || 0) + 1;
   S.stats.tasks++; save();
   confetti(); sfx.ok();
-  say(cheer('finish'), cheer(R.won ? 'firstPlace' : praise()));
+  say(...GAME.race.finish(V, R.won, praise()));
   if (R.won) celebrate();
   if (more) { L.earned += more; soon(() => addCoins(more, { x: 640, y: 330 }), 500); }
   soon(nextTask, R.won ? 4200 : 2800);
