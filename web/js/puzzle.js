@@ -4,7 +4,8 @@ import { U } from './session.js';
 import { S, save } from './state.js';
 import { PZ_LEVELS, PZ_COLORS, WORD_INFO, ECON } from './data.js';
 import { one, shuffle } from './util.js';
-import { say, ph, en, cheer, sfx } from './audio.js';
+import { say, V, sfx } from './audio.js';
+import { SAY } from './says.js';
 import { confetti, addCoins, IMGS } from './ui.js';
 import { go } from './nav.js';
 import { L, later, nextTask, dotsHtml, onTask } from './lessons.js';
@@ -63,7 +64,7 @@ function startPuzzle(task) {
     host.appendChild(p);
     dragPiece(p, Math.min(cw, ch));
   });
-  say(ph('puzzle'));
+  say(...SAY.puzzle(V, PZ.word).ask);
 }
 function dragPiece(p, cell) {
   let off = null;
@@ -102,7 +103,7 @@ function puzzleDone() {
   const gain = ECON.puzzle[Math.min(PZ.level, 3) - 1];
   S.stats.puzzles++; S.stats.tasks++; save();
   L.earned += gain;
-  confetti(); sfx.ok(); say(cheer('super'), en(PZ.word + '!'));
+  confetti(); sfx.ok(); say(...SAY.puzzle(V, PZ.word).after);
   const b = rectIn($('board'));
   $('board').animate([{ transform: 'scale(1)' }, { transform: 'scale(1.06) rotate(-2deg)' }, { transform: 'scale(1)' }], { duration: 600 });
   $('pname').textContent = PZ.word; $('pname').classList.add('on');
