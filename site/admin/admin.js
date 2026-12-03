@@ -28,10 +28,18 @@ async function call(method, path, body) {
   return { status: res.status, data };
 }
 
+// a link from "Задания" (/admin/#line=<key>): the list shows that line, open
+function lineFromLink() {
+  const m = /^#line=(.+)$/.exec(location.hash), l = m && BY.get(decodeURIComponent(m[1]));
+  if (!l) return null;
+  Object.assign(F, { lang: l.lang, group: '', noclip: false, marked: false, q: l.text });
+  openKey = l.k; return l.k;
+}
 function start(data) {
   D = data;
   BY = new Map(D.lines.map(l => [l.k, l]));
   data.marks.forEach(m => marks.set(m.key, m));
+  const linked = lineFromLink();
   $('#me').innerHTML = `${esc(D.me)} · <a href="/account/">аккаунт</a>`;
   $('#main').innerHTML = `
     <h1>Реплики</h1>
@@ -65,6 +73,7 @@ function start(data) {
   $('#list').onclick = onListClick;
   $('#list').onchange = onListChange;
   renderSummary(); renderFilters(); renderList();
+  if (linked) { const row = $('#list').querySelector('.ln.open'); if (row) row.scrollIntoView({ block: 'center' }); }
 }
 
 // ---- the summary of each language (3.2)

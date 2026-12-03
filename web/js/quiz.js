@@ -2,10 +2,11 @@
 import { $, pt, rectIn, capture } from './stage.js';
 import { U } from './session.js';
 import { S, save, chunkPool, praise } from './state.js';
-import { WORD_INFO, THEMES, SETS, CHUNKS, CHUNK_WORD, LETTERS, ECON, pic, picOf, gapWord, markWord, sndOf, letterSound } from './data.js';
+import { WORD_INFO, THEMES, SETS, CHUNKS, CHUNK_WORD, LETTERS, ECON, pic, picOf, gapWord, markWord } from './data.js';
 import { I } from './icons.js';
 import { pick, shuffle, one } from './util.js';
-import { say, ph, en, cheer, sfx, warm } from './audio.js';
+import { say, V, sfx, warm } from './audio.js';
+import { SAY, done, retry } from './says.js';
 import { addCoins } from './ui.js';
 import { go } from './nav.js';
 import { L, later, nextTask, dotsHtml, letterPool, onTask } from './lessons.js';
@@ -25,13 +26,12 @@ export function showQ(task) {
     const a = WORD_INFO[task.w];
     const others = pick(THEMES[a.theme].map(x => x[0]).filter(w => w !== a.w), 2);
     opts = shuffle([a.w, ...others]).map(w => ({ label: pic(WORD_INFO[w]), ok: w === a.w, cls: '' }));
-    Q.id = a.w; Q.after = [en(a.w)];
+    Q.id = a.w;
+    ({ ask: phrase, after: Q.after } = SAY[task.t](V, a.w));
     if (task.t === 'pick') {
-      phrase = [ph('find'), en(a.w)];
       // in capitals, like the letters of levels 1–2 (decided 2026-12-03); small letters come with the letter teams
       P.innerHTML = `${spk}<div class="promptword">${a.w.toUpperCase()}</div>`;
     } else {
-      phrase = [ph('dragShadow')];
       P.innerHTML = `${spk}<div class="shadowpic" id="shadow">${pic(a)}</div>`;
       Q.drag = true;
     }
@@ -41,23 +41,21 @@ export function showQ(task) {
     const out = one(THEMES[one(SETS.filter(s => s.group !== grp).map(s => s.id))]);
     // the sticker pictures, like every other task (the emoji here was the device's own, in another style)
     opts = shuffle([...ins.map(x => ({ label: picOf(x[0], x[1]), ok: false, cls: '' })), { label: picOf(out[0], out[1]), ok: true, cls: '' }]);
-    phrase = [ph('oddOne')];
     // no theme picture here: a farm cow above farm options looked like "find the cow"
     P.innerHTML = `${spk}<div class="promptpic">${I.think}</div>`;
-    Q.id = out[0]; Q.after = [en(out[0])];
+    Q.id = out[0]; ({ ask: phrase, after: Q.after } = SAY.odd(V, out[0]));
   } else if (task.t === 'chunk' || task.t === 'missing') {
     const ci = task.t === 'chunk' ? task.ci : CHUNK_WORD[task.w].ci, c = CHUNKS[ci][0];
     const others = pick(chunkPool(ci).filter(i => i !== ci), 2);
     opts = shuffle([ci, ...others]).map(i => ({ label: CHUNKS[i][0], ok: i === ci, cls: 'letter two' }));
     Q.id = c;
     if (task.t === 'chunk') {
-      phrase = [ph('find'), en(sndOf(ci) + '.')];
-      P.innerHTML = spk; Q.after = [en(`${sndOf(ci)}, as in ${CHUNKS[ci][2][0][0]}.`)];
+      ({ ask: phrase, after: Q.after } = SAY.chunk(V, ci));
+      P.innerHTML = spk;
     } else {
       const wi = CHUNK_WORD[task.w];
-      phrase = [ph('missingLetters'), en(task.w)];
+      ({ ask: phrase, after: Q.after } = SAY.missing(V, task.w));
       P.innerHTML = `${spk}<div class="promptpic">${picOf(task.w, wi.e)}</div><div class="promptword">${gapWord(task.w, c)}</div>`;
-      Q.after = [en(task.w + '.')];
       Q.fill = () => { const pw = document.querySelector('#prompt .promptword'); if (pw) pw.innerHTML = markWord(task.w, c); };
     }
   } else {
@@ -67,14 +65,14 @@ export function showQ(task) {
     Q.id = ch;
     if (task.t === 'find') {
       // the sound, never the letter's name (phonics.md, rule 1)
-      phrase = [ph('findLetterSays'), en(letterSound(task.li))];
-      P.innerHTML = spk; Q.after = [en(letterSound(task.li))];
+      ({ ask: phrase, after: Q.after } = SAY.find(V, task.li));
+      P.innerHTML = spk;
     } else {
       const [w, e] = one(LETTERS[task.li][1]);
       // the word first, then a whole question about it (phonics.md, rule 1): "…начинается слово? turtle" left the word
       // hanging after the question, and it asked for a sound while the cards are letters
-      phrase = [en(w + '.'), ph('firstLetter')];
-      P.innerHTML = `${spk}<div class="promptpic">${picOf(w, e)}</div>`; Q.after = [en(letterSound(task.li)), en(w + '.')];
+      ({ ask: phrase, after: Q.after } = SAY.first(V, task.li, w));
+      P.innerHTML = `${spk}<div class="promptpic">${picOf(w, e)}</div>`;
     }
   }
   Q.phrase = phrase; warm(...phrase, ...(Q.after || []));
@@ -121,7 +119,7 @@ export function answerQ(btn, ok) {
     const bucket = isLetter ? S.stats.letters : S.stats.words;
     bucket[Q.id] = (bucket[Q.id] || 0) + 1;
     const r = rectIn(btn); addCoins(gain, { x: r.x + r.w / 2 - 25, y: r.y + 40 });
-    say(...Q.after, cheer(praise()));
+    say(...done(V, Q.after, praise()));
     later(nextTask, 1900);
   } else {
     Q.miss++; L.misses++; S.stats.wrong++;
@@ -133,7 +131,7 @@ export function answerQ(btn, ok) {
     const spam = Q.wrongAt.filter(t => now - t < 1500).length >= 2;
     const okEl = document.querySelector('.screen.on .choice[data-ok="1"]'); if (Q.miss >= 2 && okEl) okEl.classList.add('hint');
     if (spam) { Q.locked = true; setTimeout(() => { Q.locked = false; }, 1800); }
-    setTimeout(() => say(ph(spam ? 'slowDown' : Q.miss >= 2 ? 'lookHere' : 'tryAgain'), ...Q.phrase), 300);
+    setTimeout(() => say(...retry(V, Q.phrase, Q.miss, spam)), 300);
   }
 }
 ['pick', 'pair', 'odd', 'find', 'first', 'chunk', 'missing'].forEach(t => onTask(t, showQ));

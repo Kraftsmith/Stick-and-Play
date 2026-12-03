@@ -7,7 +7,8 @@ const letterWords = lis => lis.flatMap(li => LETTERS[li][1].map(x => x[0]));
 const ALL_WORDS = Object.values(THEMES).flat().map(x => x[0]);   // every level 1 word: the last fallback
 import { I } from './icons.js';
 import { one, shuffle } from './util.js';
-import { say, en, cheer, sfx } from './audio.js';
+import { say, V, sfx } from './audio.js';
+import { SAY, END } from './says.js';
 import { overlay, closeOverlay, addCoins, confetti, firework, starsHtml } from './ui.js';
 import { go } from './nav.js';
 import { lessonLocked, stickerLocked } from './premium.js';
@@ -45,13 +46,13 @@ export function letterIntro(li) {
   return { html: `<div class="letterbig">${ch}</div>
       <div class="lpics">${ws.map(([w, e]) => `<div>${picOf(w, e)}<small><b>${W(w[0])}</b>${W(w.slice(1))}</small></div>`).join('')}</div>`,
     // the sound, never the name (phonics.md, rule 1): "sss. sss, sun. sss, socks."
-    speak: () => say(en(letterSound(li)), ...ws.flatMap(w => [en(letterSound(li)), en(w[0])])) };
+    speak: () => say(...SAY.letterIntro(V, li).ask) };
 }
 export function chunkIntro(ci) {
-  const [c, s, ws] = CHUNKS[ci];
+  const [c, , ws] = CHUNKS[ci];
   return { html: `<div class="chunkbig">${c}</div>
       <div class="lpics">${ws.map(([w, e]) => `<div>${picOf(w, e)}<small>${markWord(w, c)}</small></div>`).join('')}</div>`,
-    speak: () => say(en(s + '.'), en(`${s}, as in ${ws.map(w => w[0]).join(', and ')}.`)) };
+    speak: () => say(...SAY.chunkIntro(V, ci).ask) };
 }
 // extra words when the lesson's own are not enough: this theme's learned words, then any learned, then the whole theme
 export const themeWordsFirst = t => [...learnedWords().filter(w => WORD_INFO[w].theme === t), ...learnedWords(), ...THEMES[t].map(x => x[0])];
@@ -86,7 +87,7 @@ export function buildLesson(tr, idx) {
   } else if (ls.kind === 'words') {
     const ws = shuffle(wordsOf(ls));
     // the word in capitals: levels 1–2 show only capital letters (decided 2026-12-03)
-    intro = wordsOf(ls).map(w => ({ html: `<div class="pic">${pic(WORD_INFO[w])}</div><div class="word">${w.toUpperCase()}</div>`, speak: () => say(en(w)) }));
+    intro = wordsOf(ls).map(w => ({ html: `<div class="pic">${pic(WORD_INFO[w])}</div><div class="word">${w.toUpperCase()}</div>`, speak: () => say(...SAY.wordIntro(V, w).ask) }));
     // level 1 does not name letters, but lets the child trace one: the first letter of a new word, over its picture
     tasks = [{ t: 'pick', w: ws[0] }, { t: 'pick', w: ws[1] }, { t: 'trace', w: ws[1] }, { t: 'pair', w: ws[2] }, { t: 'pick', w: ws[3] },
              { t: 'puzzle', w: one(ws), level: ls.level }];
@@ -183,7 +184,7 @@ export function endLesson() {
   save();
   const lvDone = !wasDone && nextIdx(L.tr) >= len, lvNo = LEVELS.findIndex(l => l[0] === L.tr) + 1;
   confetti(); sfx.ok();
-  say(cheer(lvDone ? 'levelDone' : stars === 3 ? 'stars3' : 'lessonDone'));
+  say(...END.lesson(V, lvDone, stars));
   if (first) { L.earned += ECON.lessonFirst; addCoins(ECON.lessonFirst, { x: 620, y: 360 }); }   // first-time lesson bonus
   const me = L;
   setTimeout(() => {
@@ -215,7 +216,7 @@ export function endLesson() {
       const play = $('nextl'), x0 = play.offsetLeft;
       ts.classList.remove('later'); ts.classList.add('appear');
       play.animate([{ transform: `translateX(${x0 - play.offsetLeft}px)` }, { transform: 'none' }], { duration: 300, easing: 'ease-out' });
-      say(cheer('canBuy'));
+      say(...END.canBuy(V));
     });
   }, 1700);
 }

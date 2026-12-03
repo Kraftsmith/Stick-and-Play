@@ -5,7 +5,8 @@ import { S, save, praise } from './state.js';
 import { RAIN, RAIN_LEVELS, ECON, picOf, emojiOf } from './data.js';
 import { I } from './icons.js';
 import { shuffle, one } from './util.js';
-import { say, ph, en, cheer, sfx } from './audio.js';
+import { say, V, sfx } from './audio.js';
+import { done, GAME } from './says.js';
 import { confetti, addCoins } from './ui.js';
 import { go, onLeave } from './nav.js';
 import { L, later, nextTask, dotsHtml, onTask } from './lessons.js';
@@ -18,7 +19,7 @@ const SLOT = 60, SLOT_GAP = 10, SLOT_Y = 662, SLOT_X = 640 - (RAIN.catches * SLO
 const slotAt = k => ({ x: SLOT_X + k * (SLOT + SLOT_GAP) + SLOT / 2, y: SLOT_Y + SLOT / 2 });
 const SWAY = 4;                           // a falling card rocks this many degrees either way, like paper
 // the voice names the word alone: the instruction at the start already says what to do (decided 2026-12-03)
-const callWord = w => en(w);
+const callWord = w => GAME.rain.call(V, w)[0];
 
 let G = null, raf = 0;
 // only while this game is still the one on the screen
@@ -64,7 +65,7 @@ function startRain(task) {
     el.style.left = (SLOT_X + k * (SLOT + SLOT_GAP)) + 'px'; el.style.top = SLOT_Y + 'px';
     $('rnslots').appendChild(el); G.slots.push({ el, sid: -1 });
   }
-  const intro = [ph('rainGo')];
+  const intro = GAME.rain.ask(V);
   $('rnspk').onclick = () => { if (G && G.cur) say(callWord(G.cur)); else say(...intro); };
   // the cards start falling at once; the first word comes when the instruction has been said, a second at the earliest.
   // A device voice does not always say when it has finished: the first word comes after a fixed time at the latest.
@@ -183,7 +184,7 @@ function caught(c) {
   const k = G.got++, sid = G.sid, w = c.w; G.left--; G.run++;
   G.sinceCatch = 0; G.sinceCall = 0;
   if (G.hint) clearHint();
-  sfx.pop(); say(en(w + '!'));
+  sfx.pop(); say(...GAME.rain.got(V, w));
   G.coins += ECON.rain.catch; L.earned += ECON.rain.catch;
   addCoins(ECON.rain.catch, { x: c.x + W / 2 - 27, y: c.y + H / 2 - 27 });
   // the card hops, then flies down into the next place of the row
@@ -232,7 +233,7 @@ function finish(byTime) {
   S.stats.rains = (S.stats.rains || 0) + 1; S.stats.tasks++; save();
   const more = Math.max(0, ECON.rain.min - G.coins);
   soon(() => {
-    confetti(); sfx.ok(); say(cheer(praise()));
+    confetti(); sfx.ok(); say(...done(V, [], praise()));
     if (more) { G.coins += more; L.earned += more; addCoins(more, { x: 640, y: 330 }); }
   }, byTime ? 100 : 750);
   soon(nextTask, byTime ? 2400 : 3000);
