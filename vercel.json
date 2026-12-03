@@ -12,7 +12,7 @@
     "purge": { "schedule": "20 3 * * *", "function": "api/purge" }
   },
   "headers": [
-    { "source": "/(login|account)/(.*)", "headers": [
+    { "source": "/(login|account|admin)/(.*)", "headers": [
       { "key": "X-Robots-Tag", "value": "noindex" },
       { "key": "X-Frame-Options", "value": "DENY" },
       { "key": "Cache-Control", "value": "no-store" }
