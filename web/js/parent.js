@@ -69,6 +69,45 @@ const T = {
     limit: 'Daily limit:', noLimit: 'no limit', privacy: 'Privacy Policy', delAcc: 'Delete account', langNames: { ru: 'Russian', en: 'English', uk: 'Ukrainian', de: 'German', fr: 'French', es: 'Spanish', it: 'Italian' },
     title: 'For Parents', sleepy: 'The stickers are sleepy.<br>Come back tomorrow!', keepOn: 'Keep learning +15 min',
   },
+  // Ukrainian (2026-12-03): the grown-up is "ви", as on the account and payment screens
+  uk: {
+    tap: 'Натисніть по черзі:', digits: ['нуль', 'один', 'два', 'три', 'чотири', 'п’ять', 'шість', 'сім', 'вісім', 'дев’ять'], settings: 'Налаштування', progress: 'Прогрес',
+    children: 'Діти', changePic: 'Змінити картинку', noName: 'Без імені', name: 'Ім’я', nick: 'Ім’я або прізвисько', words: n => `${n} ${ukPl(n, 'слово', 'слова', 'слів')}`, playingNow: 'грає зараз',
+    switchTo: 'Перейти', del: 'Видалити', instructions: 'Інструкції:', callsYou: 'Дитина кличе вас:', add: 'Додати', cancel: 'Скасувати',
+    addChild: '+ Додати дитину', most: n => `Не більше ${n} дітей`, freeOne: n => `Безкоштовний план — для однієї дитини. Преміум відкриває до ${n}.`,
+    who: { '': 'Мама або тато', mom: 'Мама', dad: 'Тато', grandma: 'Бабуся', grandpa: 'Дідусь', custom: 'Інше' },
+    listen: 'Послухати',
+    askWho: 'Хто грає, під час запуску:', ask: { kids: 'Діти вибирають', parent: 'Питати код батьків', never: 'Не питати' },
+    askNote: 'Екран «Хто грає?» з’являється щоразу, коли запускається застосунок. «Не питати» відкриває дитину, яка грала останньою.',
+    delAsk: name => `Видалити ${name || 'цю дитину'}? Стікери й альбоми зникнуть.`,
+    fileErr: {
+      big: 'Цей файл завеликий для збереженого прогресу.',
+      unreadable: 'Цей файл не вдається прочитати. Виберіть файл, збережений тут кнопкою «Зберегти прогрес у файл».',
+      foreign: 'Це не файл прогресу Stick & Play.',
+      newer: 'Цей файл збережено новішою версією гри. Оновіть гру й спробуйте ще раз.',
+      empty: 'У цьому файлі немає дітей.',
+      room: 'На цьому пристрої немає місця, щоб відкласти поточний прогрес. Нічого не змінено.',
+    },
+    homeIOS: '<b>Додайте гру на екран «Додому».</b> Safari видаляє прогрес сайту, який не відкривали 7 днів; гра на екрані «Додому» зберігається. У Safari: кнопка «Поширити», потім «На екран „Додому“». Гра на екрані «Додому» починається з нуля: спершу збережіть прогрес тут у файл і завантажте його там.',
+    homeAndroid: '<b>Додайте гру на головний екран.</b> Вона відкривається на весь екран, як застосунок, і зберігає той самий прогрес.',
+    homeBtn: 'Додати на головний екран', homeMenu: 'У меню браузера (⋮): «Додати на головний екран» або «Установити додаток».',
+    deviceH: 'Прогрес на цьому пристрої',
+    deviceNote: acct => `Прогрес зберігається в цьому браузері на цьому пристрої${acct ? ', а копія — у вашому акаунті' : ''}. Якщо очистити дані сайту, відкрити гру в іншому браузері або за іншою адресою, вона почнеться з нуля.`,
+    fsave: 'Зберегти прогрес у файл', fload: 'Завантажити з файлу',
+    fileNote: 'У файлі всі діти з цього пристрою. Зберігайте його як запасну копію або завантажте на іншому пристрої.',
+    saveFail: 'Не вдалося зберегти файл.', shared: 'Файл готовий: виберіть, де його зберегти.', saved: 'Збережено в завантаженнях цього пристрою.',
+    loadAsk: (date, kids) => `Замінити прогрес на цьому пристрої файлом${date ? ' від ' + date : ''}?\n\nУ файлі: ${kids}.\nТе, що зараз на цьому пристрої, буде відкладено на 30 днів.`,
+    lvl1: 'Рівень 1: слова', lvl2: 'Рівень 2: літери', lvl3: 'Рівень 3: буквосполучення', of: (d, n) => `${d} із ${n}`, now: l => `зараз: ${l}`, allDone: 'усе пройдено',
+    correct: 'Правильні відповіді', engWords: (d, n) => `Англійські слова (${d} із ${n})`, letters: (d, n) => `Літери (${d} із ${n})`,
+    mistakes: 'Часті помилки', puzzles: 'Складено пазлів', pairs: 'Ігри в пари', lines: 'Ігри в кульки', linesN: (g, w) => `${g} (${w} ${ukPl(w, 'слово', 'слова', 'слів')})`,
+    races: 'Перегони', racesN: (r, w) => `${r} (перше місце: ${w})`, stickers: 'Зібрано стікерів', today: 'Час сьогодні', min: n => `${n} хв`,
+    levels: 'Рівні:', levelsNote: 'Рівень відкривається, коли пройдено попередній. Відкрийте його зараз, якщо дитина вже це знає; натисніть ще раз, щоб закрити.',
+    music: 'Музика:', voice: 'Голос:', sounds: 'Звуки:', off: 'вимк.', hints: 'Підказки голосом:', on: 'увімк.',
+    hintsNote: 'вимк.: без голосових інструкцій, лише англійські слова й похвала',
+    voiceOf: 'Голос пристрою:', test: 'Перевірити', installVoices: 'Установити голоси', browserSpeech: 'синтез мовлення браузера',
+    limit: 'Ліміт на день:', noLimit: 'без ліміту', privacy: 'Політика конфіденційності', delAcc: 'Видалити акаунт', langNames: { ru: 'російська', en: 'англійська', uk: 'українська', de: 'німецька', fr: 'французька', es: 'іспанська', it: 'італійська' },
+    title: 'Для батьків', sleepy: 'Стікери хочуть спати.<br>До завтра!', keepOn: 'Вчитися далі +15 хв',
+  },
   // German (TASKS 4б.4): the grown-up is "Sie", as on the account and payment screens
   de: {
     tap: 'Tippen Sie der Reihe nach:', digits: ['null', 'eins', 'zwei', 'drei', 'vier', 'fünf', 'sechs', 'sieben', 'acht', 'neun'], settings: 'Einstellungen', progress: 'Fortschritt',
@@ -147,6 +186,45 @@ const T = {
     limit: 'Limite par jour :', noLimit: 'sans limite', privacy: 'Politique de confidentialité', delAcc: 'Supprimer le compte', langNames: { ru: 'russe', en: 'anglais', uk: 'ukrainien', de: 'allemand', fr: 'français', es: 'espagnol', it: 'italien' },
     title: 'Pour les parents', sleepy: 'Les stickers ont sommeil.<br>À demain !', keepOn: 'Continuer +15 min',
   },
+  // Spanish (2026-12-03): the grown-up is "tú", as on the account and payment screens
+  es: {
+    tap: 'Toca en orden:', digits: ['cero', 'uno', 'dos', 'tres', 'cuatro', 'cinco', 'seis', 'siete', 'ocho', 'nueve'], settings: 'Ajustes', progress: 'Progreso',
+    children: 'Niños', changePic: 'Cambiar la imagen', noName: 'Sin nombre', name: 'Nombre', nick: 'Nombre o apodo', words: n => `${n} ${n === 1 ? 'palabra' : 'palabras'}`, playingNow: 'jugando ahora',
+    switchTo: 'Cambiar', del: 'Eliminar', instructions: 'Instrucciones:', callsYou: 'Cómo te llama:', add: 'Añadir', cancel: 'Cancelar',
+    addChild: '+ Añadir un niño', most: n => `${n} niños como máximo`, freeOne: n => `La versión gratis es para un niño. Premium permite hasta ${n}.`,
+    who: { '': 'Mamá o papá', mom: 'Mamá', dad: 'Papá', grandma: 'Abuela', grandpa: 'Abuelo', custom: 'Otro' },
+    listen: 'Escuchar',
+    askWho: 'Al empezar, quién juega:', ask: { kids: 'Eligen los niños', parent: 'Pedir el código de padres', never: 'No preguntar' },
+    askNote: 'La pantalla «¿Quién juega?» aparece cada vez que se abre la aplicación. «No preguntar» abre al niño que jugó el último.',
+    delAsk: name => `¿Eliminar a ${name || 'este niño'}? Se perderán sus stickers y álbumes.`,
+    fileErr: {
+      big: 'Este archivo es demasiado grande para ser un progreso guardado.',
+      unreadable: 'No se puede leer este archivo. Elige un archivo guardado aquí con «Guardar el progreso en un archivo».',
+      foreign: 'Este no es un archivo de progreso de Stick & Play.',
+      newer: 'Este archivo se guardó con una versión más nueva del juego. Actualiza el juego e inténtalo de nuevo.',
+      empty: 'En este archivo no hay niños.',
+      room: 'No hay espacio en este dispositivo para apartar el progreso actual. No se ha cambiado nada.',
+    },
+    homeIOS: '<b>Añade el juego a la pantalla de inicio.</b> Safari borra el progreso de un sitio que no se ha abierto en 7 días; un juego en la pantalla de inicio se conserva. En Safari: el botón Compartir y luego «Añadir a pantalla de inicio». El juego en la pantalla de inicio empieza vacío: guarda primero el progreso aquí en un archivo y cárgalo allí.',
+    homeAndroid: '<b>Añade el juego a la pantalla de inicio.</b> Se abre a pantalla completa, como una aplicación, y conserva el mismo progreso.',
+    homeBtn: 'Añadir a la pantalla de inicio', homeMenu: 'En el menú del navegador (⋮): «Añadir a pantalla de inicio» o «Instalar aplicación».',
+    deviceH: 'Progreso en este dispositivo',
+    deviceNote: acct => `El progreso se guarda en este navegador, en este dispositivo${acct ? ', y una copia en tu cuenta' : ''}. Si borras los datos del sitio o usas otro navegador u otra dirección, el juego empieza de cero.`,
+    fsave: 'Guardar el progreso en un archivo', fload: 'Cargar desde un archivo',
+    fileNote: 'El archivo contiene a todos los niños de este dispositivo. Guárdalo como copia de seguridad o cárgalo en otro dispositivo.',
+    saveFail: 'No se pudo guardar el archivo.', shared: 'El archivo está listo: elige dónde guardarlo.', saved: 'Guardado en las descargas de este dispositivo.',
+    loadAsk: (date, kids) => `¿Sustituir el progreso de este dispositivo por el archivo${date ? ' del ' + date : ''}?\n\nEn el archivo: ${kids}.\nLo que hay ahora en este dispositivo se guarda aparte durante 30 días.`,
+    lvl1: 'Nivel 1: palabras', lvl2: 'Nivel 2: letras', lvl3: 'Nivel 3: grupos de letras', of: (d, n) => `${d} de ${n}`, now: l => `ahora: ${l}`, allDone: 'todo hecho',
+    correct: 'Respuestas correctas', engWords: (d, n) => `Palabras en inglés (${d} de ${n})`, letters: (d, n) => `Letras (${d} de ${n})`,
+    mistakes: 'Errores frecuentes', puzzles: 'Puzles resueltos', pairs: 'Partidas de parejas', lines: 'Partidas de bolas', linesN: (g, w) => `${g} (${w} ${w === 1 ? 'palabra' : 'palabras'})`,
+    races: 'Carreras', racesN: (r, w) => `${r} (primer puesto: ${w})`, stickers: 'Stickers conseguidos', today: 'Tiempo hoy', min: n => `${n} min`,
+    levels: 'Niveles:', levelsNote: 'Un nivel se abre cuando se termina el anterior. Ábrelo ya si el niño lo conoce; vuelve a tocarlo para cerrarlo.',
+    music: 'Música:', voice: 'Voz:', sounds: 'Sonidos:', off: 'no', hints: 'Instrucciones habladas:', on: 'sí',
+    hintsNote: 'no: sin instrucciones habladas, solo las palabras en inglés y los elogios',
+    voiceOf: 'Voz del dispositivo:', test: 'Probar', installVoices: 'Instalar voces', browserSpeech: 'voz del navegador',
+    limit: 'Límite diario:', noLimit: 'sin límite', privacy: 'Política de privacidad', delAcc: 'Eliminar la cuenta', langNames: { ru: 'ruso', en: 'inglés', uk: 'ucraniano', de: 'alemán', fr: 'francés', es: 'español', it: 'italiano' },
+    title: 'Para padres', sleepy: 'Los stickers tienen sueño.<br>¡Hasta mañana!', keepOn: 'Seguir aprendiendo +15 min',
+  },
   // Italian (2026-12-02): the grown-up is "tu", as on the account and payment screens
   it: {
     tap: 'Tocca in ordine:', digits: ['zero', 'uno', 'due', 'tre', 'quattro', 'cinque', 'sei', 'sette', 'otto', 'nove'], settings: 'Impostazioni', progress: 'Progressi',
@@ -187,6 +265,11 @@ const T = {
     title: 'Per i genitori', sleepy: 'Gli sticker hanno sonno.<br>A domani!', keepOn: 'Continua +15 min',
   },
 };
+// Ukrainian plural: 1 слово, 2 слова, 5 слів (21 слово, 12 слів)
+function ukPl(n, one, few, many) {
+  const a = n % 10, b = n % 100;
+  return a === 1 && b !== 11 ? one : a >= 2 && a <= 4 && (b < 12 || b > 14) ? few : many;
+}
 // the screen when the time of the day is used up: its line and the button for the grown-up (album.js)
 export function labelSleep() {
   const t = tx();
@@ -205,6 +288,8 @@ let avEdit = null, adding = null, showBoot = false, showVoices = false, cloudDoc
 export function openParent(tab) { parentTab = tab; U.parentThen = null; go('parent'); }
 // sleep screen: a grown-up enters the code and the child gets 15 more minutes today
 $('keepon').onclick = () => { sfx.pop(); U.parentThen = 'extend'; go('parent'); };
+// a voice test: the line in the child's language, then the same in English; a child whose language is English hears it once
+const andEnglish = (id, text) => { const p = ph(id); return p && p[1] === 'en' ? [p] : [p, en(text)]; };
 // the digits of the code in words, in the grown-up's language (T.<lang>.digits); English where a language has none
 const NAMES = ['zero','one','two','three','four','five','six','seven','eight','nine'];
 function renderParent() {
@@ -491,7 +576,7 @@ function showStats() {
   if (parentTab !== 'settings') return;
   $('mvol').oninput = e => { const v = +e.target.value; music.setVol(v); $('mvoln').textContent = v ? v + '%' : t.off; };
   $('vvol').oninput = e => { S.voiceVol = +e.target.value; save(); $('vvoln').textContent = S.voiceVol ? S.voiceVol + '%' : t.off; };
-  $('vvol').onchange = () => say(ph('hello'), en('Hello!'));
+  $('vvol').onchange = () => say(...andEnglish('hello', 'Hello!'));
   // the sound effects (SPEC 3.10, task 7.5): let go of the slider and a coin rings at the new level
   $('svol').oninput = e => { S.sfxVol = +e.target.value; save(); $('svoln').textContent = S.sfxVol ? S.sfxVol + '%' : t.off; };
   $('svol').onchange = () => sfx.coin();
@@ -513,7 +598,7 @@ function showStats() {
     if ($('pdat')) $('pdat').oninput = e => { S.parentDat = e.target.value.trim(); save(); };
     $('plisten').onclick = () => say(ph('callShow'));
   }
-  $('vtest').onclick =() => say(ph('test'), en('Hello! This is a test.'));
+  $('vtest').onclick =() => say(...andEnglish('test', 'Hello! This is a test.'));
   if (NTTS) {
     $('vinst').onclick = () => NTTS.install().catch(() => {});
     // the device's voices for the child's language of the instructions and for English

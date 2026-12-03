@@ -35,9 +35,12 @@ const VOICES = {
   de: process.env.VOICE_DE || 'BswSp506E1rUw7uja1V5',
   // French: the owner's choice of 2026-11-15 (https://elevenlabs.io/voices/K7gx0ylJdff0yjM2uVQS), TASKS 4в.1
   fr: process.env.VOICE_FR || 'K7gx0ylJdff0yjM2uVQS',
-  // uk, es: no voice yet (TASKS 4.6); it: to be chosen by the owner (TASKS 4г.1). A language without a voice here keeps
-  // its lines in the list (Testing → Voices shows them as "device voice"), and no clip is rendered for it.
-  // Also VOICE_<LANG> in the environment, for any language (VOICE_IT=<id> node app/voice.js --lang it).
+  // Ukrainian: the owner's choice of 2026-12-03 (https://elevenlabs.io/voices/2OXYbN1uGomXXJtv9Dq6), TASKS 4.6
+  uk: process.env.VOICE_UK || '2OXYbN1uGomXXJtv9Dq6',
+  // es, it: the lines are in phrases.js (2026-12-03, 2026-12-02), the voice is to be chosen by the owner (TASKS 4.6,
+  // 4г.1): the key cannot
+  // list the library. A language without a voice here keeps its lines in the list (Testing → Voices shows them as
+  // "device voice"), and no clip is rendered for it. Also VOICE_<LANG> in the environment.
 };
 for (const [k, v] of Object.entries(process.env)) { const m = /^VOICE_([A-Z]{2})$/.exec(k); if (m && v) VOICES[m[1].toLowerCase()] = v; }
 // ---- model, one per language. English must enforce the language: eleven_multilingual_v2 ignores language_code and
@@ -57,7 +60,8 @@ const LINE_MODEL = {};
 // English gets no context: with one the model added to the word ("a dinosaur", "stars", "of course" for "horse"), and
 // language_code already holds its language.
 const CONTEXT = { ru: 'Мы играем и учим английские слова. Слушай внимательно.', de: 'Wir spielen und lernen englische Wörter. Hör gut zu.',
-  fr: 'On joue et on apprend des mots anglais. Écoute bien.', it: 'Giochiamo e impariamo parole inglesi. Ascolta bene.' };
+  fr: 'On joue et on apprend des mots anglais. Écoute bien.', uk: 'Ми граємося й вивчаємо англійські слова. Слухай уважно.',
+  es: 'Jugamos y aprendemos palabras en inglés. Escucha bien.', it: 'Giochiamo e impariamo parole inglesi. Ascolta bene.' };
 // Russian: the stresses and the tone of each line (decided 2026-11-14: the tones of Specs/features/sounds.md, 2б, are to be
 // followed when recording). See app/voice-ru.js.
 const RU = require('./voice-ru.js');
@@ -78,11 +82,13 @@ const textFor = text => {
 };
 // v3 takes stability 0 / 0.5 / 1 only and no other settings
 // Russian is livelier (2026-11-14: the owner wants a joyful voice; with style 0 the reading was flat)
-const LANG_SETTINGS = { ru: { stability: 0.45, style: 0.3 }, de: { stability: 0.45, style: 0.3 }, fr: { stability: 0.45, style: 0.3 }, it: { stability: 0.45, style: 0.3 } };   // German and French like Russian (2026-11-15), Italian too (2026-12-02)
+const LANG_SETTINGS = { ru: { stability: 0.45, style: 0.3 }, de: { stability: 0.45, style: 0.3 }, fr: { stability: 0.45, style: 0.3 },
+  uk: { stability: 0.45, style: 0.3 }, es: { stability: 0.45, style: 0.3 },
+  it: { stability: 0.45, style: 0.3 } };   // German and French like Russian (2026-11-15), Ukrainian and Spanish (2026-12-03) and Italian (2026-12-02) too
 const settingsFor = (model, lang, how) => model === 'eleven_v3' ? { stability: 0.5 } : { ...SETTINGS, ...LANG_SETTINGS[lang], speed: SPEED[lang], ...(how && how.set) };   // how.set: a line's own settings (app/voice-ru.js)
 // style 0: with more "style" the models act the line out, and a breath or a sigh is part of the act
 const SETTINGS = { stability: 0.6, similarity_boost: 0.8, style: 0, use_speaker_boost: true };
-const SPEED = { ru: 0.95, de: 0.95, fr: 0.95, it: 0.95, en: 0.85 };   // English a bit slower: the child is hearing new words; other languages: the model's own speed
+const SPEED = { ru: 0.95, uk: 0.95, de: 0.95, fr: 0.95, es: 0.95, it: 0.95, en: 0.85 };   // English a bit slower: the child is hearing new words; other languages: the model's own speed
 
 function apiKey() {
   if (process.env.ELEVENLABS_API_KEY) return process.env.ELEVENLABS_API_KEY;
@@ -312,7 +318,7 @@ function writeManifest(uniq) {
 // api/_voicelines.js: only the functions of the admin read it, the game does not need it.
 let ADMIN = null;   // { phrases, groups }, set by the main function once the modules are loaded
 const ADMIN_FILE = path.join(ROOT, 'api', '_voicelines.js');
-const VOICE_ABOUT = { en: 'Matilda', ru: 'выбран владельцем 2026-11-14 (вместо Kate)', de: 'выбран владельцем 2026-11-15', fr: 'выбран владельцем 2026-11-15' };
+const VOICE_ABOUT = { en: 'Matilda', ru: 'выбран владельцем 2026-11-14 (вместо Kate)', de: 'выбран владельцем 2026-11-15', fr: 'выбран владельцем 2026-11-15', uk: 'выбран владельцем 2026-12-03' };
 // The sections of PHRASES (web/js/phrases.js) by their first id. The ids keep their order there, so an id belongs to the
 // last section that starts at or before it; a new section needs its first id here, or it shows under the one before.
 const PHRASE_GROUPS = [['find', 'Задания уроков'], ['slowDown', 'После ответа'], ['bravo', 'Похвала'], ['remember', 'Игры'],
