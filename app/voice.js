@@ -35,7 +35,9 @@ const VOICES = {
   de: process.env.VOICE_DE || 'BswSp506E1rUw7uja1V5',
   // French: the owner's choice of 2026-11-15 (https://elevenlabs.io/voices/K7gx0ylJdff0yjM2uVQS), TASKS 4в.1
   fr: process.env.VOICE_FR || 'K7gx0ylJdff0yjM2uVQS',
-  // uk, es: the lines are in phrases.js (2026-12-03), the voice is to be chosen by the owner (TASKS 4.6): the key cannot
+  // Ukrainian: the owner's choice of 2026-12-03 (https://elevenlabs.io/voices/2OXYbN1uGomXXJtv9Dq6), TASKS 4.6
+  uk: process.env.VOICE_UK || '2OXYbN1uGomXXJtv9Dq6',
+  // es: the lines are in phrases.js (2026-12-03), the voice is to be chosen by the owner (TASKS 4.6): the key cannot
   // list the library. A language without a voice here keeps its lines in the list (Testing → Voices shows them as
   // "device voice"), and no clip is rendered for it. Also VOICE_<LANG> in the environment.
 };
