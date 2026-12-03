@@ -68,9 +68,20 @@ const ARPABET = { s: 'S', a: 'AE1', t: 'T', p: 'P', i: 'IH1', n: 'N', m: 'M', d:
   b: 'B', f: 'F', l: 'L', j: 'JH', v: 'V', w: 'W', y: 'Y', z: 'Z', ks: 'K S' };
 const soundIn = text => (/^\/([a-z]+)\/$/.exec(text) || [])[1];
 const SOUND_MODEL = process.env.VOICE_MODEL_SOUND || 'eleven_flash_v2';
-const modelOf = (lang, text) => soundIn(text) ? SOUND_MODEL : LINE_MODEL[lang + '|' + text] || modelFor(lang);
+// English words a model reads wrong as they are written: say - what is sent instead, model - the model for it, take - the
+// line's own take (a new name for the clip, see TAKE). A phoneme tag is read only by eleven_turbo_v2 and eleven_flash_v2.
+// 2026-12-03, "ant": the three clips said "anti", "on it", "can't" ("Find the ant!" was right). Out of 47 renders more,
+// scored by speech recognition (two Whisper models, "ant" against "and", "aunt", "anti", "can't"...): "ant" in small
+// letters on Turbo v2.5 is a lottery ("anti", "aunt", "can't"), Flash v2.5 no better; a phoneme tag (Turbo v2, Flash v2)
+// gives one syllable but a weak final T, heard as "and"; "Ant" with a capital on Turbo v2.5 came out right in 6 of 18.
+// The clips are the takes both models heard as "ant". A render anew (--force, --redo) must be checked the same way.
+const antCap = p => ({ say: 'Ant' + p, take: 2 });
+const EN_LINES = { ant: antCap(''), 'ant.': antCap('.'), 'ant!': antCap('!') };
+const enHow = (lang, text) => lang === 'en' && EN_LINES[text] || null;
+const modelOf = (lang, text) => soundIn(text) ? SOUND_MODEL : (enHow(lang, text) || {}).model || LINE_MODEL[lang + '|' + text] || modelFor(lang);
 // what is sent to the model for a line: the line itself, or the phoneme tag of a sound
-const textFor = text => {
+const textFor = (lang, text) => {
+  if (enHow(lang, text)) return enHow(lang, text).say;
   const s = soundIn(text); if (!s) return text;
   if (!ARPABET[s]) throw new Error('no phonemes for ' + text);
   return `<phoneme alphabet="cmu-arpabet" ph="${ARPABET[s]}">${s}</phoneme>.`;
@@ -203,13 +214,14 @@ const key =([lang, text]) => lang + '|' + text;
 // clips get new names: browsers and the offline cache keep a clip for ever under its name and would go on playing the
 // old voice. 2 for Russian: the voice of 2026-11-14.
 const TAKE = { ru: 2 };
-// a single line recorded anew has a take of its own (take: in app/voice-ru.js), for the same reason
-const file = k => { const i = k.indexOf('|'), t = (RU.LINES[k.slice(i + 1)] || {}).take && k.startsWith('ru|') ? RU.LINES[k.slice(i + 1)].take : TAKE[k.slice(0, i)]; return crypto.createHash('md5').update(t ? k + '|take' + t : k).digest('hex').slice(0, 10) + '.mp3'; };
+// a single line recorded anew has a take of its own (take: in app/voice-ru.js, in EN_LINES), for the same reason
+const lineTake = (lang, text) => (lang === 'ru' ? RU.LINES[text] || {} : enHow(lang, text) || {}).take;
+const file = k => { const i = k.indexOf('|'), lang = k.slice(0, i), t = lineTake(lang, k.slice(i + 1)) || TAKE[lang]; return crypto.createHash('md5').update(t ? k + '|take' + t : k).digest('hex').slice(0, 10) + '.mp3'; };
 async function tts(lang, text) {
   const model = modelOf(lang, text), how = howOf(lang, text);
   const r = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${VOICES[lang]}?output_format=mp3_44100_64`, {
     method: 'POST', headers: { 'xi-api-key': apiKey(), 'Content-Type': 'application/json' },
-    body: JSON.stringify({ text: how ? how.say : textFor(text), model_id: model, ...(takesLanguageCode(model) ? { language_code: lang } : {}),
+    body: JSON.stringify({ text: how ? how.say : textFor(lang, text), model_id: model, ...(takesLanguageCode(model) ? { language_code: lang } : {}),
       ...(model !== 'eleven_v3' && !soundIn(text) && CONTEXT[lang] ? { previous_text: how && how.prev || CONTEXT[lang] } : {}),
       ...(model !== 'eleven_v3' && how && (how.next || RU.TONE[how.tone]) ? { next_text: how.next || RU.TONE[how.tone] } : {}), voice_settings: settingsFor(model, lang, how) }),
   });
