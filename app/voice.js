@@ -92,30 +92,33 @@ function apiKey() {
 
 // ---- every line the app can say. The lines of the instructions come from the table of web/js/phrases.js (every
 // language, every form of the grown-up); the English words from the app's data module, so the word lists never drift.
+// An English line carries its group as a third element (word, set, sound...), shown in /admin/ (writeAdmin below).
 function allLines({ SETS, LETTERS, CHUNKS, SHAPES, soundOf }, phrases) {
-  const en = t => ['en', t];
+  let group = null;
+  const en = t => ['en', t, group];
   const lines = phrases.allPhrases();
   // English: words, sticker names, set names, letters, sounds and the lesson sentences built from them
   const words = new Set();
+  group = 'set';
   SETS.forEach(s => { lines.push(en(s.name), en(s.name + '!')); s.items.forEach(([, w]) => words.add(w)); });
+  group = 'sound';
   LETTERS.forEach(([ch, ws]) => {
     ws.forEach(([w]) => words.add(w));
     lines.push(en(soundOf(ch)));   // the sound, never the name (phonics.md, rule 1); the lesson's phrases are built from it and the words
   });
+  group = 'chunk';
   CHUNKS.forEach(([c, s, ws]) => {
     ws.forEach(([w]) => words.add(w));
     lines.push(en(s + '.'), en(s + ','), en(`${s}, as in ${ws.map(w => w[0]).join(', and ')}.`), en(`${s}, as in ${ws[0][0]}.`));
   });
+  group = 'word';
   words.forEach(w => lines.push(en(w), en(w + '.'), en(w + '!')));
+  group = 'shape';
   SHAPES.forEach(([name]) => lines.push(en(name)));   // the shapes traced on level 1
+  group = 'test';
   lines.push(en('Hello!'), en('Hello! This is a test.'));
+  group = 'countdown';
   lines.push(en('Three!'), en('Two!'), en('One!'), en('Go!'));   // the race countdown
-  // the sticker rain (Specs/features/rain.md 8): "Find the …!" whole, for every word a rain can name: the level 1 theme
-  // words and the level 2 example words (all nouns, so "the" fits each)
-  const rain = new Set();
-  SETS.forEach(s => s.items.slice(0, 8).forEach(([, w]) => rain.add(w)));
-  LETTERS.forEach(([, ws]) => ws.forEach(([w]) => rain.add(w)));
-  rain.forEach(w => lines.push(en(`Find the ${w}!`)));
   return lines;
 }
 
@@ -204,14 +207,18 @@ const key =([lang, text]) => lang + '|' + text;
 // old voice. 2 for Russian: the voice of 2026-11-14.
 const TAKE = { ru: 2 };
 // a single line recorded anew has a take of its own (take: in app/voice-ru.js), for the same reason
-const file = k => { const i = k.indexOf('|'), t = (RU.LINES[k.slice(i + 1)] || {}).take && k.startsWith('ru|') ? RU.LINES[k.slice(i + 1)].take : TAKE[k.slice(0, i)]; return crypto.createHash('md5').update(t ? k + '|take' + t : k).digest('hex').slice(0, 10) + '.mp3'; };
-async function tts(lang, text) {
+const takeOf = k => { const i = k.indexOf('|'), lang = k.slice(0, i), take = (RU.LINES[k.slice(i + 1)] || {}).take; return lang === 'ru' && take ? take : TAKE[lang]; };
+const file = k => { const t = takeOf(k); return crypto.createHash('md5').update(t ? k + '|take' + t : k).digest('hex').slice(0, 10) + '.mp3'; };
+// what is sent to ElevenLabs for a line: tts() sends it, /admin/ shows it as "how it is recorded" (writeAdmin)
+function requestOf(lang, text) {
   const model = modelOf(lang, text), how = howOf(lang, text);
+  return { text: how ? how.say : textFor(text), model_id: model, ...(takesLanguageCode(model) ? { language_code: lang } : {}),
+    ...(model !== 'eleven_v3' && !soundIn(text) && CONTEXT[lang] ? { previous_text: how && how.prev || CONTEXT[lang] } : {}),
+    ...(model !== 'eleven_v3' && how && (how.next || RU.TONE[how.tone]) ? { next_text: how.next || RU.TONE[how.tone] } : {}), voice_settings: settingsFor(model, lang, how) };
+}
+async function tts(lang, text) {
   const r = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${VOICES[lang]}?output_format=mp3_44100_64`, {
-    method: 'POST', headers: { 'xi-api-key': apiKey(), 'Content-Type': 'application/json' },
-    body: JSON.stringify({ text: how ? how.say : textFor(text), model_id: model, ...(takesLanguageCode(model) ? { language_code: lang } : {}),
-      ...(model !== 'eleven_v3' && !soundIn(text) && CONTEXT[lang] ? { previous_text: how && how.prev || CONTEXT[lang] } : {}),
-      ...(model !== 'eleven_v3' && how && (how.next || RU.TONE[how.tone]) ? { next_text: how.next || RU.TONE[how.tone] } : {}), voice_settings: settingsFor(model, lang, how) }),
+    method: 'POST', headers: { 'xi-api-key': apiKey(), 'Content-Type': 'application/json' }, body: JSON.stringify(requestOf(lang, text)),
   });
   if (!r.ok) throw new Error(`${r.status} ${await r.text()}`);
   return Buffer.from(await r.arrayBuffer());
@@ -219,7 +226,12 @@ async function tts(lang, text) {
 (async () => {
   const data = await import(pathToFileURL(path.join(WEB, 'js', 'data.js')).href);
   const phrases = await import(pathToFileURL(path.join(WEB, 'js', 'phrases.js')).href);
-  const uniq = [...new Map(allLines(data, phrases).map(l => [key(l), l])).values()];
+  const all = allLines(data, phrases);
+  const uniq = [...new Map(all.map(l => [key(l), l])).values()];
+  // for /admin/: every group of a line (a word can also be a shape), before the duplicates are dropped
+  const groups = new Map();
+  all.forEach(l => { if (!l[2]) return; const g = groups.get(key(l)) || []; if (!g.includes(l[2])) g.push(l[2]); groups.set(key(l), g); });
+  ADMIN = { phrases, groups };
   fs.mkdirSync(OUT, { recursive: true });
   // --redo: the lines listed in the file, re-rendered even if their clip exists (a line not in the list is reported)
   const redo = REDO ? new Set(fs.readFileSync(REDO, 'utf8').split(/\r?\n/).filter(s => s.trim()).map(s => { const [lang, text] = s.split('\t'); return lang.trim() + '|' + text; })) : null;
@@ -290,5 +302,91 @@ function writeManifest(uniq) {
   fs.writeFileSync(GEN, `// Generated by app/voice.js: every spoken line, "lang|text" -> audio/voice/<file>.mp3. Do not edit by hand.\n`
     + `export const VOICE = ${JSON.stringify(manifest)};\n`
     + `// every line of the list in app/voice.js, recorded or not\nexport const LINES = ${JSON.stringify(uniq.map(key))};\n`);
+  writeAdmin(uniq);
   return Object.keys(manifest).length;
+}
+
+// ---- what /admin/ shows (Specs/features/admin.md 3.5, 4): every line of the list, its clip, what is sent to ElevenLabs
+// for it, its group and where the game says it. Written with the manifest on every run, without API calls, into
+// api/_voicelines.js: only the functions of the admin read it, the game does not need it.
+let ADMIN = null;   // { phrases, groups }, set by the main function once the modules are loaded
+const ADMIN_FILE = path.join(ROOT, 'api', '_voicelines.js');
+const VOICE_ABOUT = { en: 'Matilda', ru: 'выбран владельцем 2026-11-14 (вместо Kate)', de: 'выбран владельцем 2026-11-15', fr: 'выбран владельцем 2026-11-15' };
+// The sections of PHRASES (web/js/phrases.js) by their first id. The ids keep their order there, so an id belongs to the
+// last section that starts at or before it; a new section needs its first id here, or it shows under the one before.
+const PHRASE_GROUPS = [['find', 'Задания уроков'], ['slowDown', 'После ответа'], ['bravo', 'Похвала'], ['remember', 'Игры'],
+  ['moreCoins', 'Альбом и стикеры'], ['hello', 'Старт и родительская зона'], ['showParent', 'Со взрослым']];
+const EN_GROUPS = { word: 'Английские слова', set: 'Наборы стикеров', sound: 'Звуки букв', chunk: 'Сочетания букв', shape: 'Фигуры',
+  test: 'Привет и проверка звука', countdown: 'Отсчёт гонки' };
+// The comment after each line of app/voice-ru.js (how it is to sound, sounds.md 2б), with its "//   // ..." continuation
+function ruNotes() {
+  const notes = {}; let last = null;
+  fs.readFileSync(path.join(__dirname, 'voice-ru.js'), 'utf8').split(/\r?\n/).forEach(s => {
+    const m = /^\s*"((?:[^"\\]|\\.)*)":\s*\{.*\},?\s*\/\/\s*(.+)$/.exec(s);
+    if (m) { last = JSON.parse(`"${m[1]}"`); notes[last] = m[2].trim(); return; }
+    const c = /^\s*\/\/\s+\/\/\s*(.+)$/.exec(s);
+    if (c && last) notes[last] += ' ' + c[1].trim(); else last = null;
+  });
+  return notes;
+}
+// The files of the game that say a phrase: a line that calls ph(...) or cheer(...) with its id; the praise is said
+// through PRAISE; otherwise any file that names the id.
+function usesOf(ids, praise) {
+  const dir = path.join(WEB, 'js');
+  const files = fs.readdirSync(dir).filter(f => f.endsWith('.js') && f !== 'phrases.js').map(f => [f, fs.readFileSync(path.join(dir, f), 'utf8')]);
+  const out = {};
+  ids.forEach(id => {
+    const q = new RegExp(`['"]${id}['"]`);
+    const said = files.filter(([, src]) => src.split('\n').some(s => /\b(ph|cheer)\(/.test(s) && q.test(s)));
+    out[id] = (said.length ? said : praise.includes(id) ? files.filter(([, s]) => /\bPRAISE\b/.test(s)) : files.filter(([, s]) => q.test(s))).map(([f]) => f);
+  });
+  return out;
+}
+function writeAdmin(uniq) {
+  if (!ADMIN) return;
+  const { PHRASES, ADDRESS, PRAISE } = ADMIN.phrases;
+  // "lang|text" -> { ids, who, group } for the lines of PHRASES, in every form of the grown-up
+  const meta = new Map();
+  let group = null;
+  const starts = new Map(PHRASE_GROUPS);
+  Object.entries(PHRASES).forEach(([id, p]) => {
+    group = starts.get(id) || group;
+    const put = (lang, text, who) => {
+      const k = lang + '|' + text, m = meta.get(k) || { ids: [], group };
+      if (!m.ids.includes(id)) m.ids.push(id);
+      if (who != null) m.who = who;
+      meta.set(k, m);
+    };
+    Object.entries(p).forEach(([l, t]) => {
+      if (typeof t !== 'function') put(l, t);
+      else if (ADDRESS[l]) Object.entries(ADDRESS[l].who).forEach(([who, f]) => put(l, t(f), who));
+    });
+  });
+  const uses = usesOf(Object.keys(PHRASES), PRAISE), notes = ruNotes();
+  const lineOf = l => {
+    const [lang, text] = l, k = key(l), f = file(k), m = meta.get(k);
+    const e = { k, lang, text, clip: fs.existsSync(path.join(OUT, f)) ? f.slice(0, -4) : null };
+    if (m) Object.assign(e, { g: m.group, ids: m.ids, uses: [...new Set(m.ids.flatMap(id => uses[id] || []))] }, m.who != null ? { who: m.who } : {});
+    else {   // the first group, and any other the line also belongs to ("star": a word and a shape)
+      const gs = (ADMIN.groups.get(k) || []).map(g => EN_GROUPS[g] || g);
+      e.g = gs[0] || 'Другое';
+      if (gs.length > 1) e.also = gs.slice(1);
+    }
+    if (VOICES[lang]) {
+      try { e.req = requestOf(lang, text); } catch (err) { e.err = err.message; }
+      if (e.req && e.req.text === text) delete e.req.text;   // the text itself: no need to repeat it
+      const how = howOf(lang, text), take = takeOf(k);
+      if (how && how.tone) e.tone = how.tone;
+      if (how && how.next) e.cont = true;   // the start of a sentence: next_text is its continuation, not a tone
+      if (take) e.take = take;
+      if (lang === 'ru' && notes[text]) e.note = notes[text];
+    }
+    return e;
+  };
+  const voices = {};
+  Object.entries(VOICES).forEach(([l, id]) => { voices[l] = { id, about: VOICE_ABOUT[l] || '', model: modelFor(l) }; });
+  fs.writeFileSync(ADMIN_FILE, '// Generated by app/voice.js for /admin/ (Specs/features/admin.md 4): every line of the voice list, its clip,\n'
+    + '// what is sent to ElevenLabs for it and where the game says it. Do not edit by hand.\n'
+    + `export const VOICES = ${JSON.stringify(voices)};\n`
+    + `export const LINES = [\n${uniq.map(l => JSON.stringify(lineOf(l))).join(',\n')}\n];\n`);
 }

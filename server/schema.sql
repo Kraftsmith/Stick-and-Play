@@ -59,3 +59,13 @@ create table if not exists premium_grants (
   code        text,                                      -- the code that gave or extended it last
   granted_at  timestamptz not null default now()
 );
+
+-- The marks of /admin/, "Реплики" (Specs/features/admin.md 3.6, 5): a line that sounds wrong, with what is wrong, to be
+-- recorded anew. Not tied to an account: the admin's e-mail is kept as text, a mark outlives a changed admin.
+create table if not exists voice_marks (
+  key        text primary key,                       -- "lang|text", the key of the clip (app/voice.js)
+  clip       text,                                   -- the clip's file when it was marked; null = a line without a clip
+  note       text not null default '' check (char_length(note) <= 1000),
+  marked_by  text not null,
+  marked_at  timestamptz not null default now()
+);
