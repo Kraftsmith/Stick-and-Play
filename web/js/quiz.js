@@ -28,7 +28,8 @@ export function showQ(task) {
     Q.id = a.w; Q.after = [en(a.w)];
     if (task.t === 'pick') {
       phrase = [ph('find'), en(a.w)];
-      P.innerHTML = `${spk}<div class="promptword">${a.w}</div>`;
+      // in capitals, like the letters of levels 1–2 (decided 2026-12-03); small letters come with the letter teams
+      P.innerHTML = `${spk}<div class="promptword">${a.w.toUpperCase()}</div>`;
     } else {
       phrase = [ph('dragShadow')];
       P.innerHTML = `${spk}<div class="shadowpic" id="shadow">${pic(a)}</div>`;

@@ -107,9 +107,12 @@ function spawn(w) {
   }
   G.lastWord = w;
   const el = document.createElement('div'); el.className = 'rncard';
+  // the word in capitals, like everywhere on levels 1–2 (decided 2026-12-03)
   const fs = w.length > 9 ? 25 : w.length > 7 ? 30 : 36;
-  el.innerHTML = `<div class="in"><i class="tape"></i><div class="pic">${picOf(w, emojiOf(w))}</div><b style="font-size:${fs}px">${w}</b></div>`;
+  el.innerHTML = `<div class="in"><i class="tape"></i><div class="pic">${picOf(w, emojiOf(w))}</div><b style="font-size:${fs}px">${w.toUpperCase()}</b></div>`;
   $('rncards').appendChild(el);
+  // capitals are wider: a word longer than the card leaves room for shrinks to fit (ASTRONAUT, MUSHROOM)
+  const b = el.querySelector('b'); if (b.offsetWidth > W - 26) b.style.fontSize = Math.floor(fs * (W - 26) / b.offsetWidth) + 'px';
   const c = { w, el, col, x: COL_X + col * COL_W + (COL_W - W) / 2, y: -(H + bleed.y) - 4, ph: Math.random() * 6.3, state: 'fall' };
   G.cards.push(c);
   if (G.hint && w === target()) markHint(c);
