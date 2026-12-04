@@ -1,12 +1,10 @@
 // A lesson: its intro cards and task list, running the tasks one after another, the reward at the end.
 import { $ } from './stage.js';
 import { U } from './session.js';
-import { S, save, isDone, nextIdx, starsOf, starsFor, wordsOf, learnedWords, learnedLetters, learnedChunks } from './state.js';
-import { TRACKS, LEVELS, THEMES, LETTERS, letterSound, CHUNKS, CHUNK_WORD, WORD_INFO, SETS, STICKERS, ECON, pic, picOf, markWord, sndOf } from './data.js';
-const letterWords = lis => lis.flatMap(li => LETTERS[li][1].map(x => x[0]));
-const ALL_WORDS = Object.values(THEMES).flat().map(x => x[0]);   // every level 1 word: the last fallback
+import { S, save, isDone, nextIdx, starsOf, starsFor, known } from './state.js';
+import { TRACKS, LEVELS, LETTERS, CHUNKS, WORD_INFO, SETS, STICKERS, ECON, pic, picOf, markWord } from './data.js';
+import { planLesson, letterPool as poolOfLetters } from './rules.js';
 import { I } from './icons.js';
-import { one, shuffle } from './util.js';
 import { say, V, sfx } from './audio.js';
 import { SAY, END } from './says.js';
 import { overlay, closeOverlay, addCoins, confetti, firework, starsHtml } from './ui.js';
@@ -29,17 +27,11 @@ export function showIntro(cards, done) {
 }
 
 /* ================= lessons ================= */
-export function reviewWord(exclude) {
-  const pool = learnedWords().filter(w => !exclude.includes(w));
-  if (!pool.length) return null;
-  const weak = pool.filter(w => S.stats.err[w] > 0);   // words with mistakes come back more often
-  return weak.length && Math.random() < .7 ? one(weak) : one(pool);
-}
-// letters shown as options: learned ones + the focus; in the first lessons pad with the next letters in order
-export function letterPool(li) {
-  const ids = [...new Set([...learnedLetters(), li])];
-  for (let i = 0; ids.length < 3 && i < LETTERS.length; i++) if (!ids.includes(i)) ids.push(i);
-  return ids;
+// letters shown as options: learned ones + the focus; in the first lessons pad with the next letters in order (rules.js)
+export const letterPool = li => poolOfLetters(known(), li);
+// the word in capitals: levels 1–2 show only capital letters (decided 2026-12-03)
+function wordIntro(w) {
+  return { html: `<div class="pic">${pic(WORD_INFO[w])}</div><div class="word">${w.toUpperCase()}</div>`, speak: () => say(...SAY.wordIntro(V, w).ask) };
 }
 export function letterIntro(li) {
   const [ch, ws] = LETTERS[li], W = w => w.toUpperCase();
@@ -54,82 +46,11 @@ export function chunkIntro(ci) {
       <div class="lpics">${ws.map(([w, e]) => `<div>${picOf(w, e)}<small>${markWord(w, c)}</small></div>`).join('')}</div>`,
     speak: () => say(...SAY.chunkIntro(V, ci).ask) };
 }
-// extra words when the lesson's own are not enough: this theme's learned words, then any learned, then the whole theme
-export const themeWordsFirst = t => [...learnedWords().filter(w => WORD_INFO[w].theme === t), ...learnedWords(), ...THEMES[t].map(x => x[0])];
-// level 2: words of the learned letter teams first, then every level-2 word
-export const chunkWordsFirst = cis => [...learnedChunks().filter(c => !cis.includes(c)), ...CHUNKS.map((_, i) => i)].flatMap(ci => CHUNKS[ci][2].map(x => x[0]));
-
+// a lesson to play: the tasks rules.js lays out for what this child knows, the intro cards drawn
 export function buildLesson(tr, idx) {
-  const ls = TRACKS[tr].lessons[idx];
-  let intro = [], tasks = [];
-  // every lesson mixes task types: pictures, tracing, drag-and-drop; a words lesson ends with a puzzle.
-  // Pairs, lines and the race are circles of their own on the path, right after the lesson they belong to.
-  if (ls.kind === 'game') {
-    const of = ls.of, level = ls.level;
-    if (of.kind === 'words') tasks = [{ t: 'pairs', words: shuffle(wordsOf(of)), more: themeWordsFirst(of.theme), level }];
-    // balls that make words (Specs/features/Lines.md): the theme's words on level 1, the letter's example words on level 2
-    else if (of.kind === 'shape') tasks = [{ t: 'lines', theme: of.theme, level }];
-    else if (of.kind === 'letter') tasks = [{ t: 'lines', li: of.li, level }];
-    else if (of.kind === 'letters') {
-      // level 2 review: the race on the example words of the group's two letters, then of the letters learned before
-      tasks = [{ t: 'race', words: shuffle(letterWords(of.lis)), more: [...letterWords(learnedLetters()), ...learnedWords()], far: [], level }];
-    }
-    else if (of.kind === 'review') {
-      // wrong pictures on the easy level come from other themes
-      const ws = shuffle(THEMES[of.theme].map(x => x[0]));
-      tasks = [{ t: 'race', words: ws, more: learnedWords(), far: learnedWords().filter(w => WORD_INFO[w].theme !== of.theme), level }];
-    } else if (of.kind === 'chunk') { const a = of.ci - of.ci % 2; tasks = [{ t: 'lines', ci: of.ci, cis: [a, a + 1], level }]; }
-    else {
-      // level 2 review: pairs, then the race, on the four example words of the group
-      const words = of.cis.flatMap(ci => shuffle(CHUNKS[ci][2].map(x => x[0])));
-      tasks = [{ t: ls.game, words, more: chunkWordsFirst(of.cis), far: [], level }];
-    }
-  } else if (ls.kind === 'words') {
-    const ws = shuffle(wordsOf(ls));
-    // the word in capitals: levels 1–2 show only capital letters (decided 2026-12-03)
-    intro = wordsOf(ls).map(w => ({ html: `<div class="pic">${pic(WORD_INFO[w])}</div><div class="word">${w.toUpperCase()}</div>`, speak: () => say(...SAY.wordIntro(V, w).ask) }));
-    // level 1 does not name letters, but lets the child trace one: the first letter of a new word, over its picture
-    tasks = [{ t: 'pick', w: ws[0] }, { t: 'pick', w: ws[1] }, { t: 'trace', w: ws[1] }, { t: 'pair', w: ws[2] }, { t: 'pick', w: ws[3] },
-             { t: 'puzzle', w: one(ws), level: ls.level }];
-  } else if (ls.kind === 'shape') {
-    // level 1, between the word lessons: the theme's shape to trace, then the words learned so far in this theme.
-    // The second time the shape is smaller and comes twice.
-    const ws = shuffle(ls.part ? THEMES[ls.theme].map(x => x[0]) : wordsOf(ls));
-    tasks = [{ t: 'trace', shape: ls.ti, small: !!ls.part }, { t: 'pick', w: ws[0] }, { t: 'odd', theme: ls.theme }, { t: 'pair', w: ws[1] }, { t: 'pick', w: ws[2] }];
-    if (ls.part) tasks.splice(3, 0, { t: 'trace', shape: ls.ti, small: true });
-    // a lesson with no puzzle ends with the sticker rain (Specs/features/rain.md 2): puzzle and rain take turns
-    tasks.push({ t: 'rain', words: ws, more: themeWordsFirst(ls.theme), level: ls.level });
-  } else if (ls.kind === 'letter') {
-    // level 2: one capital letter per lesson
-    intro = [letterIntro(ls.li)];
-    tasks = [{ t: 'trace', li: ls.li }, { t: 'find', li: ls.li }, { t: 'first', li: ls.li }, { t: 'first', li: ls.li }];
-    const r = reviewWord([]); if (r) tasks.splice(3, 0, { t: 'pick', w: r });
-    // ends with the sticker rain on pictures, not letters (rain.md 6): this letter's words, then those of the letters
-    // learned before; the other cards are level 1 words
-    const before = shuffle(letterWords(learnedLetters().filter(li => li !== ls.li)));
-    tasks.push({ t: 'rain', words: [...letterWords([ls.li]), ...before], more: [...shuffle(learnedWords()), ...shuffle(ALL_WORDS)], level: ls.level });
-  } else if (ls.kind === 'letters') {
-    // level 2 review: both letters of the group and one learned before
-    const [a, b] = shuffle(ls.lis), old = learnedLetters().filter(li => !ls.lis.includes(li));
-    tasks = [{ t: 'find', li: a }, { t: 'first', li: b }, { t: 'trace', li: a }, { t: 'first', li: old.length ? one(old) : a }];
-    const r = reviewWord([]); if (r) tasks.push({ t: 'pick', w: r });
-  } else if (ls.kind === 'chunk') {
-    // level 2: one letter team per lesson; tracing grows from two letters to a whole word
-    const [w1, w2] = shuffle(CHUNKS[ls.ci][2].map(x => x[0]));
-    intro = [chunkIntro(ls.ci)];
-    tasks = [{ t: 'trace', text: CHUNKS[ls.ci][0], ci: ls.ci }, { t: 'chunk', ci: ls.ci }, { t: 'missing', w: w1 },
-             { t: 'trace', text: w1, ci: ls.ci }, { t: 'missing', w: w2 }, { t: 'puzzle', w: w2, e: CHUNK_WORD[w2].e, level: ls.level, low: true }];
-  } else if (ls.kind === 'chunkreview') {
-    const [a, b] = shuffle(ls.cis), wa = shuffle(CHUNKS[a][2].map(x => x[0])), wb = shuffle(CHUNKS[b][2].map(x => x[0]));
-    const old = learnedChunks().filter(c => !ls.cis.includes(c));
-    tasks = [{ t: 'chunk', ci: a }, { t: 'missing', w: wb[0] }, { t: 'trace', text: wa[0], ci: a },
-             { t: 'chunk', ci: old.length ? one(old) : b }];
-  } else {
-    // level 1 review: the theme's eight words and its shape
-    const ws = shuffle(THEMES[ls.theme].map(x => x[0]));
-    tasks = [{ t: 'pick', w: ws[0] }, { t: 'odd', theme: ls.theme }, { t: 'trace', shape: ls.ti }, { t: 'pair', w: ws[1] }, { t: 'pick', w: ws[2] }];
-  }
-  return { tr, idx, ls, intro, tasks, i: 0, earned: 0, misses: 0 };
+  const { ls, intro, tasks } = planLesson(tr, idx, known());
+  const cards = intro.map(c => c.w != null ? wordIntro(c.w) : c.li != null ? letterIntro(c.li) : chunkIntro(c.ci));
+  return { tr, idx, ls, intro: cards, tasks, i: 0, earned: 0, misses: 0 };
 }
 export let L = null;   // the running lesson: tasks, the U.current task index, coins earned, mistakes
 export function startLesson(tr, idx) {
