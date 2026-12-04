@@ -7,8 +7,8 @@ import { $, t, lang, header } from '/account/common.js';
 $('#bar').innerHTML = header(`<a class="link" href="/play/">${t.game}</a>`);
 document.title = t.login + ' — Stick & Play';
 $('#title').textContent = t.login; $('#lead').textContent = t.loginLead;
-// ?next=/admin/ or /admin/tasks/: back to the admin after the sign-in (admin.md 2); no other address is taken from the link
-const NEXT = ['/admin/', '/admin/tasks/'];
+// ?next=/admin/ or one of its sections: back to the admin after the sign-in (admin.md 2); no other address is taken from the link
+const NEXT = ['/admin/', '/admin/tasks/', '/admin/mechanics/'];
 const go = () => { const n = new URLSearchParams(location.search).get('next'); location.replace(NEXT.includes(n) ? n : '/account/'); };
 // already signed in, here or in the game: there is nothing to ask. The record alone is not enough, the session decides.
 const mark = readMark();

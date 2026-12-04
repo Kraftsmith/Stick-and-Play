@@ -37,6 +37,7 @@ Any static server works (ES modules need http://, not file://). The VS Code laun
 | `js/lessons.js` | Builds a lesson, runs its tasks, the reward screen; task modules register with `onTask` |
 | `js/quiz.js`, `js/trace.js`, `js/puzzle.js`, `js/pairs.js`, `js/lines.js`, `js/race.js` | The task types |
 | `js/says.js` | What each task says: the request, what follows the right answer, the hint after a mistake; also read by the admin's section "Задания" (`Specs/features/admin.md` 3а) |
+| `js/rules.js` | How a lesson is built: the tasks of each kind of lesson in order, with their words, letters and teams; the cards a question deals; the stars for the mistakes. No DOM, what the child knows comes in as an argument; also read by the admin's section "Механика" (`Specs/features/admin.md` 3б) |
 | `js/path.js`, `js/album.js`, `js/collection.js`, `js/parent.js` | The other screens |
 | `js/cloud.js`, `js/account.js`, `js/remind.js` | The parent's account: sync, the card of a child (name, picture), another account in the same browser; its screens; the reminder after five lessons (`Specs/features/account.md`) |
 | `js/acctext.js`, `js/paytext.js`, `js/signin.js`, `js/langs.js`, `js/avatars.js`, `js/newgame.js`, `js/report.js`, `js/plan.js`, `js/websession.js` | Shared with the site (`site/login/`, `site/account/`), so they import no screen of the game: texts, the sign-in form, the pictures, a new game, the progress in numbers, the border of the free plan, the record that tells the site and the game of each other's sign-in |
