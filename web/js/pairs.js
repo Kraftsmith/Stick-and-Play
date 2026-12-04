@@ -34,12 +34,13 @@ function startPairs(task) {
   });
   const phrase = GAME.pairs.ask(V);
   $('mspk').onclick = () => say(...phrase);
-  const begin = () => { say(...phrase); later(() => { M.lock = false; }, 400); };
-  if (preview) {   // levels 1–2: show every card first, then turn them over
-    say(...GAME.pairs.preview(V));
-    later(() => g.querySelectorAll('.mcard').forEach(c => c.classList.add('open')), 300);
-    later(() => { g.querySelectorAll('.mcard').forEach(c => c.classList.remove('open')); begin(); }, 300 + preview);
-  } else begin();
+  // every level: show every card first so the child can remember them, then turn them over
+  say(...GAME.pairs.preview(V));
+  later(() => g.querySelectorAll('.mcard').forEach(c => c.classList.add('open')), 300);
+  later(() => {
+    g.querySelectorAll('.mcard').forEach(c => c.classList.remove('open'));
+    say(...phrase); later(() => { M.lock = false; }, 400);
+  }, 300 + preview);
 }
 function flipCard(c) {
   if (!M || M.lock || c.classList.contains('open') || c.classList.contains('done')) return;
