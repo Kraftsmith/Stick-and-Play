@@ -1,5 +1,6 @@
 // The running game of the playing profile and everything derived from it: progress, what is open, the daily limit.
-import { STICKERS, SETS, TRACKS, LEVELS, THEMES, THEME_ORDER, LETTERS, CHUNKS, pic } from './data.js';
+import { STICKERS, SETS, TRACKS, LEVELS, THEME_ORDER, LETTERS, pic } from './data.js';
+import { learnedBy, chunkPool as poolOfTeams } from './rules.js';
 import { PRAISE } from './phrases.js';
 import { one } from './util.js';
 import { Profiles } from './profiles.js';
@@ -130,13 +131,16 @@ export function resetAll() { Profiles.wipe(); seal().then(() => location.reload(
 /* ================= progress ================= */
 export const isDone = (tr, i) => !!S.prog[tr][i];
 export { starsOf };
-// the stars a lesson earns (SPEC 3.1): 0 or 1 mistake -> 3, 2-3 -> 2, more -> 1. A game has no mistakes: 3.
-export const starsFor = misses => (misses <= 1 ? 3 : misses <= 3 ? 2 : 1);
+// the stars a lesson earns and the words of a lesson: rules.js, shared with the admin's «Механика»
+export { starsFor, wordsOf } from './rules.js';
 export function nextIdx(tr) { const n = TRACKS[tr].lessons.length; for (let i = 0; i < n; i++) if (!isDone(tr, i)) return i; return n; }
 export const doneCount = tr => Object.keys(S.prog[tr]).length;
-export const wordsOf = ls => THEMES[ls.theme].slice(ls.part * 4, ls.part * 4 + 4).map(x => x[0]);
-export const learnedWords = () => TRACKS.main.lessons.flatMap((ls, i) => isDone('main', i) && ls.kind === 'words' ? wordsOf(ls) : []);
-export const learnedLetters = () => TRACKS.abc.lessons.filter((ls, i) => isDone('abc', i) && ls.kind === 'letter').map(ls => ls.li);
+// what the playing child has learned (rules.js learnedBy): level 1 words, level 2 letters, level 3 letter teams
+export const learnedWords = () => learnedBy(isDone).words;
+export const learnedLetters = () => learnedBy(isDone).letters;
+export const learnedChunks = () => learnedBy(isDone).chunks;
+// what the playing child knows, as the rules of lessons take it (rules.js): learned words, letters, teams, mistakes
+export const known = () => ({ ...learnedBy(isDone), err: S.stats.err || {} });
 // a level opens when the one before it is finished (levelEarned), or when a grown-up opened it early in the parent
 // zone: S.openTo is the number of the highest level opened that way, the ones before it open with it (task 7.3);
 // S.lvl2open is Testing's "Open all levels"
@@ -149,10 +153,6 @@ export function levelOpen(tr) {
   if (!TRACKS[tr]) return false;
   return !!S.lvl2open || LEVELS.findIndex(l => l[0] === tr) < (S.openTo || 0) || levelEarned(tr);
 }
-export const learnedChunks = () => TRACKS.lvl2.lessons.filter((ls, i) => isDone('lvl2', i) && ls.kind === 'chunk').map(ls => ls.ci);
-export function chunkPool(ci) {
-  const ids = [...new Set([...learnedChunks(), ci])];
-  for (let i = 0; ids.length < 3 && i < CHUNKS.length; i++) if (!ids.includes(i)) ids.push(i);
-  return ids;
-}
+// the letter teams a question deals: learned ones + the focus, padded with the next ones in order (rules.js)
+export const chunkPool = ci => poolOfTeams(known(), ci);
 export const themeStarted = t => isDone('main', TRACKS.main.islands[THEME_ORDER.indexOf(t)].idx[0]);
