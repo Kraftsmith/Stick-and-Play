@@ -42,9 +42,9 @@ export function letterPool(li) {
   return ids;
 }
 export function letterIntro(li) {
-  const [ch, ws] = LETTERS[li];
+  const [ch, ws] = LETTERS[li], W = w => w.toUpperCase();
   return { html: `<div class="letterbig">${ch}</div>
-      <div class="lpics">${ws.map(([w, e]) => `<div>${picOf(w, e)}<small><b>${w[0]}</b>${w.slice(1)}</small></div>`).join('')}</div>`,
+      <div class="lpics">${ws.map(([w, e]) => `<div>${picOf(w, e)}<small><b>${W(w[0])}</b>${W(w.slice(1))}</small></div>`).join('')}</div>`,
     // the sound, never the name (phonics.md, rule 1): "sss. sss, sun. sss, socks."
     speak: () => say(...SAY.letterIntro(V, li).ask) };
 }
@@ -86,7 +86,8 @@ export function buildLesson(tr, idx) {
     }
   } else if (ls.kind === 'words') {
     const ws = shuffle(wordsOf(ls));
-    intro = wordsOf(ls).map(w => ({ html: `<div class="pic">${pic(WORD_INFO[w])}</div><div class="word">${w}</div>`, speak: () => say(...SAY.wordIntro(V, w).ask) }));
+    // the word in capitals: levels 1–2 show only capital letters (decided 2026-12-03)
+    intro = wordsOf(ls).map(w => ({ html: `<div class="pic">${pic(WORD_INFO[w])}</div><div class="word">${w.toUpperCase()}</div>`, speak: () => say(...SAY.wordIntro(V, w).ask) }));
     // level 1 does not name letters, but lets the child trace one: the first letter of a new word, over its picture
     tasks = [{ t: 'pick', w: ws[0] }, { t: 'pick', w: ws[1] }, { t: 'trace', w: ws[1] }, { t: 'pair', w: ws[2] }, { t: 'pick', w: ws[3] },
              { t: 'puzzle', w: one(ws), level: ls.level }];
@@ -117,7 +118,7 @@ export function buildLesson(tr, idx) {
     const [w1, w2] = shuffle(CHUNKS[ls.ci][2].map(x => x[0]));
     intro = [chunkIntro(ls.ci)];
     tasks = [{ t: 'trace', text: CHUNKS[ls.ci][0], ci: ls.ci }, { t: 'chunk', ci: ls.ci }, { t: 'missing', w: w1 },
-             { t: 'trace', text: w1, ci: ls.ci }, { t: 'missing', w: w2 }, { t: 'puzzle', w: w2, e: CHUNK_WORD[w2].e, level: ls.level }];
+             { t: 'trace', text: w1, ci: ls.ci }, { t: 'missing', w: w2 }, { t: 'puzzle', w: w2, e: CHUNK_WORD[w2].e, level: ls.level, low: true }];
   } else if (ls.kind === 'chunkreview') {
     const [a, b] = shuffle(ls.cis), wa = shuffle(CHUNKS[a][2].map(x => x[0])), wb = shuffle(CHUNKS[b][2].map(x => x[0]));
     const old = learnedChunks().filter(c => !ls.cis.includes(c));

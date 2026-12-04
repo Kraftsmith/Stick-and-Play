@@ -31,7 +31,8 @@ function startPuzzle(task) {
   const word = task.w, emoji = task.e || WORD_INFO[word].e;
   const art = !task.e && WORD_INFO[word] && WORD_INFO[word].img;
   const img = puzzleImage(emoji, one(PZ_COLORS), art && IMGS[art]);
-  PZ = { word, emoji, level: task.level, left: cols * rows };
+  // the name under the finished picture: in capitals, a letter team's word (level 3, task.low) in small letters
+  PZ = { word, name: task.low ? word : word.toUpperCase(), emoji, level: task.level, left: cols * rows };
   $('pdots').innerHTML = dotsHtml();
   $('pname').classList.remove('on');
   const board = $('board'), tray = $('tray'), host = $('puzzle');
@@ -106,7 +107,7 @@ function puzzleDone() {
   confetti(); sfx.ok(); say(...SAY.puzzle(V, PZ.word).after);
   const b = rectIn($('board'));
   $('board').animate([{ transform: 'scale(1)' }, { transform: 'scale(1.06) rotate(-2deg)' }, { transform: 'scale(1)' }], { duration: 600 });
-  $('pname').textContent = PZ.word; $('pname').classList.add('on');
+  $('pname').textContent = PZ.name; $('pname').classList.add('on');
   addCoins(gain, { x: b.x + b.w / 2, y: b.y + b.h / 2 });
   later(nextTask, 2200);
 }

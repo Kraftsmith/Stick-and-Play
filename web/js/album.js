@@ -145,7 +145,7 @@ function applyT(el) {
 function showLabel(el) {
   document.querySelectorAll('.label').forEach(l => l.remove());
   const r = rectIn(el), l = document.createElement('div');
-  l.className = 'label'; l.textContent = STICKERS[el._it.k].w;
+  l.className = 'label'; l.textContent = STICKERS[el._it.k].w.toUpperCase();   // in capitals, like the lessons' words
   l.style.left = (r.x + r.w / 2) + 'px'; l.style.top = Math.max(10, r.y - 70) + 'px';
   $('album').appendChild(l); setTimeout(() => l.remove(), 1500);
   // the toolbar opened by the same tap: the name goes above it, or under the sticker, never over its buttons

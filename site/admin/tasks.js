@@ -61,9 +61,9 @@ const ask = s => s.ask, after = s => s.after && done(V, s.after, P0);   // a que
 const TYPES = [
   // level 1: words
   { level: '1', key: 'wordIntro', name: 'Знакомство со словом', where: 'урок слов: карточки в начале урока, нажатие повторяет слово',
-    rows: () => WORDS1.map(w => ({ label: w, screen: screen(`${picW(w)}<b class="sw">${esc(w)}</b>`), ask: ask(SAY.wordIntro(V, w)) })) },
+    rows: () => WORDS1.map(w => ({ label: w, screen: screen(`${picW(w)}<b class="sw">${esc(w.toUpperCase())}</b>`), ask: ask(SAY.wordIntro(V, w)) })) },
   { level: '1', key: 'pick', name: 'Найди (картинку по слову)', where: 'урок слов, урок фигуры, повторение темы; в уроках букв — повтор слова («Найди картинку»)', retry: true,
-    rows: () => WORDS1.map(w => { const s = SAY.pick(V, w); return { label: w, screen: screen(`${SPK}<b class="sw">${esc(w)}</b>`, wordCards(w)), ask: ask(s), after: after(s) }; }) },
+    rows: () => WORDS1.map(w => { const s = SAY.pick(V, w); return { label: w, screen: screen(`${SPK}<b class="sw">${esc(w.toUpperCase())}</b>`, wordCards(w)), ask: ask(s), after: after(s) }; }) },
   { level: '1', key: 'pair', name: 'Перетащи к тени', where: 'урок слов, урок фигуры, повторение темы', retry: true,
     rows: () => WORDS1.map(w => { const s = SAY.pair(V, w); return { label: w, screen: screen(`${SPK}<span class="shadow">${picW(w)}</span>`, wordCards(w)), ask: ask(s), after: after(s) }; }) },
   { level: '1', key: 'odd', name: 'Что лишнее?', where: 'урок фигуры, повторение темы; лишняя картинка — из набора другой группы', retry: true,
@@ -81,7 +81,7 @@ const TYPES = [
   // level 2: letters
   { level: '2', key: 'letterIntro', name: 'Знакомство с буквой', where: 'урок буквы: карточка в начале урока, нажатие повторяет',
     rows: () => ABC.map(li => ({ label: LETTERS[li][0], ask: ask(SAY.letterIntro(V, li)),
-      screen: screen(big(LETTERS[li][0], 'solid'), LETTERS[li][1].map(([w, e]) => `<span class="lw">${art(picOf(w, e))}<small><b>${esc(w[0])}</b>${esc(w.slice(1))}</small></span>`).join('')) })) },
+      screen: screen(big(LETTERS[li][0], 'solid'), LETTERS[li][1].map(([w, e]) => `<span class="lw">${art(picOf(w, e))}<small><b>${esc(w[0].toUpperCase())}</b>${esc(w.slice(1).toUpperCase())}</small></span>`).join('')) })) },
   { level: '2', key: 'traceLetter', name: 'Обведи букву', where: 'урок буквы, урок повторения', retry: true,
     rows: () => ABC.map(li => { const s = SAY.traceLetter(V, li, false); return { label: LETTERS[li][0], screen: screen(big(LETTERS[li][0]), '', 'tr'), ask: ask(s), after: after(s) }; }) },
   { level: '2', key: 'find', name: 'Найди букву', where: 'урок буквы, урок повторения', retry: true,
