@@ -37,8 +37,9 @@ const VOICES = {
   fr: process.env.VOICE_FR || 'K7gx0ylJdff0yjM2uVQS',
   // Ukrainian: the owner's choice of 2026-12-03 (https://elevenlabs.io/voices/2OXYbN1uGomXXJtv9Dq6), TASKS 4.6
   uk: process.env.VOICE_UK || '2OXYbN1uGomXXJtv9Dq6',
-  // es, it: the lines are in phrases.js (2026-12-03, 2026-12-02), the voice is to be chosen by the owner (TASKS 4.6,
-  // 4г.1): the key cannot
+  // Italian: the owner's choice of 2026-12-03 (https://elevenlabs.io/voices/NtS6nEHDYMQC9QczMQuq), TASKS 4г.1
+  it: process.env.VOICE_IT || 'NtS6nEHDYMQC9QczMQuq',
+  // es: the lines are in phrases.js (2026-12-03), the voice is to be chosen by the owner (TASKS 4.6): the key cannot
   // list the library. A language without a voice here keeps its lines in the list (Testing → Voices shows them as
   // "device voice"), and no clip is rendered for it. Also VOICE_<LANG> in the environment.
 };
@@ -318,7 +319,7 @@ function writeManifest(uniq) {
 // api/_voicelines.js: only the functions of the admin read it, the game does not need it.
 let ADMIN = null;   // { phrases, groups }, set by the main function once the modules are loaded
 const ADMIN_FILE = path.join(ROOT, 'api', '_voicelines.js');
-const VOICE_ABOUT = { en: 'Matilda', ru: 'выбран владельцем 2026-11-14 (вместо Kate)', de: 'выбран владельцем 2026-11-15', fr: 'выбран владельцем 2026-11-15', uk: 'выбран владельцем 2026-12-03' };
+const VOICE_ABOUT = { en: 'Matilda', ru: 'выбран владельцем 2026-11-14 (вместо Kate)', de: 'выбран владельцем 2026-11-15', fr: 'выбран владельцем 2026-11-15', uk: 'выбран владельцем 2026-12-03', it: 'выбран владельцем 2026-12-03' };
 // The sections of PHRASES (web/js/phrases.js) by their first id. The ids keep their order there, so an id belongs to the
 // last section that starts at or before it; a new section needs its first id here, or it shows under the one before.
 const PHRASE_GROUPS = [['find', 'Задания уроков'], ['slowDown', 'После ответа'], ['bravo', 'Похвала'], ['remember', 'Игры'],
