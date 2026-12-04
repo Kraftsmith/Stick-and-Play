@@ -39,7 +39,7 @@ export const retry = (V, ask, miss, fast) => [V.ph(fast ? 'slowDown' : miss >= 2
 
 // the games: what they say at the start, for a word, for a word found, as a hint and at the finish
 export const GAME = {
-  pairs: {   // pairs.js; levels 1–2 show every card first ("Запомни!")
+  pairs: {   // pairs.js; every level shows every card first ("Запомни!")
     preview: V => [V.ph('remember')], ask: V => [V.ph('findPairs')], open: (V, w) => [V.en(w)], match: (V, w) => [V.en(w + '!')],
     hint: V => [V.ph('lookHere')] },
   lines: {   // lines.js; order: the letters of a word in their order (level 2)

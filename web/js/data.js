@@ -93,7 +93,8 @@ export const PZ_COLORS = ['#ffd36b','#b8f0a0','#b9c8ff','#9fe0ff','#d8f3c8','#ff
 // puzzle levels: [cols, rows, ghost underlay]
 export const PZ_LEVELS = [[2,2,false],[3,2,false],[3,3,true]];   // 4, 6, 9 pieces
 // pairs (memory) levels, the same ladder as the puzzle: [cols, rows, preview ms]; pairs = cols*rows/2
-export const MEM_LEVELS = [[3,2,3000],[4,2,2000],[4,3,0]];   // 3, 4, 6 pairs
+// every level shows the cards first (owner, 2026-12-04); level 3 gets 0.25 s a card, like level 2
+export const MEM_LEVELS = [[3,2,3000],[4,2,2000],[4,3,3000]];   // 3, 4, 6 pairs
 // the race (Specs/features/racing.md): the track in stage pixels, the speed with no taps and with fast taps (px/s)
 export const RACE = { len: 20000, rest: 260, top: 650 };
 // race levels, the same ladder: [gates, seconds to choose a lane, the wrong picture comes from another theme, top speed ×]
