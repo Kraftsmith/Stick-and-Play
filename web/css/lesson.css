@@ -265,7 +265,6 @@
   background: radial-gradient(circle at 34% 28%, #fffffff0 0 9%, #ffffff55 16%, transparent 38%), radial-gradient(circle at 50% 120%, #0003, transparent 60%), var(--c);
   box-shadow: 0 6px 0 #00000026, inset 0 -6px 10px #0000001f; }
 .lball i { font-style: normal; font-weight: 900; font-size: calc(var(--cell) * .44); color: var(--t); line-height: 1; text-shadow: 0 2px 0 #0000002a; }
-.lb.two .lball i { font-size: calc(var(--cell) * .34); letter-spacing: -1px; }   /* a level-2 letter team on one ball */
 .lshow b em { font-style: normal; color: #e2572b; }
 .lb.sel .lball { transform: translateY(-12px) scale(1.08); box-shadow: 0 18px 10px #00000026, inset 0 -6px 10px #0000001f; animation: lsway 1s ease-in-out infinite; }
 .lb.drag .lball { transform: scale(1.14); animation: none; }

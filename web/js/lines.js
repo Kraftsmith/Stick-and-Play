@@ -1,12 +1,12 @@
 // Lines: coloured balls, one colour per word, gathered into one row (Specs/features/Lines.md).
 // Every ball carries a letter of its word (no letters on difficulty 1, colours only). When all the balls of a colour stand
 // side by side in a row or a column, they sort themselves into the word, the word is said and its picture shows.
-// Level 2 (task.ci): a letter team is one ball, ship = [sh][i][p]. Order mode (task.order, level 3): the row counts only
-// when the word reads right, left to right or top to bottom.
+// Letter teams (task.ci, level 3): one letter on each ball, a team too; the caption under the picture marks the team.
+// Order mode (task.order): the row counts only when the word reads right, left to right or top to bottom.
 import { $, pt, rectIn, capture } from './stage.js';
 import { U } from './session.js';
 import { S, save, praise, learnedWords, learnedLetters, learnedChunks } from './state.js';
-import { LINES_LEVELS, LINE_COLORS, ECON, LETTERS, THEMES, WORD_INFO, CHUNKS, picOf, emojiOf, chunkTiles } from './data.js';
+import { LINES_LEVELS, LINE_COLORS, ECON, LETTERS, THEMES, WORD_INFO, CHUNKS, CHUNK_WORD, picOf, emojiOf } from './data.js';
 import { I } from './icons.js';
 import { shuffle, one } from './util.js';
 import { say, ph, en, cheer, sfx } from './audio.js';
@@ -34,13 +34,12 @@ function pickWords(task, n, maxLen) {
   const weakFirst = ws => { const s = shuffle([...new Set(ws)]); return [...s.filter(w => err[w] > 0), ...s.filter(w => !(err[w] > 0))]; };
   const out = [];
   if (task.ci != null) {
-    // level 2: the group's words, then words of learned teams, then any team met so far on the path; 3–4 balls each
+    // letter teams: the group's words, then words of learned teams, then any team met so far on the path; 3–4 letters,
+    // and five only when those run out (sh · ch has ship alone: shell and chick come in)
     const words = ci => CHUNKS[ci][2].map(x => x[0]);
     const cols = [(task.cis || [task.ci]).flatMap(words), learnedChunks().flatMap(words), CHUNKS.slice(0, task.ci + 1).map((_, ci) => ci).flatMap(words)];
-    for (const col of cols) for (const w of weakFirst(col)) {
-      const k = chunkTiles(w, task.ci).length;
-      if (out.length < n && k >= 3 && k <= maxLen && !out.includes(w)) out.push(w);
-    }
+    for (const m of [maxLen, 5]) for (const col of cols) for (const w of weakFirst(col))
+      if (out.length < n && w.length >= 3 && w.length <= m && !out.includes(w)) out.push(w);
     return out;
   }
   const fits = (w, m) => w.length >= 3 && w.length <= m && /^[a-z]+$/.test(w);
@@ -71,12 +70,12 @@ function cellAt(ev) {
   return kOf(r, c);
 }
 
-// the balls of a word: letters (capitals on level 1, small ones with order), or level-2 pieces with a team as one ball
-const tilesOf = w => (G.ci != null ? chunkTiles(w, G.ci) : (G.lower ? w : w.toUpperCase()).split(''));
+// the balls of a word, one letter each: capitals on level 1, small letters for the letter teams and with order
+const tilesOf = w => (G.lower ? w : w.toUpperCase()).split('');
 const ballsOf = A => A.tiles.map(ch => makeBall(A, ch));
 function makeBall(A, ch) {
   const el = document.createElement('div');
-  el.className = 'lb wait' + (ch.length > 1 ? ' two' : '');   // hidden until it lands on the board
+  el.className = 'lb wait';   // hidden until it lands on the board
   el.style.setProperty('--c', A.col[0]); el.style.setProperty('--t', A.col[1]);
   el.innerHTML = `<div class="lball"><i>${G.letters ? ch : ''}</i></div>`;
   $('lgrid').appendChild(el);
@@ -335,8 +334,9 @@ async function collect(A, me) {
   const [x0, y0] = xy(cells[0]), [x1, y1] = xy(cells[cells.length - 1]), P = 200;
   const pic = document.createElement('div');
   pic.className = 'lshow';
-  // the caption as the balls spell it; a letter team stands out
-  const cap = A.tiles.map(t => (t.length > 1 ? `<em>${t}</em>` : t)).join('');
+  // the caption as the balls spell it; the word's letter team stands out: c<em>or</em>n
+  const word = A.tiles.join(''), team = G.ci != null && CHUNK_WORD[A.w] ? CHUNKS[CHUNK_WORD[A.w].ci][0] : '';
+  const cap = team ? word.replace(team, `<em>${team}</em>`) : word;
   pic.innerHTML = `<div class="lpicw">${picOf(A.w, emo(A.w))}</div>${G.letters ? `<b>${cap}</b>` : ''}`;
   // never on top of the word: above or below a row, beside a column, on the side with more room
   const cx = (x0 + x1 + G.cell) / 2, cy = (y0 + y1 + G.cell) / 2, bw = G.cell * G.cols, bh = G.cell * G.rows, H = P + 56;
