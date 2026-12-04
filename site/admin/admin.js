@@ -3,8 +3,8 @@
 // wrong" kept on the server. Access is decided by the server on every request (2); this page only shows its answer.
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const LANG_NAMES = { ru: 'Русский', en: 'English', de: 'Deutsch', fr: 'Français', uk: 'Українська', es: 'Español' };
-const TAGS = { ru: 'ru-RU', en: 'en-US', de: 'de-DE', fr: 'fr-FR', uk: 'uk-UA', es: 'es-ES' };
+const LANG_NAMES = { ru: 'Русский', en: 'English', de: 'Deutsch', fr: 'Français', uk: 'Українська', es: 'Español', it: 'Italiano' };
+const TAGS = { ru: 'ru-RU', en: 'en-US', de: 'de-DE', fr: 'fr-FR', uk: 'uk-UA', es: 'es-ES', it: 'it-IT' };
 // the tones of app/voice-ru.js
 const TONES = { joy: 'радостно', invite: 'приглашение', ask: 'вопрос', gentle: 'мягко', mystery: 'таинственно', explain: 'объяснение', quiet: 'тихо', plain: 'приветливо' };
 const WHO = { '': 'мама или папа (по умолчанию)', mom: 'мама', dad: 'папа', grandma: 'бабушка', grandpa: 'дедушка' };

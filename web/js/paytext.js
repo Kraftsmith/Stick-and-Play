@@ -1,4 +1,4 @@
-// Texts of Premium and the promo code (Specs/features/subscription.md 4, 5) in the six languages. No DOM: the game's parent
+// Texts of Premium and the promo code (Specs/features/subscription.md 4, 5) in every language of the instructions. No DOM: the game's parent
 // zone and the family page of the site (features/account.md 3.10) show the same ones.
 const T = {
   en: { tab: 'Unlock all',
@@ -91,6 +91,21 @@ const T = {
     already_used: 'Esta cuenta ya usó un código promocional.', network: 'Sin conexión. Inténtalo más tarde.', signin: 'Inicia sesión primero.',
     line: 'Tengo un código promocional', intro: 'Escribe el código y luego inicia sesión con tu e-mail: los meses gratis se guardan en tu cuenta.',
     next: 'Siguiente', back: 'Atrás', cont: 'Continuar', without: 'Continuar sin código' },
+  it: { tab: 'Sblocca tutto',
+    free: (d, n) => `Versione gratuita: ${n} lezioni e il primo album. Lezioni fatte: ${d} su ${n}.`,
+    premium: d => `Premium è attivo fino al ${d}.`, forever: 'Premium è attivo per sempre.', byCode: 'Attivato con un codice promozionale.',
+    expired: d => `Premium è scaduto il ${d}. Tutto ciò che il bambino ha raccolto resta; le nuove lezioni e i nuovi sticker sono bloccati.`,
+    stale: 'Connettiti a internet per confermare Premium.',
+    what: 'Premium sblocca:', list: ['Tutte le lezioni e i livelli', 'Tutti gli album e gli sticker', 'Fino a 2 bambini', 'Tutto ciò che aggiungeremo'],
+    month: ['1 mese', 'al mese', ''], year: ['1 anno', 'all’anno', 'Metà prezzo rispetto al mensile'], life: ['Per sempre', 'un solo pagamento', 'Con tutto ciò che aggiungeremo'],
+    buyWeb: 'Premium si acquista nell’app Stick & Play per Android o iPhone. Accedi lì con lo stesso account e si attiva anche qui.',
+    buySoon: 'Gli acquisti saranno disponibili quando l’app uscirà nello store.',
+    promo: 'Codice promozionale', ph: 'Codice', apply: 'Applica', needAcc: 'Il codice promozionale viene conservato nell’account del genitore. Prima accedi.', toSettings: 'Accedi',
+    ok: d => `Codice accettato. Premium è attivo fino al ${d}.`, okForever: 'Codice accettato. Premium è attivo per sempre.',
+    not_found: 'Questo codice non esiste. Controlla le lettere.', expired_code: 'Questo codice non è più valido.', exhausted: 'Questo codice è esaurito.',
+    already_used: 'Questo account ha già usato un codice promozionale.', network: 'Nessuna connessione. Riprova più tardi.', signin: 'Prima accedi.',
+    line: 'Ho un codice promozionale', intro: 'Inserisci il codice, poi accedi con la tua e-mail: i mesi gratuiti restano nel tuo account.',
+    next: 'Avanti', back: 'Indietro', cont: 'Continua', without: 'Continua senza codice' },
 };
 export const premiumText = lang => T[lang] || T.en;
 export const day = (ms, lang) => new Date(ms).toLocaleDateString(lang, { day: 'numeric', month: 'long', year: 'numeric' });

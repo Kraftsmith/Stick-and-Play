@@ -9,8 +9,8 @@ import { VOICE } from '/play/js/gen/voice.js';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const LANG_NAMES = { ru: 'Русский', de: 'Deutsch', fr: 'Français', uk: 'Українська', es: 'Español', en: 'English' };
-const TAGS = { ru: 'ru-RU', en: 'en-US', de: 'de-DE', fr: 'fr-FR', uk: 'uk-UA', es: 'es-ES' };
+const LANG_NAMES = { ru: 'Русский', de: 'Deutsch', fr: 'Français', uk: 'Українська', es: 'Español', it: 'Italiano', en: 'English' };
+const TAGS = { ru: 'ru-RU', en: 'en-US', de: 'de-DE', fr: 'fr-FR', uk: 'uk-UA', es: 'es-ES', it: 'it-IT' };
 const LANGS = Object.keys(PHRASES.find);   // the languages of the instructions
 const plain = s => String(s || '').toLowerCase().replace(/́/g, '');
 // the game's pictures are relative to /play/
