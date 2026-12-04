@@ -2,8 +2,9 @@
 // On level 1 the letter is the first one of a word the child knows, drawn over the word's picture, and is never named.
 import { $, pt, rectIn, capture } from './stage.js';
 import { U } from './session.js';
-import { LETTERS, CHUNKS, SHAPES, sndOf, letterSound, picOf, emojiOf } from './data.js';
-import { say, ph, en, sfx, warm } from './audio.js';
+import { LETTERS, CHUNKS, SHAPES, picOf, emojiOf } from './data.js';
+import { say, V, sfx, warm } from './audio.js';
+import { SAY } from './says.js';
 import { go } from './nav.js';
 import { dotsHtml, onTask } from './lessons.js';
 import { Q, setQ, answerQ } from './quiz.js';
@@ -71,24 +72,22 @@ function glyphMask(ch, mode) {
 function startTrace(task) {
   if (U.current !== 'trace') go('trace');
   if (U.current !== 'trace') return;
-  let ch, id, phrase, after;
+  let ch, id, s;   // s: what is said (says.js)
   if (task.w) {                          // level 1: the first letter of a known word over its picture. The letter is
     ch = task.w[0].toUpperCase(); id = task.w;   // not named and has no sound here: the child hears the word only
-    phrase = [ph('trace'), en(task.w)]; after = [en(task.w)];
+    s = SAY.traceWord(V, task.w);
   } else if (task.shape != null) {       // level 1: a shape, named in English
-    const name = SHAPES[task.shape][0]; ch = ''; id = name;
-    phrase = [ph('trace'), en(name)]; after = [en(name)];
+    ch = ''; id = SHAPES[task.shape][0];
+    s = SAY.traceShape(V, task.shape);
   } else if (task.text) {                // level 3: a letter team ("oy") or a word ("boy")
     ch = task.text; id = CHUNKS[task.ci][0];
-    const team = task.text === CHUNKS[task.ci][0];
     // in a word only the team's letters are traced: "ch" in "chick"
-    phrase = team ? [ph('traceLetters'), en(sndOf(task.ci) + '.')] : [ph('traceLetters'), en(sndOf(task.ci) + ','), ph('inWord'), en(task.text)];
-    after = team ? [en(sndOf(task.ci) + '.')] : [en(task.text + '.')];
+    s = task.text === CHUNKS[task.ci][0] ? SAY.traceTeam(V, task.ci) : SAY.traceInWord(V, task.ci, task.text);
   } else {
     const L0 = LETTERS[task.li][0]; ch = task.low ? L0.toLowerCase() : L0; id = L0;
-    phrase = [ph(task.low ? 'traceSmall' : 'traceLetter'), en(letterSound(task.li))]; after = [en(letterSound(task.li))];   // the sound, not the name (phonics.md, rule 1)
+    s = SAY.traceLetter(V, task.li, task.low);   // the sound, not the name (phonics.md, rule 1)
   }
-  setQ({ task, miss: 0, locked: false, wrongAt: [], drag: false, id, after, phrase });
+  setQ({ task, miss: 0, locked: false, wrongAt: [], drag: false, id, after: s.after, phrase: s.ask });
   // one letter: the square card; two or more: the wide card
   const wide = ch.length > 1, W = wide ? 870 : 600, H = wide ? 480 : 600;
   $('trace').classList.toggle('wide', wide); $('tcard').classList.toggle('wide', wide);

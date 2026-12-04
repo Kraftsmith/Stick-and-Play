@@ -18,6 +18,7 @@ const part = kind => id => {
   return p ? [p[0], p[1], kind] : null;
 };
 export const ph = part('i'), cheer = part('c');
+export const V = { ph, cheer, en };   // the constructors says.js builds the phrases of the tasks with
 // the language of a device voice for each language of the instructions
 const TAGS = { en: 'en-US', ru: 'ru-RU', uk: 'uk-UA', de: 'de-DE', fr: 'fr-FR', es: 'es-ES' };
 export const tagOf = lang => TAGS[lang] || lang;
