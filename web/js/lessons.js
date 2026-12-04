@@ -29,13 +29,14 @@ export function showIntro(cards, done) {
 /* ================= lessons ================= */
 // letters shown as options: learned ones + the focus; in the first lessons pad with the next letters in order (rules.js)
 export const letterPool = li => poolOfLetters(known(), li);
+// the word in capitals: levels 1–2 show only capital letters (decided 2026-12-03)
 function wordIntro(w) {
-  return { html: `<div class="pic">${pic(WORD_INFO[w])}</div><div class="word">${w}</div>`, speak: () => say(...SAY.wordIntro(V, w).ask) };
+  return { html: `<div class="pic">${pic(WORD_INFO[w])}</div><div class="word">${w.toUpperCase()}</div>`, speak: () => say(...SAY.wordIntro(V, w).ask) };
 }
 export function letterIntro(li) {
-  const [ch, ws] = LETTERS[li];
+  const [ch, ws] = LETTERS[li], W = w => w.toUpperCase();
   return { html: `<div class="letterbig">${ch}</div>
-      <div class="lpics">${ws.map(([w, e]) => `<div>${picOf(w, e)}<small><b>${w[0]}</b>${w.slice(1)}</small></div>`).join('')}</div>`,
+      <div class="lpics">${ws.map(([w, e]) => `<div>${picOf(w, e)}<small><b>${W(w[0])}</b>${W(w.slice(1))}</small></div>`).join('')}</div>`,
     // the sound, never the name (phonics.md, rule 1): "sss. sss, sun. sss, socks."
     speak: () => say(...SAY.letterIntro(V, li).ask) };
 }

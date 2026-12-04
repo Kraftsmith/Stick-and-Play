@@ -114,7 +114,7 @@ export function planLesson(tr, idx, K) {
     const [w1, w2] = shuffle(teamWords(ls.ci));
     intro = [{ ci: ls.ci }];
     tasks = [{ t: 'trace', text: CHUNKS[ls.ci][0], ci: ls.ci }, { t: 'chunk', ci: ls.ci }, { t: 'missing', w: w1 },
-             { t: 'trace', text: w1, ci: ls.ci }, { t: 'missing', w: w2 }, { t: 'puzzle', w: w2, e: CHUNK_WORD[w2].e, level: ls.level }];
+             { t: 'trace', text: w1, ci: ls.ci }, { t: 'missing', w: w2 }, { t: 'puzzle', w: w2, e: CHUNK_WORD[w2].e, level: ls.level, low: true }];
   } else if (ls.kind === 'chunkreview') {
     const [a, b] = shuffle(ls.cis), wa = shuffle(teamWords(a)), wb = shuffle(teamWords(b));
     const old = K.chunks.filter(c => !ls.cis.includes(c));
