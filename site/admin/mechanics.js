@@ -8,7 +8,7 @@
 // Access, as in «Реплики», is the server's answer to /api/admin/lines (admin.md 2).
 import { planLesson, knownBefore, chunkPool, starsFor, wordsOf, letterWords, teamWords } from '/play/js/rules.js';
 import { TRACKS, LEVELS, SETS, LETTERS, CHUNKS, CHUNK_WORD, SHAPES, STICKERS, ECON, PZ_LEVELS, MEM_LEVELS, RACE, RACE_LEVELS, RAIN, RAIN_LEVELS,
-  LINES_LEVELS, chunkTiles, linesChunkWords, picOf, markWord, soundOf } from '/play/js/data.js';
+  LINES_LEVELS, picOf, markWord, soundOf } from '/play/js/data.js';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -39,6 +39,9 @@ const TEAM = { sh: ['ʃ', 'c'], ch: ['tʃ', 'c'], ck: ['k', 'c'], ng: ['ŋ', 'c'
 const TEAM_KIND = { c: 'согласный звук', l: 'долгая гласная', r: 'гласная + r', d: 'дифтонг' };
 const TEAM_KINDS = { c: 'согласные', l: 'долгие гласные', r: 'гласные + r', d: 'дифтонги' };
 const teamKind = c => TEAM[c] ? TEAM[c][1] : '';
+// the level 3 themes (islands) with no lines game: pinned in data.js LINES_IN_GROUP (Lines.md 5.1)
+const noLines = () => TRACKS.lvl2.islands.filter(is => !is.lessons.some(l => l.kind === 'game' && l.game === 'lines')).map(is => is.label);
+const LINES_RULE = () => `Урок-игра «Шарики» есть в каждой теме${noLines().length ? `, кроме ${noLines().join(', ')}` : ''}. Темы выбраны 2026-11-11, когда сочетание было одним шариком: урок-игру ставили, если хотя бы два слова темы давали 3–4 шарика. С 2026-12-03 на каждом шарике одна буква, а уроки-игры остались на местах: прогресс хранится по номеру урока на дорожке.`;
 
 // what is new in a circle
 function whatNew(ls) {
@@ -83,8 +86,9 @@ function taskInfo(t) {
 // where the words of lines come from (lines.js pickWords): 3–4 letters, words with mistakes first
 function linesTip(t) {
   if (t.ci != null) {
-    const fit = linesChunkWords(t.cis, t.ci);
-    return `Слова темы, где 3–4 шарика: ${fit.map(w => `${w} = ${chunkTiles(w, t.ci).join('·')}`).join(', ')}; потом слова пройденных сочетаний, потом любых сочетаний до этого`;
+    // one letter on every ball, a team too (Lines.md 5.1); five letters only when the shorter words run out
+    const max = lvOf(LINES_LEVELS, t.level).maxLen, fit = t.cis.flatMap(teamWords).filter(w => w.length >= 3 && w.length <= max);
+    return `Слова темы из 3–${max} букв: ${fit.map(w => `${w} = ${w.split('').join('·')}`).join(', ') || '—'}; потом слова пройденных сочетаний, потом любых сочетаний до этого; из 5 букв — только если этих не хватает. На каждом шарике одна буква, буквы сочетания тоже; сочетание выделено в подписи под картинкой`;
   }
   if (t.li != null) return `Слова-примеры буквы (${letterWords([t.li]).join(', ')}), потом пройденные слова и слова пройденных букв; 3–4 буквы, заглавные на шариках`;
   return `Пройденные слова темы «${setOf(t.theme).ru}», потом все пройденные; сначала из 3 букв, из 4 — если не хватает`;
@@ -191,7 +195,7 @@ const LEVEL_RULES = {
     <li>Повтор слова уровня 1 («Найди картинку») — своя группа в каждом уроке буквы и в каждом повторении букв.</li>`,
   lvl2: () => `<li>${count(CHUNKS.length, 'сочетание', 'сочетания', 'сочетаний')}, по два в теме: ${TRACKS.lvl2.islands.map(is => is.label).join(', ')}. Как выбраны и почему в такой паре — вкладка «Сочетания».</li>
     <li>Сложность игр по темам: ${islandLevels('lvl2')}.</li>
-    <li>Урок-игра «Шарики» есть, только если хотя бы два слова темы дают 3–4 шарика.</li>`,
+    <li>${LINES_RULE()}</li>`,
 };
 function renderLevels() {
   const tr = F.level, T = TRACKS[tr], n = PATHS.find(([id]) => id === tr)[1];
@@ -240,7 +244,7 @@ function renderLevels() {
       <li><b>Найди букву, С какой буквы?</b>: эта буква и две из пройденных; пока пройденных меньше двух — следующие по порядку. Слово в «С какой буквы?» — одно из слов-примеров буквы, наугад.</li>
       <li><b>Найди сочетание, Каких букв не хватает?</b>: так же, из сочетаний.</li>
       <li><b>Дождь, парочки, гонки</b>: сначала свои слова урока, недостающие — из добора; сколько слов, решает сложность (вкладка «Сложность и монеты»). Дождь и гонки ставят первыми слова, в которых ребёнок ошибался.</li>
-      <li><b>Шарики</b>: слова из 3–4 букв. Уровень 1 — пройденные слова темы, потом все пройденные; уровень 2 — слова-примеры буквы, потом пройденных букв; уровень 3 — слова темы, где 3–4 шарика, потом пройденных сочетаний.</li>
+      <li><b>Шарики</b>: слова из 3–4 букв. Уровень 1 — пройденные слова темы, потом все пройденные; уровень 2 — слова-примеры буквы, потом пройденных букв; уровень 3 — слова темы, потом пройденных сочетаний, из 5 букв — только если не хватает. На каждом шарике одна буква, на уровне 3 буквы сочетания тоже.</li>
     </ul>`;
 }
 
@@ -310,14 +314,16 @@ function renderTeams() {
     notes.push('Урока 0 «Две буквы — один звук» (level-3.md, 4) в игре нет: дорожка начинается сразу с первого сочетания.');
   let rows = '';
   groups.forEach((cis, g) => {
-    const is = T.islands[g], ks = kindsOf(cis), hasLines = is.lessons.some(l => l.kind === 'game' && l.game === 'lines'), up = Math.max(...cis);
+    const is = T.islands[g], ks = kindsOf(cis), hasLines = is.lessons.some(l => l.kind === 'game' && l.game === 'lines');
     rows += `<tr class="isl"><td colspan="6">Тема ${g + 1}: ${esc(is.label)} <span class="dim">· ${ks.map(k => TEAM_KINDS[k] || '?').join(' и ')} · сложность ${is.lessons[0].level} · ${hasLines ? 'с шариками' : 'без шариков'}</span></td></tr>`;
     cis.forEach(ci => {
       const [c, s] = CHUNKS[ci], [ipa, kind] = TEAM[c] || ['', ''], li = lessonOf(ci), K = knownBefore('lvl2', li);
       const pool = chunkPool(K, ci).map(x => x === ci ? `<b>${CHUNKS[x][0]}</b>` : K.chunks.includes(x) ? CHUNKS[x][0] : `<span class="dim" title="ещё не пройдено: добор по порядку списка">${CHUNKS[x][0]}</span>`).join(' · ');
       const words = CHUNKS[ci][2].map(([w, e]) => {
-        const tiles = chunkTiles(w, up), fit = tiles.length >= 3 && tiles.length <= 4;
-        return `<span class="ex">${art(picOf(w, e))}<span>${markWord(esc(w), c)}<br><span class="${fit ? '' : 'dim'}" title="${fit ? 'годится для шариков' : 'не для шариков: нужно 3–4 шарика'}">${tiles.map(x => `<span class="tile ${x.length > 1 ? 'two' : ''}">${esc(x)}</span>`).join('')}</span></span></span>`;
+        // the balls of the word: one letter each (Lines.md 5.1); five letters only when the shorter words run out
+        const tiles = w.split(''), n = tiles.length, fit = n >= 3 && n <= 4;
+        const tip = fit ? 'годится для шариков' : n === 5 ? 'в шарики — только если слов из 3–4 букв не хватает' : `не для шариков: ${n < 3 ? 'меньше 3' : 'больше 5'} букв`;
+        return `<span class="ex">${art(picOf(w, e))}<span>${markWord(esc(w), c)}<br><span class="${fit ? '' : 'dim'}" title="${tip}">${tiles.map(x => `<span class="tile">${esc(x)}</span>`).join('')}</span></span></span>`;
       }).join('');
       rows += `<tr><td class="num">${ci + 1}</td><td><span class="big2">${esc(c)}</span></td><td>/${esc(ipa)}/<br><span class="dim">голос: «${esc(s)}»</span></td>
         <td>${esc(TEAM_KIND[kind] || '—')}</td><td>${words}</td><td>${pool}<br><span class="dim">урок ${li + 1}</span></td></tr>`;
@@ -333,7 +339,7 @@ function renderTeams() {
       <li>Согласное сочетание — две буквы, один согласный звук (sh в ship). Дифтонг — гласный звук, который скользит от одного к другому (oy в boy); долгая гласная — один протяжный звук (ee в bee); гласная + r — звук, где r не слышна отдельно (ar в car).</li>
       <li>Голос говорит звук сочетания, не названия букв («shh», не «эс-эйч»). У каждого сочетания два слова-примера с картинкой; в слове сочетание выделено, в «Каких букв не хватает?» на его месте пропуск.</li>
       <li>Уроки темы: первое сочетание, второе, шарики, повторение (оба сочетания и одно прошлое), парочки, гонки. Сложность игр по темам: ${islandLevels('lvl2')}.</li>
-      <li>Шарики: сочетание, пройденное к этому уроку, — один шарик с двумя буквами (ship = sh·i·p). Урок-игра «Шарики» есть, только если хотя бы два слова темы дают 3–4 шарика.</li>
+      <li>Шарики: на каждом шарике одна буква, буквы сочетания тоже (ship = s·h·i·p); сочетание выделено в подписи под картинкой. ${LINES_RULE()}</li>
       <li>Варианты в «Найди сочетание» и «Каких букв не хватает?»: это сочетание и два из пройденных; пока пройденных меньше двух — следующие по списку, ещё не пройденные (серые в таблице).</li>
       <li>Парочки: ${count(lvOf(MEM_LEVELS, 2)[0] * lvOf(MEM_LEVELS, 2)[1] / 2, 'пара', 'пары', 'пар')} на сложности 2 — четыре слова темы; ${count(lvOf(MEM_LEVELS, 3)[0] * lvOf(MEM_LEVELS, 3)[1] / 2, 'пара', 'пары', 'пар')} на сложности 3 — ещё слова пройденных сочетаний. Гонки: на воротах слова темы, потом пройденных сочетаний; обманка — слово другого сочетания.</li>
     </ul>
