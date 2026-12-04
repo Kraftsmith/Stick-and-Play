@@ -1,5 +1,5 @@
 // What the account pages of the site share (Specs/features/account.md 3.8-3.10): their texts, the language, the parental
-// code, the form of a child. The language is the browser's, if it is one of the six. Nothing here is spoken.
+// code, the form of a child. The language is the browser's, if it is in LANGS. Nothing here is spoken.
 import { text as accText } from '/play/js/acctext.js';
 import { LANGS, deviceLang } from '/play/js/langs.js';
 import { AVATARS, avatarOf } from '/play/js/avatars.js';
@@ -59,6 +59,14 @@ const T = {
     lv: ['Nivel 1: palabras', 'Nivel 2: letras', 'Nivel 3: grupos de letras'], of: (a, b) => `${a} de ${b}`, correct: 'Respuestas correctas', wordsL: 'Palabras en inglés', lettersL: 'Letras', mistakes: 'Errores frecuentes',
     puzzles: 'Puzles resueltos', pairs: 'Juegos de parejas', lines: 'Juegos de bolas', races: 'Carreras', stickers: 'Stickers reunidos', today: 'Tiempo hoy', min: n => `${n} min`,
     privacy: 'Política de privacidad', outGone: 'Has cerrado la sesión.', free: 'Versión gratuita', instructions: 'Instrucciones:', noAccounts: 'El inicio de sesión no está disponible ahora. Inténtalo más tarde.' },
+  it: { login: 'Accedi', loginLead: 'Un solo account per tutta la famiglia: i bambini, i loro sticker e i progressi su ogni dispositivo.', home: 'Home', game: 'Gioca',
+    first: 'Aggiungi il primo giocatore', turn: 'Gira il telefono in orizzontale per giocare.', family: 'La nostra famiglia', lock: 'Per gli adulti', tap: 'Tocca in ordine:', back: 'Indietro', close: 'Chiudi',
+    players: 'Giocatori', progress: 'Progressi', premium: 'Premium', account: 'Account', del: 'Elimina', save: 'Salva', saved: 'Salvato',
+    delAsk: n => `Eliminare ${n || 'questo giocatore'}? Gli sticker e gli album andranno persi su tutti i tuoi dispositivi.`, words: n => `${n} parole`, most: n => `Un account può avere ${n} giocatori.`,
+    limitNote: 'Il limite giornaliero e il volume si impostano nel gioco.', updated: 'salvato', never: 'non ha ancora giocato',
+    lv: ['Livello 1: parole', 'Livello 2: lettere', 'Livello 3: gruppi di lettere'], of: (a, b) => `${a} su ${b}`, correct: 'Risposte giuste', wordsL: 'Parole inglesi', lettersL: 'Lettere', mistakes: 'Errori frequenti',
+    puzzles: 'Puzzle completati', pairs: 'Partite a coppie', lines: 'Partite a palline', races: 'Corse', stickers: 'Sticker raccolti', today: 'Tempo oggi', min: n => `${n} min`,
+    privacy: 'Informativa sulla privacy', outGone: 'Disconnessione effettuata.', free: 'Versione gratuita', instructions: 'Istruzioni:', noAccounts: 'L’accesso non è disponibile in questo momento. Riprova più tardi.' },
 };
 export const t = { ...accText(lang), ...T.en, ...T[lang] };
 document.documentElement.lang = lang;
@@ -75,14 +83,15 @@ export function dialog(html) {
    asks for the password. Once entered it holds for 10 minutes in this tab. ---- */
 const DIGITS = { en: ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'], de: ['null', 'eins', 'zwei', 'drei', 'vier', 'fünf', 'sechs', 'sieben', 'acht', 'neun'],
   fr: ['zéro', 'un', 'deux', 'trois', 'quatre', 'cinq', 'six', 'sept', 'huit', 'neuf'], ru: ['ноль', 'один', 'два', 'три', 'четыре', 'пять', 'шесть', 'семь', 'восемь', 'девять'],
-  uk: ['нуль', 'один', 'два', 'три', 'чотири', 'п’ять', 'шість', 'сім', 'вісім', 'дев’ять'], es: ['cero', 'uno', 'dos', 'tres', 'cuatro', 'cinco', 'seis', 'siete', 'ocho', 'nueve'] };
+  uk: ['нуль', 'один', 'два', 'три', 'чотири', 'п’ять', 'шість', 'сім', 'вісім', 'дев’ять'], es: ['cero', 'uno', 'dos', 'tres', 'cuatro', 'cinco', 'seis', 'siete', 'ocho', 'nueve'],
+  it: ['zero', 'uno', 'due', 'tre', 'quattro', 'cinque', 'sei', 'sette', 'otto', 'nove'] };
 const GROWN = 'sp-grown', HOLD = 10 * 60000;
 export const grown = () => { try { return Date.now() - (+sessionStorage.getItem(GROWN) || 0) < HOLD; } catch (e) { return false; } };
 export function lock(then) {
   if (grown()) return then();
   const code = []; while (code.length < 3) { const n = 1 + Math.floor(Math.random() * 9); if (!code.includes(n)) code.push(n); }
   let at = 0;
-  const d = dialog(`<h2>${t.lock}</h2><p>${t.tap} <b id="lockcode">${code.map(n => DIGITS[lang][n]).join(', ')}</b></p>
+  const d = dialog(`<h2>${t.lock}</h2><p>${t.tap} <b id="lockcode">${code.map(n => (DIGITS[lang] || DIGITS.en)[n]).join(', ')}</b></p>
     <div class="keys" id="keys">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map(n => `<button data-n="${n}">${n}</button>`).join('')}</div><button class="link" data-close>${t.back}</button>`);
   d.querySelector('[data-close]').onclick = () => d.close();
   d.querySelectorAll('[data-n]').forEach(b => b.onclick = () => {

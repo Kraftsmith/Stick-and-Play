@@ -1,5 +1,5 @@
-// Texts of the parent's account (Specs/features/cloud-sync.md 3, account.md 3), for the grown-up, never spoken, in the six
-// languages of the instructions. No DOM: the game and the site's account pages show the same ones.
+// Texts of the parent's account (Specs/features/cloud-sync.md 3, account.md 3), for the grown-up, never spoken, in every
+// language of the instructions (LANGS). No DOM: the game and the site's account pages show the same ones.
 const T = {
   en: { account: 'Account', intro: 'Sign in to save the progress and move it to another device.',
     pass: 'Password', create: 'Create account', forgot: 'Forgot password?', forgotNote: 'We will send a code to this address; with it you can set a new password.', newPass: 'New password', setPass: 'Save and sign in', passNote: 'At least 8 characters.', badPass: 'Wrong e-mail or password.', exists: 'This address already has an account. Sign in or reset the password.', short: 'The password needs at least 8 characters.', show: 'Show',
@@ -97,6 +97,23 @@ const T = {
     takeNote: 'El progreso de este dispositivo se guarda aparte durante 30 días.',
     counts: (w, s, a) => `palabras: ${w} · stickers: ${s} · álbumes: ${a}`,
     kidsTitle: '¿Quiénes son estos niños?', done: 'Listo' },
+  // Italian (2026-12-02): the grown-up is "tu", as in Spanish and in most Italian apps
+  it: { account: 'Account', intro: 'Accedi per salvare i progressi e trasferirli su un altro dispositivo.',
+    pass: 'Password', create: 'Crea un account', forgot: 'Password dimenticata?', forgotNote: 'Invieremo un codice a questo indirizzo: con quello puoi impostare una nuova password.', newPass: 'Nuova password', setPass: 'Salva e accedi', passNote: 'Almeno 8 caratteri.', badPass: 'E-mail o password errata.', exists: 'Questo indirizzo ha già un account. Accedi o reimposta la password.', short: 'La password deve avere almeno 8 caratteri.', show: 'Mostra',
+    emailPh: 'Indirizzo e-mail', send: 'Invia il codice', codeAsk: 'Le 6 cifre dell’e-mail inviata a', ok: 'Accedi', back: 'Indietro', again: 'Invia di nuovo',
+    noNet: 'Nessuna connessione. Riprova più tardi.', noNetFirst: 'Nessuna connessione. Puoi iniziare senza accedere — i progressi si potranno collegare più tardi nell’area genitori.',
+    badCode: 'Il codice non è corretto. Controllalo o chiedine uno nuovo.', badEmail: 'Controlla l’indirizzo.', often: 'Troppi tentativi. Riprova tra un minuto.',
+    saved: 'Progressi salvati', notYet: 'Accesso effettuato · ancora nulla di salvato', saving: 'Salvataggio…', offline: 'Nessuna connessione · ultimo salvataggio', never: 'mai',
+    relogin: 'Accedi di nuovo', update: 'Aggiorna l’app per continuare a salvare i progressi', finish: 'L’accesso non è completato', cont: 'Continua',
+    out: 'Esci', del: 'Elimina l’account', cancel: 'Annulla',
+    outAsk: 'I progressi restano su questo dispositivo, ma non vengono più salvati nel cloud.',
+    delAsk: 'L’account e i progressi di tutti i bambini verranno eliminati dal cloud. Su questo dispositivo i progressi restano. Un abbonamento acquistato nello store non viene annullato — annullalo nelle impostazioni di App Store / Google Play.',
+    delWord: 'ELIMINA', delType: 'Scrivi la parola per confermare:',
+    foundTitle: 'L’account ha già dei progressi', inCloud: 'Nel cloud', onDevice: 'Su questo dispositivo', updated: 'aggiornato',
+    take: 'Prendi quelli del cloud', keepNew: 'Tieni questo come nuovo bambino',
+    takeNote: 'I progressi di questo dispositivo vengono messi da parte per 30 giorni.',
+    counts: (w, s, a) => `parole: ${w} · sticker: ${s} · album: ${a}`,
+    kidsTitle: 'Chi sono questi bambini?', done: 'Fatto' },
 };
 
 // What came with features/account.md (2026-11-29): the first run in two steps, the card of a child in the account, the
@@ -186,6 +203,20 @@ const MORE = {
     devTitle: 'Dispositivos', here: 'este dispositivo', outOthers: 'Cerrar sesión en los demás', othersDone: 'En los demás dispositivos se ha cerrado la sesión.',
     outRemove: 'Cerrar sesión y quitar a los niños', outRemoveNote: 'En un ordenador compartido elige lo segundo: los niños, sus nombres y su progreso desaparecen de él y se quedan en la cuenta.',
     unsaved: 'No todo está guardado en la cuenta. Conéctate a internet e inténtalo de nuevo.', delPass: 'Contraseña' },
+  it: { noSlot: n => `Nessun posto libero: un account può avere ${n} bambini.`, kidsNote: 'I nomi saranno visibili su tutti i tuoi dispositivi. Sono facoltativi.',
+    namePh: 'Nome o soprannome',
+    welcome: 'Per gli adulti', why: 'Con un account i progressi sono al sicuro e si trovano su tutti i tuoi dispositivi.', create: 'Crea un account', signIn: 'Accedi', guest: 'Gioca senza account',
+    who: 'Chi giocherà?', name: 'Nome o soprannome', pic: 'Immagine', lang: 'Lingua delle istruzioni', start: 'Inizia', skip: 'Salta', add: 'Aggiungi',
+    noteCloud: 'Il nome sarà visibile su tutti i tuoi dispositivi.', noteLocal: 'Il nome resta su questo dispositivo.', noteAsk: 'Il nome resta su questo dispositivo finché non decidi diversamente in Impostazioni → Account.',
+    parents: 'Genitori', addPlayer: 'Aggiungi un giocatore', playing: 'Chi gioca?',
+    remind: 'I progressi sono solo su questo dispositivo.', later: 'Non ora',
+    namesAsk: 'Ora i nomi dei bambini possono essere visibili su tutti i tuoi dispositivi e sul sito.', namesCloud: 'Salva i nomi nell’account', namesLocal: 'Tienili solo qui',
+    namesNow: { cloud: 'Nomi: nell’account.', local: 'Nomi: solo su questo dispositivo.' }, change: 'Cambia',
+    verifyAsk: 'Conferma il tuo indirizzo: se contiene un errore, una password dimenticata non si può recuperare.', verifySend: 'Invia il codice', verifyOk: 'Conferma', verified: 'L’indirizzo è confermato.',
+    passTitle: 'Cambia password', curPass: 'Password attuale', passSave: 'Salva', passDone: 'La password è cambiata. Gli altri dispositivi sono stati disconnessi.', passWrong: 'La password attuale è errata.',
+    devTitle: 'Dispositivi', here: 'questo dispositivo', outOthers: 'Esci dagli altri', othersDone: 'Gli altri dispositivi sono stati disconnessi.',
+    outRemove: 'Esci e rimuovi i bambini', outRemoveNote: 'Su un computer condiviso scegli la seconda opzione: i bambini, i loro nomi e i progressi spariscono da qui e restano nell’account.',
+    unsaved: 'Non tutto è stato salvato nell’account. Connettiti a internet e riprova.', delPass: 'Password' },
 };
 export const text = lang => { const l = T[lang] ? lang : 'en'; return { ...T.en, ...T[l], ...MORE.en, ...MORE[l] }; };
 // "today 12:40", "13 Nov, 19:05" in the language of the screen
