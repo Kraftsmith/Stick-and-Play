@@ -30,6 +30,7 @@ const emo = w => emojiOf(w) || EMO[w] || '⭐';
 /* ================= the words of a game (Lines.md 6) ================= */
 // 3–4 letters, one word ("teddy bear", "yo-yo" and "TV" do not fit); words with mistakes first inside each source
 function pickWords(task, n, maxLen) {
+  if (task.exact) return task.words.slice();   // a lesson of the spec names the words (level1.js)
   const err = S.stats.err || {};
   const weakFirst = ws => { const s = shuffle([...new Set(ws)]); return [...s.filter(w => err[w] > 0), ...s.filter(w => !(err[w] > 0))]; };
   const out = [];
@@ -73,6 +74,8 @@ function cellAt(ev) {
 
 // the balls of a word: letters (capitals on level 1, small ones with order), or level-2 pieces with a team as one ball
 const tilesOf = w => (G.ci != null ? chunkTiles(w, G.ci) : (G.lower ? w : w.toUpperCase()).split(''));
+// the same before the game is made: how many balls a word of this task has
+const tilesFor = (task, w) => (task.ci != null ? chunkTiles(w, task.ci) : w.split(''));
 const ballsOf = A => A.tiles.map(ch => makeBall(A, ch));
 function makeBall(A, ch) {
   const el = document.createElement('div');
@@ -160,25 +163,28 @@ function startLines(task) {
   if (U.current !== 'lines') return;
   const lv = Math.min(task.level, LINES_LEVELS.length), V = LINES_LEVELS[lv - 1];
   const words = pickWords(task, V.words, V.maxLen);
-  const cell = Math.min(Math.floor(AREA.w / V.cols), Math.floor(AREA.h / V.rows));
-  const x0 = Math.round((FRAME_W - (CARDS_W + CARDS_GAP + cell * V.cols)) / 2);   // the left edge of the cards
-  G = { level: lv, cols: V.cols, rows: V.rows, cell, letters: V.letters || task.ci != null || !!task.order, ci: task.ci, order: !!task.order,
-        lower: task.ci != null || !!task.order, start: V.start, spawnN: V.spawn, hintAfter: V.hint,
-        at: Array(V.cols * V.rows).fill(null), queue: words.slice(), colours: shuffle(LINE_COLORS), active: [], buf: [],
+  // a word longer than the board is wide (the spec's sheep, horse: five balls) gets a column more than its length
+  const cols = Math.max(V.cols, ...words.map(w => tilesFor(task, w).length + 1)), rows = V.rows;
+  const start = task.exact ? Math.max(V.start, words.length) : V.start;
+  const cell = Math.min(Math.floor(AREA.w / cols), Math.floor(AREA.h / rows));
+  const x0 = Math.round((FRAME_W - (CARDS_W + CARDS_GAP + cell * cols)) / 2);   // the left edge of the cards
+  G = { level: lv, cols, rows, cell, letters: V.letters || task.ci != null || !!task.order, ci: task.ci, order: !!task.order,
+        lower: task.ci != null || !!task.order, start, spawnN: V.spawn, hintAfter: V.hint,
+        at: Array(cols * rows).fill(null), queue: words.slice(), colours: shuffle(LINE_COLORS), active: [], buf: [],
         total: words.length, done: 0, sel: null, lock: false, began: false, noWord: 0, hint: null, idle: 0, tut: !S.stats.lines ? 'demo' : null };
   $('lspk').innerHTML = I.speaker;
   $('ldots').innerHTML = dotsHtml();
   $('lcards').innerHTML = '';
   const g = $('lgrid');
   g.innerHTML = '';
-  Object.assign(g.style, { width: cell * V.cols + 'px', height: cell * V.rows + 'px',
-    left: x0 + CARDS_W + CARDS_GAP + 'px', top: AREA.y + (AREA.h - cell * V.rows) / 2 + 'px' });
+  Object.assign(g.style, { width: cell * cols + 'px', height: cell * rows + 'px',
+    left: x0 + CARDS_W + CARDS_GAP + 'px', top: AREA.y + (AREA.h - cell * rows) / 2 + 'px' });
   $('lcards').style.left = x0 + 'px';
   g.style.setProperty('--cell', cell + 'px');
-  for (let k = 0; k < V.cols * V.rows; k++) { const c = document.createElement('div'); c.className = 'lcell'; const [x, y] = xy(k); c.style.transform = T(x, y); g.appendChild(c); }
+  for (let k = 0; k < cols * rows; k++) { const c = document.createElement('div'); c.className = 'lcell'; const [x, y] = xy(k); c.style.transform = T(x, y); g.appendChild(c); }
   // the first words are on the board from the start (on level 1 all of them; nothing falls there)
   const first = [];
-  while (G.active.length < V.start && G.queue.length) first.push(...ballsOf(enterWord(false)));
+  while (G.active.length < G.start && G.queue.length) first.push(...ballsOf(enterWord(false)));
   scatter(first);
   const go1 = GAME.lines.ask(VO, G.order);
   $('lspk').onclick = () => { if (G.tut !== 'demo') { say(...go1); bounceCards(); } };

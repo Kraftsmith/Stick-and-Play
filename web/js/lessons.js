@@ -48,9 +48,9 @@ export function chunkIntro(ci) {
 }
 // a lesson to play: the tasks rules.js lays out for what this child knows, the intro cards drawn
 export function buildLesson(tr, idx) {
-  const { ls, intro, tasks } = planLesson(tr, idx, known());
+  const { ls, intro, tasks, groups } = planLesson(tr, idx, known());
   const cards = intro.map(c => c.w != null ? wordIntro(c.w) : c.li != null ? letterIntro(c.li) : chunkIntro(c.ci));
-  return { tr, idx, ls, intro: cards, tasks, i: 0, earned: 0, misses: 0 };
+  return { tr, idx, ls, intro: cards, tasks, groups, i: 0, earned: 0, misses: 0 };
 }
 export let L = null;   // the running lesson: tasks, the U.current task index, coins earned, mistakes
 export function startLesson(tr, idx) {
@@ -69,6 +69,8 @@ export function runTask() {
   starters[task.t](task);
 }
 export function nextTask() { L.i++; runTask(); }
+// «Знакомство со словами» as a task of a lesson of the spec (level1.js), first in its group: the cards, then the next task
+onTask('intro', task => showIntro(task.words.map(wordIntro), nextTask));
 // testing: open a lesson at its first task of one type; extra changes that task (a variant not on any path yet)
 export function startAt(tr, idx, t, extra) {
   closeOverlay(); U.pathTr = tr; L = buildLesson(tr, idx);
@@ -78,7 +80,11 @@ export function startAt(tr, idx, t, extra) {
 }
 // continue only if the child is still in this lesson
 export function later(fn, ms) { const me = L; setTimeout(() => { if (L === me && ['quiz', 'trace', 'puzzle', 'pairs', 'lines', 'race', 'rain'].includes(U.current)) fn(); }, ms); }
-export const dotsHtml = () => L.tasks.map((_, i) => `<div class="dot ${i < L.i ? 'done' : ''}"></div>`).join('');
+// a dot per task; in a lesson of the spec (its tasks know their group) a dot per task of the group the child is in
+export function dotsHtml() {
+  const g = L.tasks[L.i] ? L.tasks[L.i].g : null;
+  return L.tasks.map((t, i) => g == null || t.g === g ? `<div class="dot ${i < L.i ? 'done' : ''}"></div>` : '').join('');
+}
 
 /* ---- end of lesson ---- */
 // the album Stick leads to after a lesson (features/stick.md 3): the album of the lesson's theme, else (a level 2 lesson,

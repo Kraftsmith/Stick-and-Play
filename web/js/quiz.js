@@ -24,7 +24,8 @@ export function showQ(task) {
   let opts, phrase;
   if (task.t === 'pick' || task.t === 'pair') {
     const a = WORD_INFO[task.w];
-    const others = pick(THEMES[a.theme].map(x => x[0]).filter(w => w !== a.w), 2);
+    // the wrong pictures: from the words the group's rules name (a lesson of the spec, task.from), else the theme's words
+    const others = pick((task.from || THEMES[a.theme].map(x => x[0])).filter(w => w !== a.w), 2);
     opts = shuffle([a.w, ...others]).map(w => ({ label: pic(WORD_INFO[w]), ok: w === a.w, cls: '' }));
     Q.id = a.w;
     ({ ask: phrase, after: Q.after } = SAY[task.t](V, a.w));
@@ -36,9 +37,11 @@ export function showQ(task) {
       Q.drag = true;
     }
   } else if (task.t === 'odd') {
-    const ins = pick(THEMES[task.theme], 3);
-    const grp = SETS.find(s => s.id === task.theme).group;
-    const out = one(THEMES[one(SETS.filter(s => s.group !== grp).map(s => s.id))]);
+    // a lesson of the spec names all four pictures (task.w the odd one, task.with the others); else three of the theme
+    // and one of a theme of the other kind (animals / things)
+    const grp = task.with ? null : SETS.find(s => s.id === task.theme).group;
+    const ins = task.with ? task.with.map(w => [w, WORD_INFO[w].e]) : pick(THEMES[task.theme], 3);
+    const out = task.with ? [task.w, WORD_INFO[task.w].e] : one(THEMES[one(SETS.filter(s => s.group !== grp).map(s => s.id))]);
     // the sticker pictures, like every other task (the emoji here was the device's own, in another style)
     opts = shuffle([...ins.map(x => ({ label: picOf(x[0], x[1]), ok: false, cls: '' })), { label: picOf(out[0], out[1]), ok: true, cls: '' }]);
     // no theme picture here: a farm cow above farm options looked like "find the cow"

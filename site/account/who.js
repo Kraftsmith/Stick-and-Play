@@ -15,7 +15,7 @@ $('#gear').onclick = () => toFamily();
 async function draw() {
   let f;
   try { f = await api.family(); } catch (e) { $('#cards').innerHTML = `<p class="err">${t.noNet}</p>`; return; }
-  const words = p => report(p.state).words.length;
+  const words = p => report({ ...p.state, schema: p.schema }).words.length;
   $('#cards').innerHTML = f.players.map(p => `<a class="pcard" href="/play/?who=${p.id}"><span class="ppic">${pic(p.avatar)}</span><b>${esc(p.name)}</b><small>${t.words(words(p))}</small></a>`).join('')
     + (f.players.length < api.MAX_PLAYERS ? `<button class="pcard add" id="add" aria-label="${t.addPlayer}"><span class="plus">+</span></button>` : '');
   $('#foot').textContent = f.players.length ? '' : t.first;

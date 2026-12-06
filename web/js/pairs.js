@@ -16,7 +16,10 @@ let M = null;
 function startPairs(task) {
   if (U.current !== 'pairs') go('pairs');
   if (U.current !== 'pairs') return;
-  const [cols, rows, preview] = MEM_LEVELS[Math.min(task.level, MEM_LEVELS.length) - 1];
+  const lv = MEM_LEVELS[Math.min(task.level, MEM_LEVELS.length) - 1];
+  // a lesson of the spec (task.exact): a pair for every word it names, on the smallest board of the ladder that holds
+  // them; the cards are shown first as long as the difficulty says
+  const [cols, rows] = task.exact ? (MEM_LEVELS.find(([c, r]) => c * r / 2 >= task.words.length) || MEM_LEVELS[MEM_LEVELS.length - 1]) : lv, preview = lv[2];
   // the lesson's own words first (shuffled), then the fallback list, no repeats
   const words = [...new Set([...shuffle(task.words), ...shuffle(task.more)])].slice(0, cols * rows / 2);
   M = { level: task.level, left: words.length, open: [], lock: true, missRun: 0 };

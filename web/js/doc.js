@@ -4,9 +4,10 @@
 //   fromDoc(doc, local)    the document -> a saved game; `local` is what never leaves the device (the name, mute)
 //   mergeDoc(a, b)         two documents that grew apart on two devices -> one, field by field
 //   migrateDoc(doc)        a document of an older format -> the format this app writes
+//   moveFarm(main)         level 1 progress numbered as in 0.8.2 -> as in 0.8.3 (the farm of the spec)
 // The name of the child is not in the document: in the account it is beside it (account.md 4.2).
 
-export const SCHEMA = 2;   // the format this app reads and writes. 2: prog.abc, the letters path (2026-11-13)
+export const SCHEMA = 3;   // the format this app reads and writes. 2: prog.abc, the letters path (2026-11-13); 3: the farm of the spec (2026-12-06)
 
 // a lesson's mark in prog: the number of stars, 1..3 (since 2026-11-18). Older saves and documents have 'gold' (no mistakes,
 // now 3 stars) and 'ok' (done with mistakes, now 2); anything else that is set means done. 0: not done.
@@ -17,16 +18,33 @@ const arr = v => (Array.isArray(v) ? v : []);
 const num = (v, d = 0) => (typeof v === 'number' && isFinite(v) ? v : d);
 const copy = v => JSON.parse(JSON.stringify(v));
 
+// the farm's 10 circles of 0.8.2 became the 3 lessons of the spec in 0.8.3 (web/js/level1.js), so every later circle of
+// level 1 is 7 places nearer. The old circles: 0 words 1–4, 1 pairs, 2 shape, 3 lines, 4 words 5–8, 5 pairs, 6 shape,
+// 7 lines, 8 review, 9 race. Lesson 1 (all eight words) is done if the old lesson of words 5–8 or any circle after it
+// was; lessons 2 (dog, cat, tractor, unicorn: new) and 3 (the review) if the old review or race was, so that a child who
+// finished the farm, or level 1, keeps it finished. The stars are the first such circle's. A child in the middle of the
+// old farm plays lesson 1 from its start.
+export function moveFarm(main) {
+  const m = obj(main), out = {}, first = ks => { const k = ks.find(x => m[x]); return k == null ? null : m[k]; };
+  const l1 = first([4, 5, 6, 7, 8, 9]), l23 = first([8, 9]);
+  if (l1) out[0] = l1;
+  if (l23) { out[1] = l23; out[2] = l23; }
+  Object.keys(m).forEach(k => { if (/^\d+$/.test(k) && +k >= 10) out[+k - 7] = m[k]; });
+  return out;
+}
+
 export function toDoc(g) {
   g = obj(g);
-  const prog = obj(g.prog), stats = Object.assign({ tasks: 0, correct: 0, wrong: 0, puzzles: 0, pairs: 0, words: {}, letters: {}, err: {} }, obj(g.stats));
+  // a saved game is numbered as in 0.8.3 once state.js has loaded it (progV 4); one that has not been loaded since (a
+  // child who has not played on this device) is still numbered the old way, and goes out moved
+  const prog = obj(g.prog), main = num(g.progV) >= 4 ? obj(prog.main) : moveFarm(prog.main), stats = Object.assign({ tasks: 0, correct: 0, wrong: 0, puzzles: 0, pairs: 0, words: {}, letters: {}, err: {} }, obj(g.stats));
   return copy({
     schema: SCHEMA,
     coins: num(g.coins),
     bought: obj(g.bought),
     scenes: obj(g.scenes),
     rewarded: arr(g.rewarded),
-    prog: { main: obj(prog.main), abc: obj(prog.abc), lvl2: obj(prog.lvl2) },
+    prog: { main, abc: obj(prog.abc), lvl2: obj(prog.lvl2) },
     lvl2open: !!g.lvl2open,
     lastTrack: g.lastTrack || 'main',
     stats,
@@ -55,7 +73,7 @@ export function fromDoc(doc, local) {
     unlocked: [], rewarded: arr(d.rewarded),
     stats: obj(d.stats),
     limit: num(s.limit), limitSet: true, day: t.day || '', usedMs: num(t.usedMs),
-    prog: { main: obj(obj(d.prog).main), abc: obj(obj(d.prog).abc), lvl2: obj(obj(d.prog).lvl2) }, progV: 3,
+    prog: { main: obj(obj(d.prog).main), abc: obj(obj(d.prog).abc), lvl2: obj(obj(d.prog).lvl2) }, progV: 4,
     lvl2open: !!d.lvl2open, lastTrack: d.lastTrack || 'main',
     stickHint: !!a.hint, lastScene: a.last || null,
     lang: s.lang || '', musicVol: num(s.musicVol, 50), music: num(s.musicVol, 50) > 0, voiceVol: num(s.voiceVol, 100), sfxVol: num(s.sfxVol, 100),
@@ -79,6 +97,12 @@ const MIGRATIONS = [
     }
     d.prog = { main, abc, lvl2: obj(p.lvl2) };
     if (Object.keys(d.prog.lvl2).length) d.lvl2open = true;
+    return d;
+  },
+  // 2 -> 3: the farm of the spec, 3 lessons instead of 10 circles (moveFarm). The same move as state.js progV 4.
+  d => {
+    const p = obj(d.prog);
+    d.prog = { main: moveFarm(p.main), abc: obj(p.abc), lvl2: obj(p.lvl2) };
     return d;
   },
 ];

@@ -4,7 +4,8 @@
 // words, level 2 letters and level 3 letter teams, mistakes by word). The game passes the playing child's (state.js
 // known); the admin's section «Механика» (site/admin/mechanics.js) builds every circle of every path with this same
 // code, for a child who finished every circle before it. The admin also explains these rules in words: when a rule here
-// changes, change its words there.
+// changes, change its words there. A level 1 theme the spec has laid out task by task (level1.js: the farm) is not
+// built by rules: its lessons are taken as the spec has them (planSpec).
 import { TRACKS, LEVELS, THEMES, LETTERS, CHUNKS, CHUNK_WORD, WORD_INFO } from './data.js';
 import { shuffle, one } from './util.js';
 
@@ -14,14 +15,18 @@ export const teamWords = ci => CHUNKS[ci][2].map(x => x[0]);
 const ALL_WORDS = Object.values(THEMES).flat().map(x => x[0]);   // every level 1 word: the last fallback
 
 // what is learned when done(track, index) tells which circles are finished: a words lesson teaches its four words, a
-// letter lesson its letter, a letter-team lesson its team (state.js asks with the saved progress)
+// lesson of the spec the words of its «Знакомство со словами», a letter lesson its letter, a letter-team lesson its team
+// (state.js asks with the saved progress)
+const wordsTaught = ls => ls.kind === 'words' ? wordsOf(ls) : ls.kind === 'spec' ? ls.teaches : [];
 export function learnedBy(done) {
   return {
-    words: TRACKS.main.lessons.flatMap((ls, i) => done('main', i) && ls.kind === 'words' ? wordsOf(ls) : []),
+    words: TRACKS.main.lessons.flatMap((ls, i) => done('main', i) ? wordsTaught(ls) : []),
     letters: TRACKS.abc.lessons.filter((ls, i) => done('abc', i) && ls.kind === 'letter').map(ls => ls.li),
     chunks: TRACKS.lvl2.lessons.filter((ls, i) => done('lvl2', i) && ls.kind === 'chunk').map(ls => ls.ci),
   };
 }
+// every word level 1 teaches, in the order of the path (the parent's report: "12 of 68 words")
+export const LEVEL1_WORDS = [...new Set(TRACKS.main.lessons.flatMap(wordsTaught))];
 // a child who finished every circle before circle idx of track tr, the levels in order, without mistakes (the admin)
 export function knownBefore(tr, idx) {
   const at = t => LEVELS.findIndex(l => l[0] === t), lv = at(tr);
@@ -55,9 +60,32 @@ export const themeWordsFirst = (K, t) => [...K.words.filter(w => WORD_INFO[w].th
 // level 3: words of the learned letter teams first, then every team's words
 export const chunkWordsFirst = (K, cis) => [...K.chunks.filter(c => !cis.includes(c)), ...CHUNKS.map((_, i) => i)].flatMap(teamWords);
 
+// A lesson of the spec (level1.js): its groups' tasks one after another, as they are. Each task knows its group (g);
+// groups: [{ n: '1.1', title, from, to }] (tasks from..to-1). The wrong pictures of a question come from the words the
+// group's rules name (from); which two of them, and where the cards stand, is the only thing left to the game.
+// The games take exactly their words (exact): no fallback words, no words of other themes.
+function planSpec(ls) {
+  const tasks = [], groups = [];
+  ls.spec.groups.forEach((G, g) => {
+    const from = tasks.length;
+    G.tasks.forEach((x, k) => {
+      const wrong = G.then && k + 1 >= G.then.from ? G.then.wrong : G.wrong;
+      if (x.t === 'pick' || x.t === 'pair') tasks.push({ t: x.t, w: x.w, from: wrong, g });
+      else if (x.t === 'shape') tasks.push({ t: 'trace', shape: ls.ti, g });
+      else if (x.t === 'puzzle') tasks.push({ t: 'puzzle', w: x.w, level: ls.level, g });
+      else if (x.t === 'odd') tasks.push({ t: 'odd', w: x.w, with: x.with, g });
+      else if (x.t === 'intro') tasks.push({ t: 'intro', words: x.words, g });
+      else tasks.push({ t: x.t, words: x.words, more: [], far: [], theme: ls.theme, level: ls.level, exact: true, g });
+    });
+    groups.push({ n: G.n, title: G.title, from, to: tasks.length });
+  });
+  return { ls, intro: [], tasks, groups };
+}
+
 // A lesson: its intro cards ({ w } a word, { li } a letter, { ci } a letter team) and its tasks in order.
 export function planLesson(tr, idx, K) {
   const ls = TRACKS[tr].lessons[idx];
+  if (ls.kind === 'spec') return planSpec(ls);
   let intro = [], tasks = [];
   // every lesson mixes task types: pictures, tracing, drag-and-drop; a words lesson ends with a puzzle.
   // Pairs, lines and the race are circles of their own on the path, right after the lesson they belong to.

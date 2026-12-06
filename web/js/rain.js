@@ -15,8 +15,10 @@ import { L, later, nextTask, dotsHtml, onTask } from './lessons.js';
 const W = 176, H = 164, PAD = 20;         // a card, and how far around it a tap still counts
 const COLS = 6, COL_W = 200, COL_X = 40;  // the screen is cut into columns: one card at a time at the top of each
 const SHELF = 640;                        // the shelf with the row of catches: the cards go behind it and are not caught there
-const SLOT = 60, SLOT_GAP = 10, SLOT_Y = 662, SLOT_X = 640 - (RAIN.catches * SLOT + (RAIN.catches - 1) * SLOT_GAP) / 2;
-const slotAt = k => ({ x: SLOT_X + k * (SLOT + SLOT_GAP) + SLOT / 2, y: SLOT_Y + SLOT / 2 });
+// the row of catches, centred: as many slots as the game has catches (G.catches)
+const SLOT = 60, SLOT_GAP = 10, SLOT_Y = 662;
+const slotX = n => 640 - (n * SLOT + (n - 1) * SLOT_GAP) / 2;
+const slotAt = k => ({ x: slotX(G.catches) + k * (SLOT + SLOT_GAP) + SLOT / 2, y: SLOT_Y + SLOT / 2 });
 const SWAY = 4;                           // a falling card rocks this many degrees either way, like paper
 // the voice names the word alone: the instruction at the start already says what to do (decided 2026-12-03)
 const callWord = w => GAME.rain.call(V, w)[0];
@@ -33,9 +35,11 @@ onLeave(stopRain);
 
 // 10 catches as words: hold 3 → 3, 3, 2, 2; hold 2 → 2 × 5
 function holdsFor(hold) {
-  const n = Math.ceil(RAIN.catches / hold), base = Math.floor(RAIN.catches / n), extra = RAIN.catches % n;
-  return Array.from({ length: n }, (_, i) => base + (i < extra ? 1 : 0));
+  const n = Math.ceil(RAIN.catches / hold);
+  return spread(RAIN.catches, n);
 }
+// `catches` over n words, the first ones one more: 10 over 4 → 3, 3, 2, 2; 10 over 8 → 2, 2, 1, 1, 1, 1, 1, 1
+const spread = (catches, n) => Array.from({ length: n }, (_, i) => Math.floor(catches / n) + (i < catches % n ? 1 : 0));
 
 /* ================= building a game ================= */
 function startRain(task) {
@@ -45,13 +49,16 @@ function startRain(task) {
   const lv = RAIN_LEVELS[Math.min(Math.max(task.level, 1), RAIN_LEVELS.length) - 1];
   // the words that fall: the lesson's own first (those with mistakes before the rest), then the fallback list; no repeats
   const own = [...new Set(task.words)], weak = own.filter(w => (S.stats.err || {})[w] > 0);
-  const kinds = [...new Set([...weak, ...own, ...task.more])].slice(0, lv.kinds);
+  // a lesson of the spec (task.exact): all its words fall and the voice names each of them, in the spec's order; there
+  // are 10 catches, or one per word when the words are more
+  const kinds = task.exact ? own : [...new Set([...weak, ...own, ...task.more])].slice(0, lv.kinds);
   // the voice names only the lesson's words, in this order, round and round, never the same twice in a row
-  const named = [...new Set([...weak, ...own])].filter(w => kinds.includes(w));
+  const named = task.exact ? own : [...new Set([...weak, ...own])].filter(w => kinds.includes(w));
   const callable = named.length ? named : kinds;
-  const holds = holdsFor(lv.hold), seq = holds.map((_, i) => callable[i % callable.length]);
+  const catches = task.exact ? Math.max(RAIN.catches, own.length) : RAIN.catches;
+  const holds = task.exact ? spread(catches, own.length) : holdsFor(lv.hold), seq = holds.map((_, i) => callable[i % callable.length]);
   const travel = SHELF + H;                 // from just above the frame to behind the shelf
-  G = { lv, kinds, seq, holds, wi: 0, left: holds[0], cur: null, pending: seq[0], v: travel / lv.fall,
+  G = { lv, kinds, seq, holds, catches, maxTime: RAIN.maxTime * catches / RAIN.catches, wi: 0, left: holds[0], cur: null, pending: seq[0], v: travel / lv.fall,
     cards: [], slots: [], got: 0, coins: 0, run: 0, sid: 0, lit: new Set([0]),
     t: 0, last: performance.now(), spawnIn: 0, noTarget: 0, sinceCall: 0, sinceCatch: 0,
     hint: !S.stats.rains, first: !S.stats.rains, lastCol: -1, lastWord: null, phase: 'run' };
@@ -60,9 +67,9 @@ function startRain(task) {
   $('rndots').innerHTML = dotsHtml();
   $('rncards').innerHTML = '';
   $('rnslots').innerHTML = '';
-  for (let k = 0; k < RAIN.catches; k++) {
+  for (let k = 0; k < catches; k++) {
     const el = document.createElement('div'); el.className = 'rnslot';
-    el.style.left = (SLOT_X + k * (SLOT + SLOT_GAP)) + 'px'; el.style.top = SLOT_Y + 'px';
+    el.style.left = (slotX(catches) + k * (SLOT + SLOT_GAP)) + 'px'; el.style.top = SLOT_Y + 'px';
     $('rnslots').appendChild(el); G.slots.push({ el, sid: -1 });
   }
   const intro = GAME.rain.ask(V);
@@ -154,7 +161,7 @@ function frame(now) {
   // nothing caught for a while: the word once more, then the right cards rock and shine
   if (G.cur && G.sinceCall >= RAIN.again) { G.sinceCall = -2; say(callWord(G.cur)); }
   if (G.cur && !G.hint && G.sinceCatch >= RAIN.hint) { G.hint = true; G.cards.forEach(c => { if (c.w === G.cur && c.state === 'fall') markHint(c); }); }
-  if (G.t >= RAIN.maxTime) finish(true);
+  if (G.t >= G.maxTime) finish(true);   // the time cap grows with the catches
 }
 
 /* ================= taps ================= */
@@ -205,7 +212,7 @@ function caught(c) {
     G.run = 0; G.sid++; G.lit.add(G.sid);
     soon(() => bonus(sid), 950);
   }
-  if (G.got >= RAIN.catches) finish(false);
+  if (G.got >= G.catches) finish(false);
   else if (G.left <= 0) nextWord();
 }
 function bonus(sid) {

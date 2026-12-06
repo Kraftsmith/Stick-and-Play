@@ -99,7 +99,7 @@ Play: урок (слова, буквы, пазлы вперемешку) → М�
 
 | Уровень | Что учим | Файл |
 |---|---|---|
-| 1 | Слова по темам на слух, обводка фигур | [levels/level-1.md](levels/level-1.md) |
+| 1 | Слова по темам на слух, обводка фигур | [levels/level-1.md](levels/level-1.md); ферма по спеке — [features/level-1-lessons.md](features/level-1-lessons.md) |
 | 2 | Буквы и их звуки | [levels/level-2.md](levels/level-2.md), черновик |
 | 3 | Сочетания букв: sh, oy, ee… | [levels/level-3.md](levels/level-3.md) |
 | 4 | Чтение коротких слов (c-a-t → cat) | [levels/level-4.md](levels/level-4.md), черновик |

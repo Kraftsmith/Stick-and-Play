@@ -7,7 +7,7 @@ import { Profiles } from './profiles.js';
 import { LANGS, deviceLang } from './langs.js';
 import { AVATARS, avatarOf } from './avatars.js';
 import { fresh } from './newgame.js';
-import { starsOf } from './doc.js';
+import { starsOf, moveFarm } from './doc.js';
 import { seal } from './vault.js';
 
 /* ================= state ================= */
@@ -39,11 +39,13 @@ export function useProfile(id, played = true) {
   Object.assign(S, fresh(), state, { kidName: local.kidName || '', mute: !!local.mute });
   S.prog = Object.assign({ main: {}, abc: {}, lvl2: {} }, S.prog);
   // saves made before pairs, lines and the race became circles of their own (progV 2): the lessons were numbered
-  // without them. A lesson done then is done now together with its games, which were played inside it.
+  // without them. A lesson done then is done now together with its games, which were played inside it. Level 1 is
+  // moved to its circles of then (8 themes × 5 lessons, a game after each); progV 4 moves it on to today's.
   if (!(S.progV >= 2)) {
+    const before = tr => tr === 'main' ? Array.from({ length: 40 }, (_, k) => [2 * k, 2 * k + 1]) : TRACKS[tr].before;
     Object.keys(TRACKS).forEach(tr => {
       const old = S.prog[tr]; S.prog[tr] = {};
-      Object.keys(old).forEach(k => (TRACKS[tr].before[k] || []).forEach((i, n) => { S.prog[tr][i] = n ? 'ok' : old[k]; }));
+      Object.keys(old).forEach(k => (before(tr)[k] || []).forEach((i, n) => { S.prog[tr][i] = n ? 'ok' : old[k]; }));
     });
     S.progV = 2;
   }
@@ -59,6 +61,9 @@ export function useProfile(id, played = true) {
     if (Object.keys(S.prog.lvl2).length) S.lvl2open = true;
     S.progV = 3;
   }
+  // progV 4: the farm of the spec (0.8.3, 2026-12-06): its 10 circles became 3 lessons, the later ones moved 7 back
+  // (doc.js moveFarm, the same move as the document's format 3)
+  if (S.progV < 4) { S.prog.main = moveFarm(S.prog.main); S.progV = 4; }
   S.stats.err = S.stats.err || {};   // word / letter -> mistakes
   // drop stickers that no longer exist (renamed words), so old saves keep working
   ['inv', 'bought'].forEach(b => Object.keys(S[b]).forEach(k => { if (!STICKERS[k]) delete S[b][k]; }));
