@@ -220,7 +220,9 @@ export const SCENES = [
 /* ---- rare and special stickers (SPEC 3.6, 3.7) ----
    snd:   the sticker's own sound, played after its name; the text is the prompt app/sfx.js renders (ElevenLabs Sound Effects)
    move:  how a special sticker moves on the page all the time (CSS animation .mv-<move> in album.css)
-   act:   the short scene when a special sticker is tapped (.act-<act>); burst: what flies out of it (smoke, bubbles, stars, confetti) */
+   act:   the short scene when a special sticker is tapped (.act-<act>); burst: what flies out of it (smoke, bubbles, stars, confetti)
+   lights: lamps that blink on the sticker while it is on the page: [x, y, colour] in its 360-unit picture (the
+           Christmas tree's balls); colour r red, y yellow, b blue, p pink (.slights in album.css) */
 export const STICKER_FX = {
   'farm:dog':            { snd: 'a small friendly dog barks twice' },
   'farm:cat':            { snd: 'a cute cat meows once' },
@@ -241,11 +243,12 @@ export const STICKER_FX = {
   'toys:yo-yo':          { snd: 'a yo-yo whirring down and zipping back up' },
   'toys:train':          { snd: 'a toy steam train whistle, choo choo' },
   'toys:nesting dolls':  { snd: 'three wooden toy pops rising in pitch' },
-  'toys:carousel':       { snd: 'a short cheerful carousel music box phrase', move: 'rock', act: 'spin', burst: 'stars' },
+  'toys:carousel':       { snd: 'a short cheerful carousel music box phrase', move: 'turn', act: 'whirl', burst: 'stars' },
   'home:mirror':         { snd: 'a magical glassy shimmer sparkle' },
   'home:computer':       { snd: 'a cheerful computer beep boop' },
   'home:phone':          { snd: 'an old telephone rings once' },
-  'home:Christmas tree': { snd: 'sleigh bells jingling, festive, short', move: 'twinkle', act: 'shake', burst: 'stars' },
+  'home:Christmas tree': { snd: 'sleigh bells jingling, festive, short', move: 'twinkle', act: 'shake', burst: 'stars',
+    lights: [[178, 111, 'r'], [136, 166, 'y'], [220, 168, 'b'], [163, 197, 'p'], [234, 222, 'r'], [116, 241, 'b'], [178, 266, 'y'], [98, 293, 'r'], [252, 288, 'p']] },
   'kitchen:pizza':       { snd: 'a short hot sizzle' },
   'kitchen:ice cream':   { snd: 'a cartoon slurp and a happy mmm' },
   'kitchen:donut':       { snd: 'a cartoon crunchy bite and a pop' },
@@ -257,6 +260,8 @@ export const STICKER_FX = {
 };
 // the file app/sfx.js writes for a sticker: "toys:nesting dolls" -> audio/sfx/toys-nesting-dolls.mp3
 export const sfxFile = key => 'audio/sfx/' + key.toLowerCase().replace(/[^a-z0-9]+/g, '-') + '.mp3';
+// the turning carousel's layers (move 'turn', app/carousel-parts.py); the offline cache keeps them with the artwork
+export const CAROUSEL_ART = Object.fromEntries(['base', 'column', 'pole', 'horse', 'canopy'].map(p => [p, `img/stickers/toys/carousel/${p}.png`]));
 // special stickers move on the page; more than this many at once and the page flickers, the rest stand still
 export const MAX_MOVING = 4;
 
