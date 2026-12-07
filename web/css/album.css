@@ -114,6 +114,74 @@
 /* no more than a few move at once; asleep nobody moves */
 .placed.still, #album.sleep .placed { animation: none; }
 
+/* The carousel turns (move 'turn'): its picture cut into layers by app/carousel-parts.py, five horses on poles ride
+   round the column between the floor and the roof. Standing still (asleep, or too many moving) it is its picture again.
+   Inside .crig 1em is 100 units of the sticker's 360-unit box. */
+.placed.mv-turn { animation: none; }
+.crig { display: none; }
+.placed.mv-turn > .spic { visibility: hidden; }
+.placed.mv-turn .crig { display: block; }
+.placed.mv-turn.still > .spic, #album.sleep .placed.mv-turn > .spic { visibility: visible; }
+.placed.mv-turn.still .crig, #album.sleep .placed.mv-turn .crig { display: none; }
+/* the white sticker border, round all the layers at once, so it follows the horses */
+.crig { position: absolute; left: 0; top: 0; font-size: calc(1.15em / 3.6); width: 3.6em; height: 3.6em; pointer-events: none;
+  filter: drop-shadow(.05em 0 0 #fff) drop-shadow(-.05em 0 0 #fff) drop-shadow(0 .05em 0 #fff) drop-shadow(0 -.05em 0 #fff); }
+.crig img { position: absolute; display: block; user-select: none; }
+.crig > img { left: 0; top: 0; width: 3.6em; height: 3.6em; }
+.crig .cr-base { z-index: 0; }
+.crig .cr-col { z-index: 10; }
+.crig .cr-top { z-index: 30; }
+/* a horse on its pole: placed at the middle of the pole's foot, the middle of the ride; front ones over the column */
+.cr-r { position: absolute; left: 1.791em; top: 2.968em; animation: cr-ride 9s linear infinite; animation-delay: calc(var(--i) * -1.8s); }
+.cr-r > img { left: -.142em; top: -1.919em; width: .3em; height: 2.01em; }
+.cr-r > b { position: absolute; left: 0; top: 0; animation: cr-face 9s linear infinite, cr-bob 1.4s ease-in-out infinite alternate;
+  animation-delay: calc(var(--i) * -1.8s), calc(var(--i) * -.55s); }
+.cr-r > b > img { left: -.582em; top: -1.209em; width: 1.13em; height: 1.1em; }
+/* round an ellipse: x = 121 sin, y = 5 cos; at the back a horse is smaller and darker and faces the other way, at the
+   sides it is seen end on (cr-face) */
+@keyframes cr-ride {
+  0% { translate: 0em .052em; scale: 1; z-index: 19; filter: brightness(1); }
+  4.167% { translate: .313em .05em; scale: .997; z-index: 19; filter: brightness(.998); }
+  8.333% { translate: .605em .045em; scale: .989; z-index: 18; filter: brightness(.991); }
+  12.5% { translate: .856em .037em; scale: .977; z-index: 17; filter: brightness(.979); }
+  16.667% { translate: 1.048em .026em; scale: .96; z-index: 15; filter: brightness(.965); }
+  20.833% { translate: 1.169em .013em; scale: .941; z-index: 13; filter: brightness(.948); }
+  25% { translate: 1.21em 0em; scale: .92; z-index: 10; filter: brightness(.93); }
+  29.167% { translate: 1.169em -.013em; scale: .899; z-index: 7; filter: brightness(.912); }
+  33.333% { translate: 1.048em -.026em; scale: .88; z-index: 5; filter: brightness(.895); }
+  37.5% { translate: .856em -.037em; scale: .863; z-index: 3; filter: brightness(.881); }
+  41.667% { translate: .605em -.045em; scale: .851; z-index: 2; filter: brightness(.869); }
+  45.833% { translate: .313em -.05em; scale: .843; z-index: 1; filter: brightness(.862); }
+  50% { translate: 0em -.052em; scale: .84; z-index: 1; filter: brightness(.86); }
+  54.167% { translate: -.313em -.05em; scale: .843; z-index: 1; filter: brightness(.862); }
+  58.333% { translate: -.605em -.045em; scale: .851; z-index: 2; filter: brightness(.869); }
+  62.5% { translate: -.856em -.037em; scale: .863; z-index: 3; filter: brightness(.881); }
+  66.667% { translate: -1.048em -.026em; scale: .88; z-index: 5; filter: brightness(.895); }
+  70.833% { translate: -1.169em -.013em; scale: .899; z-index: 7; filter: brightness(.912); }
+  75% { translate: -1.21em 0em; scale: .92; z-index: 10; filter: brightness(.93); }
+  79.167% { translate: -1.169em .013em; scale: .941; z-index: 13; filter: brightness(.948); }
+  83.333% { translate: -1.048em .026em; scale: .96; z-index: 15; filter: brightness(.965); }
+  87.5% { translate: -.856em .037em; scale: .977; z-index: 17; filter: brightness(.979); }
+  91.667% { translate: -.605em .045em; scale: .989; z-index: 18; filter: brightness(.991); }
+  95.833% { translate: -.313em .05em; scale: .997; z-index: 19; filter: brightness(.998); }
+  100% { translate: 0em .052em; scale: 1; z-index: 19; filter: brightness(1); }
+}
+@keyframes cr-face { 0% { scale: 1 1; } 4.167% { scale: .986 1; } 8.333% { scale: .944 1; } 12.5% { scale: .873 1; } 16.667% { scale: .766 1; } 20.833% { scale: .607 1; } 25% { scale: 0 1; } 29.167% { scale: -.607 1; } 33.333% { scale: -.766 1; } 37.5% { scale: -.873 1; } 41.667% { scale: -.944 1; } 45.833% { scale: -.986 1; } 50% { scale: -1 1; } 54.167% { scale: -.986 1; } 58.333% { scale: -.944 1; } 62.5% { scale: -.873 1; } 66.667% { scale: -.766 1; } 70.833% { scale: -.607 1; } 75% { scale: 0 1; } 79.167% { scale: .607 1; } 83.333% { scale: .766 1; } 87.5% { scale: .873 1; } 91.667% { scale: .944 1; } 95.833% { scale: .986 1; } 100% { scale: 1 1; } }
+/* carousel horses go up and down their poles */
+@keyframes cr-bob { from { translate: 0 .03em; } to { translate: 0 -.05em; } }
+
+/* Lamps that blink on a sticker (STICKER_FX lights: the Christmas tree's balls): a glow in the ball's colour lights up
+   over it and goes out again. 1em is 100 units of the sticker's 360-unit box, as in .crig. */
+.slights { position: absolute; left: 0; top: 0; font-size: calc(1.15em / 3.6); width: 3.6em; height: 3.6em; pointer-events: none; }
+.slights i { position: absolute; width: .46em; height: .46em; margin: -.23em; border-radius: 50%; opacity: 0;
+  background: radial-gradient(circle, #fffdf0 0 18%, var(--c) 40%, transparent 70%); animation: blink 1.8s ease-in-out infinite; }
+.slights .r { --c: #ff7a5c; }
+.slights .y { --c: #ffe066; }
+.slights .b { --c: #7fd3ff; }
+.slights .p { --c: #ffadc9; }
+@keyframes blink { 0%,100% { opacity: 0; scale: .6; } 50% { opacity: 1; scale: 1; } }
+.placed.still .slights i, #album.sleep .placed .slights i { animation: none; }
+
 /* The scene when a special sticker is tapped: about a second, then the sticker goes back to its own movement. */
 .placed.act-rear  { animation: act-rear 1.1s ease-in-out; }
 .placed.act-puff  { animation: act-puff 1.1s ease-in-out; }
@@ -122,6 +190,7 @@
 .placed.act-spin  { animation: act-spin 1.2s ease-in-out; }
 .placed.act-shake { animation: act-shake 1s ease-in-out; }
 .placed.act-party { animation: act-party 1.1s ease-in-out; }
+.placed.act-whirl { animation: act-whirl 1.3s ease-in-out; }   /* and its horses speed up (album.js whirl) */
 @keyframes act-rear  { 0%,100% { rotate: 0deg; translate: 0 0; } 30%,60% { rotate: -24deg; translate: 0 -26px; } 45% { rotate: -19deg; translate: 0 -30px; } }
 @keyframes act-puff  { 0%,100% { scale: 1; translate: 0 0; } 20% { scale: .92; translate: -8px 0; } 45%,70% { scale: 1.16; translate: 10px -6px; } }
 @keyframes act-flip  { 0% { rotate: 0deg; translate: 0 0; } 50% { rotate: 180deg; translate: 0 -60px; } 100% { rotate: 360deg; translate: 0 0; } }
@@ -129,6 +198,7 @@
 @keyframes act-spin  { 0%,100% { scale: 1 1; } 25% { scale: -1 1; } 50% { scale: 1 1; } 75% { scale: -1 1; } }
 @keyframes act-shake { 0%,100% { rotate: 0deg; scale: 1; } 15% { rotate: -9deg; } 30% { rotate: 9deg; scale: 1.08; } 45% { rotate: -7deg; } 60% { rotate: 7deg; scale: 1.08; } 80% { rotate: -3deg; } }
 @keyframes act-party { 0%,100% { translate: 0 0; scale: 1; } 25% { translate: 0 -34px; scale: 1.1; } 45% { translate: 0 0; scale: 1.06 .94; } 65% { translate: 0 -16px; scale: 1; } }
+@keyframes act-whirl { 0%,100% { scale: 1; } 35%,65% { scale: 1.05; } }
 /* what flies out of the sticker during its scene */
 .fxp { position: absolute; left: 50%; top: 30%; width: 26px; height: 26px; margin: -13px; border-radius: 50%; pointer-events: none; opacity: 0;
   animation: fxp 1.2s ease-out forwards; }

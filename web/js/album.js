@@ -6,7 +6,7 @@ import { U } from './session.js';
 import { S, save, timeUp } from './state.js';
 import { stickerLocked, albumOpen } from './premium.js';
 import { openParent, labelSleep } from './parent.js';
-import { SCENES, SETS, STICKERS, STICKER_FX, MAX_MOVING, pic, iconOf } from './data.js';
+import { SCENES, SETS, STICKERS, STICKER_FX, MAX_MOVING, CAROUSEL_ART, pic, iconOf } from './data.js';
 import { BG } from './gen/art.js';
 import { I } from './icons.js';
 import { say, ph, en, sfx, sayThenSound } from './audio.js';
@@ -133,8 +133,35 @@ function handHint() {
 function placedEl(it) {
   const st = STICKERS[it.k], el = document.createElement('div');
   const fx = STICKER_FX[it.k];
-  el.className = 'placed ' + st.rarity + (fx && fx.move ? ' mv-' + fx.move : ''); el.innerHTML = pic(st); el._it = it;
+  el.className = 'placed ' + st.rarity + (fx && fx.move ? ' mv-' + fx.move : '');
+  el.innerHTML = pic(st) + (fx && fx.move === 'turn' ? carouselRig() : '') + (fx && fx.lights ? lightsOf(fx.lights) : ''); el._it = it;
   applyT(el); dragPlaced(el); return el;
+}
+// lamps that blink on a sticker (the Christmas tree's balls), each at its own moment
+const BLINK_AT = [0, .9, .4, 1.3, .2, 1.1, .6, 1.5, .8];
+function lightsOf(list) {
+  return `<div class="slights">${list.map(([x, y, c], i) =>
+    `<i class="${c}" style="left:${x / 100}em;top:${y / 100}em;animation-delay:-${BLINK_AT[i % BLINK_AT.length]}s"></i>`).join('')}</div>`;
+}
+// The turning carousel: floor, column and roof, with five horses on poles riding round between them (css/album.css .crig;
+// the pictures are cut by app/carousel-parts.py). The sticker's own picture stays underneath for when it stands still.
+function carouselRig() {
+  const img = (cls, f) => `<img class="${cls}" src="${CAROUSEL_ART[f]}" alt="" draggable="false">`;
+  const horses = [0, 1, 2, 3, 4].map(i => `<i class="cr-r" style="--i:${i}">${img('cr-pole', 'pole')}<b>${img('', 'horse')}</b></i>`).join('');
+  return `<div class="crig">${img('cr-base', 'base')}${img('cr-col', 'column')}${horses}${img('cr-top', 'canopy')}</div>`;
+}
+// the carousel's scene: it speeds up to five times and slows down again. Only the speed of its animations changes, so
+// the horses do not jump.
+function whirl(el) {
+  const rides = (el.getAnimations ? el.getAnimations({ subtree: true }) : []).filter(a => /^cr-(ride|face)$/.test(a.animationName));
+  if (!rides.length) return;
+  const t0 = performance.now();
+  const step = now => {
+    const t = Math.min(1, (now - t0) / 1300);
+    rides.forEach(a => { a.playbackRate = 1 + 4 * Math.sin(Math.PI * t); });
+    if (t < 1 && el.isConnected) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
 }
 function applyT(el) {
   const it = el._it;
@@ -165,6 +192,7 @@ function act(el) {
   const cls = 'act-' + fx.act;
   el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls);
   setTimeout(() => el.classList.remove(cls), 1300);
+  if (fx.act === 'whirl') whirl(el);
   if (!fx.burst) return;
   for (let i = 0; i < 6; i++) {
     const p = document.createElement('span'); p.className = 'fxp ' + fx.burst;
