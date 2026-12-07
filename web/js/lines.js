@@ -11,7 +11,7 @@ import { I } from './icons.js';
 import { shuffle, one } from './util.js';
 import { say, V as VO, sfx } from './audio.js';   // VO: V is the level's settings here
 import { done, GAME } from './says.js';
-import { confetti, addCoins } from './ui.js';
+import { confetti, addCoins, taskStars } from './ui.js';
 import { go, onLeave } from './nav.js';
 import { L, later, nextTask, dotsHtml, onTask } from './lessons.js';
 
@@ -414,7 +414,7 @@ function linesDone() {
   const gain = ECON.lines[Math.min(G.level, 3) - 1];
   S.stats.lines = (S.stats.lines || 0) + 1; S.stats.linesWords = (S.stats.linesWords || 0) + G.total; S.stats.tasks++; save();
   L.earned += gain;
-  confetti(); sfx.ok(); say(...done(VO, [], praise()));
+  confetti(); sfx.ok(); taskStars(3); say(...done(VO, [], praise()));
   addCoins(gain, { x: 790, y: 420 });
   later(nextTask, 2200);
 }

@@ -51,8 +51,9 @@ export const GAME = {
   rain: {    // rain.js: the voice names the word alone ("sheep"); the request at the start already says what to do
     ask: V => [V.ph('rainGo')], call: (V, w) => [V.en(w)], got: (V, w) => [V.en(w + '!')] },
 };
-// the end of a lesson (lessons.js): the level done, three stars or the lesson done; then, when the coins are enough
+// the end of a lesson (lessons.js): the level done or the lesson done (a lesson has no stars since 0.8.3, so no "Three
+// stars!"); then, when the coins are enough
 export const END = {
-  lesson: (V, levelDone, stars) => [V.cheer(levelDone ? 'levelDone' : stars === 3 ? 'stars3' : 'lessonDone')],
+  lesson: (V, levelDone) => [V.cheer(levelDone ? 'levelDone' : 'lessonDone')],
   canBuy: V => [V.cheer('canBuy')],
 };

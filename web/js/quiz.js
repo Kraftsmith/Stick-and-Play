@@ -1,13 +1,13 @@
 // Question tasks: tap the picture, drag it to its shadow, the odd one out, find the letter, the first letter, letter teams.
 import { $, pt, rectIn, capture } from './stage.js';
 import { U } from './session.js';
-import { S, save, chunkPool, praise } from './state.js';
+import { S, save, chunkPool, praise, starsFor } from './state.js';
 import { WORD_INFO, THEMES, SETS, CHUNKS, CHUNK_WORD, LETTERS, ECON, pic, picOf, gapWord, markWord } from './data.js';
 import { I } from './icons.js';
 import { pick, shuffle, one } from './util.js';
 import { say, V, sfx, warm } from './audio.js';
 import { SAY, done, retry } from './says.js';
-import { addCoins } from './ui.js';
+import { addCoins, taskStars } from './ui.js';
 import { go } from './nav.js';
 import { L, later, nextTask, dotsHtml, letterPool, onTask } from './lessons.js';
 
@@ -122,10 +122,11 @@ export function answerQ(btn, ok) {
     const bucket = isLetter ? S.stats.letters : S.stats.words;
     bucket[Q.id] = (bucket[Q.id] || 0) + 1;
     const r = rectIn(btn); addCoins(gain, { x: r.x + r.w / 2 - 25, y: r.y + 40 });
+    taskStars(starsFor(Q.miss), { x: r.x + r.w / 2, y: r.y + 40 });
     say(...done(V, Q.after, praise()));
     later(nextTask, 1900);
   } else {
-    Q.miss++; L.misses++; S.stats.wrong++;
+    Q.miss++; S.stats.wrong++;
     S.stats.err[Q.id] = (S.stats.err[Q.id] || 0) + 1; save();
     if (!Q.drag) { btn.classList.remove('no'); void btn.offsetWidth; btn.classList.add('no'); }
     sfx.no();

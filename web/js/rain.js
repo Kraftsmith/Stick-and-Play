@@ -7,7 +7,7 @@ import { I } from './icons.js';
 import { shuffle, one } from './util.js';
 import { say, V, sfx } from './audio.js';
 import { done, GAME } from './says.js';
-import { confetti, addCoins } from './ui.js';
+import { confetti, addCoins, taskStars } from './ui.js';
 import { go, onLeave } from './nav.js';
 import { L, later, nextTask, dotsHtml, onTask } from './lessons.js';
 
@@ -240,7 +240,7 @@ function finish(byTime) {
   S.stats.rains = (S.stats.rains || 0) + 1; S.stats.tasks++; save();
   const more = Math.max(0, ECON.rain.min - G.coins);
   soon(() => {
-    confetti(); sfx.ok(); say(...done(V, [], praise()));
+    confetti(); sfx.ok(); taskStars(3); say(...done(V, [], praise()));
     if (more) { G.coins += more; L.earned += more; addCoins(more, { x: 640, y: 330 }); }
   }, byTime ? 100 : 750);
   soon(nextTask, byTime ? 2400 : 3000);

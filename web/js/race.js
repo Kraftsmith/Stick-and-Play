@@ -8,7 +8,7 @@ import { RACE_ART } from './gen/art.js';
 import { shuffle, one } from './util.js';
 import { say, V, sfx, engine } from './audio.js';
 import { GAME } from './says.js';
-import { confetti, addCoins, firework } from './ui.js';
+import { confetti, addCoins, firework, taskStars } from './ui.js';
 import { go, onLeave } from './nav.js';
 import { L, later, nextTask, dotsHtml, onTask } from './lessons.js';
 
@@ -266,7 +266,7 @@ function finish() {
   const more = Math.max(0, ECON.race.min - R.got);   // never fewer than the minimum: coins for the finish itself
   S.stats.races = (S.stats.races || 0) + 1; if (R.won) S.stats.raceWins = (S.stats.raceWins || 0) + 1;
   S.stats.tasks++; save();
-  confetti(); sfx.ok();
+  confetti(); sfx.ok(); taskStars(3);
   say(...GAME.race.finish(V, R.won, praise()));
   if (R.won) celebrate();
   if (more) { L.earned += more; soon(() => addCoins(more, { x: 640, y: 330 }), 500); }

@@ -1,13 +1,13 @@
 // A lesson: its intro cards and task list, running the tasks one after another, the reward at the end.
 import { $ } from './stage.js';
 import { U } from './session.js';
-import { S, save, isDone, nextIdx, starsOf, starsFor, known } from './state.js';
+import { S, save, isDone, nextIdx, starsOf, known } from './state.js';
 import { TRACKS, LEVELS, LETTERS, CHUNKS, WORD_INFO, SETS, STICKERS, ECON, pic, picOf, markWord } from './data.js';
 import { planLesson, letterPool as poolOfLetters } from './rules.js';
 import { I } from './icons.js';
 import { say, V, sfx } from './audio.js';
 import { SAY, END } from './says.js';
-import { overlay, closeOverlay, addCoins, confetti, firework, starsHtml } from './ui.js';
+import { overlay, closeOverlay, addCoins, confetti, firework } from './ui.js';
 import { go } from './nav.js';
 import { lessonLocked, stickerLocked } from './premium.js';
 
@@ -50,7 +50,7 @@ export function chunkIntro(ci) {
 export function buildLesson(tr, idx) {
   const { ls, intro, tasks, groups } = planLesson(tr, idx, known());
   const cards = intro.map(c => c.w != null ? wordIntro(c.w) : c.li != null ? letterIntro(c.li) : chunkIntro(c.ci));
-  return { tr, idx, ls, intro: cards, tasks, groups, i: 0, earned: 0, misses: 0 };
+  return { tr, idx, ls, intro: cards, tasks, groups, i: 0, earned: 0 };
 }
 export let L = null;   // the running lesson: tasks, the U.current task index, coins earned, mistakes
 export function startLesson(tr, idx) {
@@ -98,20 +98,20 @@ function rewardAlbum(theme) {
 // the cheapest sticker there is: the coins needed for Stick on the reward screen
 const CHEAPEST = Math.min(...Object.values(STICKERS).map(st => st.price));
 export function endLesson() {
-  // stars by the mistakes (starsFor); the circle keeps the best result. A game circle has no wrong answers: three stars,
-  // and no first-time bonus (its coins are the game's own)
-  const isGame = L.ls.kind === 'game', first = !isDone(L.tr, L.idx) && !isGame, stars = starsFor(L.misses);
+  // a lesson has no stars of its own (the owner, 2026-12-07: stars only for a task, ui.js taskStars): the circle is done.
+  // A game circle has no first-time bonus (its coins are the game's own)
+  const isGame = L.ls.kind === 'game', first = !isDone(L.tr, L.idx) && !isGame;
   // the lesson that finishes the whole level for the first time (feedback 2026-11-17: "no effect, I did not notice
   // that level 2 opened"): a cup with the level's number over the reward card, rays and fireworks, its own line
   const len = TRACKS[L.tr].lessons.length, wasDone = nextIdx(L.tr) >= len;
-  S.prog[L.tr][L.idx] = Math.max(stars, starsOf(S.prog[L.tr][L.idx]));
+  S.prog[L.tr][L.idx] = starsOf(S.prog[L.tr][L.idx]) || 1;
   // when a circle was last finished: Play on the home screen hops until the first one of the day (path.js playNudge).
   // A number among the counters, so the cloud merge keeps the later one (doc.js mergeDoc takes the larger)
   S.stats.lastLessonAt = Date.now();
   save();
   const lvDone = !wasDone && nextIdx(L.tr) >= len, lvNo = LEVELS.findIndex(l => l[0] === L.tr) + 1;
   confetti(); sfx.ok();
-  say(...END.lesson(V, lvDone, stars));
+  say(...END.lesson(V, lvDone));
   if (first) { L.earned += ECON.lessonFirst; addCoins(ECON.lessonFirst, { x: 620, y: 360 }); }   // first-time lesson bonus
   const me = L;
   setTimeout(() => {
@@ -121,9 +121,8 @@ export function endLesson() {
     // addition: "+N" drops into it and the number runs up to the new total, so the child sees them join what was saved.
     // Stick shows up after that, when the total is enough for a sticker: no text, the voice says it.
     const to = S.coins, from = Math.max(0, to - L.earned);
-    // the stars of this time (not the best one): they light up one by one, the dim ones are what a cleaner run gives
     overlay(`${lvDone ? `<div class="lvwin"><div class="rays"></div><div class="lvcup">${I.trophy}<b>${lvNo}</b></div>
-      <div class="lvname">${LEVELS[lvNo - 1][1]}</div></div>` : ''}${starsHtml(stars, 'endstars')}
+      <div class="lvname">${LEVELS[lvNo - 1][1]}</div></div>` : ''}
       <div class="total" id="total" title="Coins"><span class="c">${I.coin}</span><span id="totalN">${from}</span>
         ${to > from ? `<span class="plus">+${to - from}</span>` : ''}</div>
       <div class="row endrow">
@@ -136,7 +135,6 @@ export function endLesson() {
     // fireworks on both sides of the card, where the backdrop is empty
     if (lvDone) [[180, 220], [1100, 200], [230, 560], [1050, 540], [140, 390], [1140, 380], [300, 90], [980, 80]].forEach(([x, y], k) =>
       setTimeout(() => { if (L === me && $('overlay').classList.contains('on')) firework(x, y, $('overlay')); }, 300 + k * 330));
-    for (let n = 0; n < stars; n++) setTimeout(() => { if (L === me) sfx.pop(); }, STAR_POP0 + n * STAR_STEP);
     countUp($('totalN'), from, to, () => {
       if (L !== me || !ts || !ts.isConnected) return;
       // Play stays centred while the number runs; when Stick comes in, Play slides aside instead of jumping
@@ -147,9 +145,9 @@ export function endLesson() {
     });
   }, 1700);
 }
-// the reward screen's timing, the same as in css (.endstars .s.on, .total .plus): the stars light up one by one, then
-// "+N" drops into the balance and the balance runs from the old total to the new one
-const STAR_POP0 = 150, STAR_STEP = 220, PLUS_DROP = 1350, RUN = 900;
+// the reward screen's timing, the same as in css (.total .plus): "+N" drops into the balance and the balance runs from
+// the old total to the new one
+const PLUS_DROP = 1350, RUN = 900;
 function countUp(el, from, to, done) {
   const box = el.closest('.total');
   if (to <= from) { done(); return; }

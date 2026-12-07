@@ -9,8 +9,9 @@
 
 export const SCHEMA = 3;   // the format this app reads and writes. 2: prog.abc, the letters path (2026-11-13); 3: the farm of the spec (2026-12-06)
 
-// a lesson's mark in prog: the number of stars, 1..3 (since 2026-11-18). Older saves and documents have 'gold' (no mistakes,
-// now 3 stars) and 'ok' (done with mistakes, now 2); anything else that is set means done. 0: not done.
+// a lesson's mark in prog: anything set means done, 0: not done. A lesson has no stars of its own since 0.8.3 (the owner,
+// 2026-12-07: stars only for a task) and a new mark is 1; from 2026-11-18 the mark was the lesson's stars, 1..3, and
+// older saves and documents have 'gold' and 'ok'. starsOf reads any of them as a number (the merge keeps the larger).
 export const starsOf = v => (typeof v === 'number' ? (v > 0 ? Math.min(3, Math.ceil(v)) : 0) : v === 'gold' ? 3 : v ? 2 : 0);
 
 const obj = v => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
@@ -22,7 +23,7 @@ const copy = v => JSON.parse(JSON.stringify(v));
 // level 1 is 7 places nearer. The old circles: 0 words 1–4, 1 pairs, 2 shape, 3 lines, 4 words 5–8, 5 pairs, 6 shape,
 // 7 lines, 8 review, 9 race. Lesson 1 (all eight words) is done if the old lesson of words 5–8 or any circle after it
 // was; lessons 2 (dog, cat, tractor, unicorn: new) and 3 (the review) if the old review or race was, so that a child who
-// finished the farm, or level 1, keeps it finished. The stars are the first such circle's. A child in the middle of the
+// finished the farm, or level 1, keeps it finished. The mark is the first such circle's. A child in the middle of the
 // old farm plays lesson 1 from its start.
 export function moveFarm(main) {
   const m = obj(main), out = {}, first = ks => { const k = ks.find(x => m[x]); return k == null ? null : m[k]; };

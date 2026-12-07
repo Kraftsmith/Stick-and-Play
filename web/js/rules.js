@@ -33,8 +33,9 @@ export function knownBefore(tr, idx) {
   return { ...learnedBy((t, i) => at(t) < lv || (t === tr && i < idx)), err: {} };
 }
 
-// the stars a lesson earns (SPEC 3.1): 0 or 1 mistake -> 3, 2-3 -> 2, more -> 1. A game has no mistakes: 3.
-export const starsFor = misses => (misses <= 1 ? 3 : misses <= 3 ? 2 : 1);
+// the stars a task earns (SPEC 3.1; the owner, 2026-12-07: stars only for a task, a lesson has none): no mistake -> 3,
+// one -> 2, more -> 1. A puzzle or a game has no mistakes: 3.
+export const starsFor = misses => (misses === 0 ? 3 : misses === 1 ? 2 : 1);
 
 // a learned level 1 word to review; words with mistakes come back more often
 export function reviewWord(K, exclude) {

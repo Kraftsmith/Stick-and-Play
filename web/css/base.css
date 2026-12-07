@@ -100,15 +100,20 @@ button:active:not(:disabled):not(.locked) { translate: 0 4px; }
 .card .ename { color: #725187; font-size: 54px; }
 .card .gain { color: #91631c; font-size: 62px; }
 /* the reward screen: one balance; the lesson's coins drop into it as "+N" and the number runs up (lessons.js countUp) */
-/* three stars (ui.js starsHtml): the earned ones lit, the rest dim; on the card they light up one by one (lessons.js STAR_*) */
+/* three stars (ui.js starsHtml): the earned ones lit, the rest dim */
 .stars { display: inline-flex; align-items: flex-end; justify-content: center; pointer-events: none; }
 .stars .s { display: block; line-height: 0; }
 .stars .s svg { display: block; filter: drop-shadow(0 3px 0 #b8862033); }
 .stars .s.off svg { filter: grayscale(1) brightness(.95) opacity(.4); }
-.card .endstars { display: flex; gap: 6px; margin-top: 10px; font-size: 104px; }
-.card .endstars .s:nth-child(2) { font-size: 136px; translate: 0 -18px; }
-.card .endstars .s.on { animation: starpop .45s cubic-bezier(.3, 1.7, .6, 1) both; animation-delay: calc(.15s + var(--n) * .22s); }
+/* a task's stars (ui.js taskStars): over the task right after the right answer, lit one by one (STAR_POP0, STAR_STEP),
+   then they fade before the next task (STARS_MS) */
+.taskstars { position: absolute; translate: -50% -100%; z-index: 60; pointer-events: none; font-size: 84px;
+  animation: tsfade 1.7s both; }
+.taskstars .stars { gap: 4px; }
+.taskstars .s:nth-child(2) { font-size: 108px; translate: 0 -12px; }
+.taskstars .s.on { animation: starpop .45s cubic-bezier(.3, 1.7, .6, 1) both; animation-delay: calc(.15s + var(--n) * .22s); }
 @keyframes starpop { from { transform: scale(0) rotate(-40deg); opacity: 0; } }
+@keyframes tsfade { 0%, 78% { opacity: 1; } 100% { opacity: 0; } }
 .card .total { position: relative; display: inline-flex; align-items: center; gap: 14px; margin: 64px 0 30px; padding: 8px 32px 8px 8px;
   border-radius: 999px; border: 3px solid #fff6d5; background: linear-gradient(#fffef5, #fff0be); color: #805312;
   font-size: 56px; font-weight: 800; font-variant-numeric: tabular-nums; box-shadow: 0 6px 0 #d7b96f; }
@@ -153,10 +158,9 @@ button:active:not(:disabled):not(.locked) { translate: 0 4px; }
 .card .lvwin .lvname { position: absolute; left: 0; top: 22px; translate: -50% 0; white-space: nowrap; padding: 6px 30px; border-radius: 30px;
   border: 3px solid #fff; background: #f28743; color: #fff; font-size: 34px; font-weight: 800; box-shadow: 0 5px 0 #c35f22;
   animation: btnpop .45s cubic-bezier(.3, 1.6, .6, 1) .45s both; }
-/* the card lets the cup out over its edge and moves down for it; the stars make room for the ribbon */
+/* the card lets the cup out over its edge and moves down for it; the balance leaves room under the ribbon for "+N" */
 .card:has(.lvwin) { overflow: visible; margin-top: 110px; }
-.card .lvwin + .endstars { margin-top: 56px; }
-.card:has(.lvwin) .total { margin-top: 48px; }
+.card:has(.lvwin) .total { margin-top: 104px; }
 .btn { min-height: 84px; min-width: 84px; border: 3px solid #ffffff8c; border-radius: 28px; font-size: 34px; padding: 18px 30px; }
 .btn.orange { color: #673a20; background: linear-gradient(#ffd28c, #ffb16a); box-shadow: 0 6px 0 #c58847; }
 .btn.purple { background: linear-gradient(#9370ae, #76528f); box-shadow: 0 6px 0 #55376b; }
