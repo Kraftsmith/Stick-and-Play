@@ -1,7 +1,7 @@
 // The parent zone behind the code: settings, progress, testing tools; also the 15-minute extension from the sleep screen.
 import { $ } from './stage.js';
 import { U } from './session.js';
-import { S, save, detach, resetAll, nextIdx, levelOpen, levelEarned,
+import { S, save, detach, resetAll, nextIdx, levelOpen, levelEarned, known,
   useProfile, profileId, newProfile, profileCards, freeAvatar, avatarPic, deviceLang, AVATARS, LANGS } from './state.js';
 import { Profiles, MAX_PROFILES } from './profiles.js';
 import { enterHome, showWho, bootLog } from './startup.js';
@@ -13,6 +13,7 @@ import { NTTS, isNative, installed, isIOS, canInstall, install, storage, storage
 import { renderCoins, renderHello } from './ui.js';
 import { go, onEnter } from './nav.js';
 import { startAt } from './lessons.js';
+import { planLesson } from './rules.js';
 import { voicesHtml, bindVoices } from './voicelist.js';
 import { WHO, ADDRESS, addressLang } from './phrases.js';
 import { langPick, wireLangPick } from './langpick.js';
@@ -543,19 +544,19 @@ function showStats() {
     $('skip').onclick = () => { Object.keys(TRACKS).forEach(tr => { const i = nextIdx(tr); if (i < TRACKS[tr].lessons.length) S.prog[tr][i] = 'ok'; }); save(); showStats(); };
     $('tup').onclick = () => { if (!S.limit) S.limit = 15; S.usedMs = S.limit * 60000; save(); go('album'); };
     $('lv2').onclick = () => { S.lvl2open = true; save(); showStats(); };
-    // the first circle of that game in a theme (level 1) or a group (level 2)
-    const gameAt = (tr, n, g) => TRACKS[tr].islands[n].idx.find(i => TRACKS[tr].lessons[i].game === g);
-    $('tryrace').onclick = () => startAt('main', gameAt('main', 0, 'race'), 'race');
-    // the sticker rain at the end of a lesson: the first shape lesson of theme 1, 3 and 6 (level 1, 2 and 3), a letter
-    const lessonAt = (tr, n, kind) => TRACKS[tr].islands[n].idx.find(i => TRACKS[tr].lessons[i].kind === kind);
-    [[1, 0], [2, 2], [3, 5]].forEach(([n, t]) => { $('train' + n).onclick = () => startAt('main', lessonAt('main', t, 'shape'), 'rain'); });
-    $('train4').onclick = () => startAt('abc', lessonAt('abc', 1, 'letter'), 'rain');
+    // the first circle of a theme (level 1) or a group (level 2) with a task of that type: a game's own circle, a lesson
+    // that ends with it, or a lesson of the spec with the game among its tasks (the farm)
+    const circleWith = (tr, n, t) => TRACKS[tr].islands[n].idx.find(i => planLesson(tr, i, known()).tasks.some(x => x.t === t));
+    $('tryrace').onclick = () => startAt('main', circleWith('main', 0, 'race'), 'race');
+    // the sticker rain: theme 1, 3 and 6 (level 1, 2 and 3), a letter
+    [[1, 0], [2, 2], [3, 5]].forEach(([n, t]) => { $('train' + n).onclick = () => startAt('main', circleWith('main', t, 'rain'), 'rain'); });
+    $('train4').onclick = () => startAt('abc', circleWith('abc', 1, 'rain'), 'rain');
     // the first lines of theme 1, 3 and 6: level 1, 2 and 3
-    [[1, 0], [2, 2], [3, 5]].forEach(([n, t]) => { $('tlines' + n).onclick = () => startAt('main', gameAt('main', t, 'lines'), 'lines'); });
+    [[1, 0], [2, 2], [3, 5]].forEach(([n, t]) => { $('tlines' + n).onclick = () => startAt('main', circleWith('main', t, 'lines'), 'lines'); });
     // letter teams (level 3): group 1 and 4, a team on one ball; reading (not on a path yet): letters in order
-    $('tlines4').onclick = () => startAt('lvl2', gameAt('lvl2', 0, 'lines'), 'lines');
-    $('tlines5').onclick = () => startAt('lvl2', gameAt('lvl2', 3, 'lines'), 'lines');
-    $('tlines6').onclick = () => startAt('main', gameAt('main', 5, 'lines'), 'lines', { order: true });
+    $('tlines4').onclick = () => startAt('lvl2', circleWith('lvl2', 0, 'lines'), 'lines');
+    $('tlines5').onclick = () => startAt('lvl2', circleWith('lvl2', 3, 'lines'), 'lines');
+    $('tlines6').onclick = () => startAt('main', circleWith('main', 5, 'lines'), 'lines', { order: true });
     $('treset').onclick = () => { S.usedMs = 0; save(); showStats(); };
     $('tremind').onclick = () => { Profiles.setDevice({ remindAfter: 0, remindTest: true }); parentTab = 'settings'; showStats(); };
     $('tnames').onclick = () => { Profiles.setDevice({ names: null }); parentTab = 'settings'; showStats(); };

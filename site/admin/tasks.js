@@ -105,7 +105,7 @@ const TYPES = [
   // the games and the end of a lesson: the same on every level, with a sample word
   { level: 'g', key: 'pairs', name: 'Парочки', where: 'уровень 1 — после урока слов; уровень 3 — в повторении',
     rows: () => [
-      { label: 'Сначала все карточки открыты (уровни 1–2)', screen: game('🃏', 'карточки открыты, потом переворачиваются'), ask: GAME.pairs.preview(V) },
+      { label: 'Сначала все карточки открыты', screen: game('🃏', 'карточки открыты, потом переворачиваются'), ask: GAME.pairs.preview(V) },
       { label: 'Начало', screen: game('🃏', 'карточки рубашкой вверх'), ask: GAME.pairs.ask(V) },
       { label: 'Открыта карточка (и промах)', screen: game('🐄', 'одна карточка открыта'), ask: GAME.pairs.open(V, 'cow') },
       { label: 'Пара найдена', screen: game('🐄🐄', 'две одинаковые'), ask: GAME.pairs.match(V, 'cow') },
@@ -139,9 +139,8 @@ const TYPES = [
     ] },
   { level: 'g', key: 'end', name: 'Конец урока', where: 'экран награды после каждого урока',
     rows: () => [
-      { label: 'Урок пройден', screen: game('⭐', 'одна или две звезды'), ask: END.lesson(V, false, 2) },
-      { label: 'Три звезды', screen: game('⭐⭐⭐', 'три звезды'), ask: END.lesson(V, false, 3) },
-      { label: 'Уровень пройден', screen: game('🎆', 'последний урок уровня'), ask: END.lesson(V, true, 3) },
+      { label: 'Урок пройден', screen: game('🪙', 'монеты урока'), ask: END.lesson(V, false) },
+      { label: 'Уровень пройден', screen: game('🎆', 'последний урок уровня'), ask: END.lesson(V, true) },
       { label: 'Монет хватает на стикер', screen: game('🪙', 'кнопка Stick'), ask: END.canBuy(V) },
     ] },
 ];

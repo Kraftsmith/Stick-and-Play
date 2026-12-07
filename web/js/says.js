@@ -39,7 +39,7 @@ export const retry = (V, ask, miss, fast) => [V.ph(fast ? 'slowDown' : miss >= 2
 
 // the games: what they say at the start, for a word, for a word found, as a hint and at the finish
 export const GAME = {
-  pairs: {   // pairs.js; levels 1–2 show every card first ("Запомни!")
+  pairs: {   // pairs.js; every level shows every card first ("Запомни!")
     preview: V => [V.ph('remember')], ask: V => [V.ph('findPairs')], open: (V, w) => [V.en(w)], match: (V, w) => [V.en(w + '!')],
     hint: V => [V.ph('lookHere')] },
   lines: {   // lines.js; order: the letters of a word in their order (level 2)
@@ -51,8 +51,9 @@ export const GAME = {
   rain: {    // rain.js: the voice names the word alone ("sheep"); the request at the start already says what to do
     ask: V => [V.ph('rainGo')], call: (V, w) => [V.en(w)], got: (V, w) => [V.en(w + '!')] },
 };
-// the end of a lesson (lessons.js): the level done, three stars or the lesson done; then, when the coins are enough
+// the end of a lesson (lessons.js): the level done or the lesson done (a lesson has no stars since 0.8.3, so no "Three
+// stars!"); then, when the coins are enough
 export const END = {
-  lesson: (V, levelDone, stars) => [V.cheer(levelDone ? 'levelDone' : stars === 3 ? 'stars3' : 'lessonDone')],
+  lesson: (V, levelDone) => [V.cheer(levelDone ? 'levelDone' : 'lessonDone')],
   canBuy: V => [V.cheer('canBuy')],
 };
