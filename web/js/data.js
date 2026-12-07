@@ -184,29 +184,18 @@ CHUNKS.forEach(([c, s, ws], ci) => ws.forEach(([w, e]) => CHUNK_WORD[w] = { w, e
 export const gapWord = (w, c) => w.replace(c, `<span class="gap">${'_'.repeat(c.length).split('').join(' ')}</span>`);
 export const markWord = (w, c) => w.replace(c, `<b>${c}</b>`);
 export const sndOf = ci => CHUNKS[ci][1];
-// Lines on level 2 (Specs/features/Lines.md 9, q. 6): a word cut into balls, every letter team up to upTo is one ball
-// (ship -> sh, i, p); later teams stay single letters, the child has not met them yet
-export function chunkTiles(w, upTo) {
-  const known = CHUNKS.slice(0, upTo + 1).map(c => c[0]), out = [];
-  for (let i = 0; i < w.length;) {
-    const two = w.slice(i, i + 2);
-    if (two.length === 2 && known.includes(two)) { out.push(two); i += 2; } else out.push(w[i++]);
-  }
-  return out;
-}
-// the example words of these teams that make 3–4 balls
-export const linesChunkWords = (cis, upTo) => cis.flatMap(ci => CHUNKS[ci][2].map(x => x[0]))
-  .filter(w => { const n = chunkTiles(w, upTo).length; return n >= 3 && n <= 4; });
 
-// Level 3 path (the track is still called lvl2 in saved games): 6 groups × (team A, team B, lines, review, pairs, race). Lines: each letter team is one ball
-// (Lines.md 9, q. 6), so the circle is there only if at least two words of the group make 3–4 balls
-// (not "oy · ow": boy, cow, owl are two balls, oyster five).
+// Level 3 path (the track is still called lvl2 in saved games): 6 groups × (team A, team B, lines, review, pairs, race).
+// The lines circle is in every group but 5 (oy · ow). It was chosen on 2026-11-11, when a letter team was one ball, by
+// whether two words of the group made 3–4 balls (boy, cow, owl made two). Since 2026-12-03 every ball carries one letter
+// (Lines.md 5.1), and the circles stay where they were: saved games count the circles by number.
+const LINES_IN_GROUP = [true, true, true, true, false, true];
 TRACKS.lvl2 = mkTrack('Level 3', 'Второй уровень! Поехали!', [0, 1, 2, 3, 4, 5].map(g => {
   const a = g * 2, b = g * 2 + 1, level = g < 3 ? 2 : 3;
   const B = { kind: 'chunk', ci: b, level, icon: CHUNKS[b][0] }, R = { kind: 'chunkreview', cis: [a, b], level, icon: I.review };
   return { icon: CHUNKS[a][2][0][1], label: CHUNKS[a][0] + ' · ' + CHUNKS[b][0], lessons: [
     { kind: 'chunk', ci: a, level, icon: CHUNKS[a][0] },
-    B, ...(linesChunkWords([a, b], b).length >= 2 ? [game('lines', B)] : []),
+    B, ...(LINES_IN_GROUP[g] ? [game('lines', B)] : []),
     R, game('pairs', R), game('race', R),
   ] };
 }));
