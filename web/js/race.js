@@ -8,7 +8,7 @@ import { RACE_ART } from './gen/art.js';
 import { shuffle, one } from './util.js';
 import { say, V, sfx, engine } from './audio.js';
 import { GAME } from './says.js';
-import { confetti, addCoins, firework } from './ui.js';
+import { confetti, addCoins, firework, taskStars } from './ui.js';
 import { go, onLeave } from './nav.js';
 import { L, later, nextTask, dotsHtml, onTask } from './lessons.js';
 
@@ -20,6 +20,7 @@ const GLIDE = 1040;                             // lane change: 260 px in a quar
 let GATE_TOP = 14;   // a gate far ahead waits here; lower with the artwork gate, whose beam and flags stand above the signs
 const COIN_TOP = 130;            // a gate or a coin still far ahead waits here, at the top of the screen
 const TRAIL = 3, TRAIL_GAP = 170, TRAIL_AFTER = 560;   // the free coins after a gate: how many, how far apart, how far past the gate
+const GATE_GAP = 2500;           // the shortest road between two gates, past the trail of coins after the first
 const ICON_GAS = '<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 16 L84 54 H63 V84 H37 V54 H16 Z" fill="#fff" stroke="#fff" stroke-width="8" stroke-linejoin="round"/></svg>';
 const car = (body, dark, glass) => `<svg viewBox="0 0 120 200" aria-hidden="true">
   <g fill="#3c3a45"><rect x="4" y="32" width="18" height="40" rx="7"/><rect x="98" y="32" width="18" height="40" rx="7"/>
@@ -57,9 +58,10 @@ function startRace(task) {
   const lv = Math.min(task.level, RACE_LEVELS.length), [gates, think, farDecoy, boost] = RACE_LEVELS[lv - 1];
   // the first coin lies on the road with no gate: on level 1, and in a child's very first race instead of one gate
   const lead = lv === 1 || !S.stats.races, nGates = lv === 1 ? gates : gates - (lead ? 1 : 0);
-  // words with mistakes first, then the lesson's other words, then the fallback list; no repeats
+  // words with mistakes first, then the lesson's other words, then the fallback list; no repeats. A lesson of the spec
+  // (task.exact): a gate for every word it names, in its order; the wrong picture is one of those words
   const own = shuffle(task.words), weak = own.filter(w => S.stats.err[w] > 0);
-  const words = [...new Set([...weak, ...own, ...shuffle(task.more)])].slice(0, nGates);
+  const words = task.exact ? [...new Set(task.words)] : [...new Set([...weak, ...own, ...shuffle(task.more)])].slice(0, nGates);
   const sameTeam = (a, b) => CHUNK_WORD[a] && CHUNK_WORD[b] && CHUNK_WORD[a].ci === CHUNK_WORD[b].ci;
   const wrongFor = w => {
     const all = [...new Set([...task.words, ...task.more])];
@@ -67,9 +69,11 @@ function startRace(task) {
     return one(pool.length ? pool : all.filter(x => x !== w));
   };
   const n = words.length + (lead ? 1 : 0), items = [];
+  // more gates than the ladder has (a lesson of the spec): the road grows, the gates keep at least GATE_GAP apart
+  const len = Math.max(RACE.len, (n - 1) * GATE_GAP / .74);
   let side = one([0, 1]), run = 0;
   for (let i = 0; i < n; i++) {
-    const d = RACE.len * (.14 + .74 * i / (n - 1));
+    const d = len * (.14 + .74 * i / (n - 1));
     if (lead && i === 0) { items.push({ kind: 'coin', d, state: 'far' }); continue; }
     const s = run >= 2 ? 1 - side : one([0, 1]);          // never three gates in a row on one side
     run = s === side ? run + 1 : 1; side = s;
@@ -85,7 +89,7 @@ function startRace(task) {
     for (let j = 0; j < TRAIL; j++) items.push({ kind: 'bonus', d: stops[i] + TRAIL_AFTER + j * TRAIL_GAP, lane, state: 'far' });
   }
   const top = RACE.top * boost;
-  R = { lv, think, top, rest: RACE.rest, len: RACE.len, items, phase: 'wait', t: 0, last: performance.now(),
+  R = { lv, think, top, rest: RACE.rest, len, items, phase: 'wait', t: 0, last: performance.now(),
     d: 0, v: 0, kick: 0, lane: 1, x: LANE_X[1], taps: 0, got: 0, missRun: 0, cur: null,
     rd: 0, rlane: 0, rx: LANE_X[0], rnext: 3, won: null, doneAt: 0 };
 
@@ -262,7 +266,7 @@ function finish() {
   const more = Math.max(0, ECON.race.min - R.got);   // never fewer than the minimum: coins for the finish itself
   S.stats.races = (S.stats.races || 0) + 1; if (R.won) S.stats.raceWins = (S.stats.raceWins || 0) + 1;
   S.stats.tasks++; save();
-  confetti(); sfx.ok();
+  confetti(); sfx.ok(); taskStars(3);
   say(...GAME.race.finish(V, R.won, praise()));
   if (R.won) celebrate();
   if (more) { L.earned += more; soon(() => addCoins(more, { x: 640, y: 330 }), 500); }
