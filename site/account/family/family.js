@@ -27,7 +27,7 @@ async function load() { fam = await api.family(); prem = await api.premium().cat
 /* ---- the players ---- */
 // A document comes from the account: every text of it is escaped, every number is made a number
 const progressHtml = p => {
-  const r = report(p.state), row = (a, b) => `<tr><th>${a}</th><td>${b}</td></tr>`, lv = l => t.of(l.done, l.of) + (l.now ? ' · ' + esc(l.now) : ''), n = x => +x || 0;
+  const r = report({ ...p.state, schema: p.schema }), row = (a, b) => `<tr><th>${a}</th><td>${b}</td></tr>`, lv = l => t.of(l.done, l.of) + (l.now ? ' · ' + esc(l.now) : ''), n = x => +x || 0;
   return `<table class="prog">${row(t.lv[0], lv(r.levels.main))}${row(t.lv[1], lv(r.levels.abc))}${row(t.lv[2], lv(r.levels.lvl2))}${row(t.correct, n(r.correct) + '%')}
     ${row(t.wordsL, t.of(r.words.length, r.wordsOf) + (r.words.length ? `<small>${r.words.slice(-12).join(', ')}</small>` : ''))}${row(t.lettersL, t.of(r.letters.length, r.lettersOf) + (r.letters.length ? `<small>${r.letters.join(' ')}</small>` : ''))}
     ${row(t.mistakes, r.mistakes.map(([k, c]) => `${esc(k)} (${n(c)})`).join(', ') || '—')}${row(t.puzzles, n(r.puzzles))}${row(t.pairs, n(r.pairs))}${row(t.lines, n(r.lines))}${row(t.races, n(r.races))}
@@ -38,7 +38,7 @@ const playersHtml = () => `<section id="players"><h2>${t.players}</h2>
     <button class="ppic" data-pic aria-label="${t.pic}">${pic(p.avatar)}</button>
     <div class="pmain"><input data-name maxlength="12" placeholder="${t.namePh}" value="${esc(p.name)}" aria-label="${t.name}">
       <label class="pl"><span>${t.instructions}</span><select data-lang>${langOptions(p.lang || lang)}</select></label>
-      <small>${t.words(report(p.state).words.length)} · ${t.updated} ${when(p.at, lang)}</small></div>
+      <small>${t.words(report({ ...p.state, schema: p.schema }).words.length)} · ${t.updated} ${when(p.at, lang)}</small></div>
     <div class="pbtn"><button class="btn2" data-prog aria-expanded="${open === p.id}">${t.progress}</button>${fam.players.length > 1 ? `<button class="btn2 red" data-del>${t.del}</button>` : ''}</div>
     ${open === p.id ? progressHtml(p) : ''}</div>`).join('')}
   ${fam.players.length < api.MAX_PLAYERS ? `<button class="btn2" id="plAdd">+ ${t.addPlayer}</button>` : `<p class="note">${t.most(api.MAX_PLAYERS)}</p>`}${line('players')}</section>`;
@@ -64,7 +64,7 @@ const premOn = () => prem && (prem.forever || (prem.until && Date.parse(prem.unt
 const premShown = () => !!prem && (PAYWALL || prem.forever || !!prem.until);
 function premiumHtml() {
   if (!premShown()) return '';
-  const x = premiumText(lang), done = Math.max(0, ...fam.players.map(p => { const l = report(p.state).levels; return l.main.done + l.abc.done + l.lvl2.done; }));
+  const x = premiumText(lang), done = Math.max(0, ...fam.players.map(p => { const l = report({ ...p.state, schema: p.schema }).levels; return l.main.done + l.abc.done + l.lvl2.done; }));
   const state = premOn() ? (prem.forever ? x.forever : x.premium(day(Date.parse(prem.until), lang))) + (prem.source === 'promo' ? ' ' + x.byCode : '')
     : prem.until ? x.expired(day(Date.parse(prem.until), lang)) : x.free(Math.min(done, FREE.lessons), FREE.lessons);
   const names = { month: x.month, year: x.year, forever: x.life };

@@ -7,7 +7,7 @@ import { I, CARD_BACK } from './icons.js';
 import { shuffle, one } from './util.js';
 import { say, V, sfx } from './audio.js';
 import { done, GAME } from './says.js';
-import { confetti, addCoins } from './ui.js';
+import { confetti, addCoins, taskStars } from './ui.js';
 import { go } from './nav.js';
 import { L, later, nextTask, dotsHtml, onTask } from './lessons.js';
 
@@ -16,7 +16,10 @@ let M = null;
 function startPairs(task) {
   if (U.current !== 'pairs') go('pairs');
   if (U.current !== 'pairs') return;
-  const [cols, rows, preview] = MEM_LEVELS[Math.min(task.level, MEM_LEVELS.length) - 1];
+  const lv = MEM_LEVELS[Math.min(task.level, MEM_LEVELS.length) - 1];
+  // a lesson of the spec (task.exact): a pair for every word it names, on the smallest board of the ladder that holds
+  // them; the cards are shown first as long as the difficulty says
+  const [cols, rows] = task.exact ? (MEM_LEVELS.find(([c, r]) => c * r / 2 >= task.words.length) || MEM_LEVELS[MEM_LEVELS.length - 1]) : lv, preview = lv[2];
   // the lesson's own words first (shuffled), then the fallback list, no repeats
   const words = [...new Set([...shuffle(task.words), ...shuffle(task.more)])].slice(0, cols * rows / 2);
   M = { level: task.level, left: words.length, open: [], lock: true, missRun: 0 };
@@ -54,7 +57,7 @@ function flipCard(c) {
     sfx.ok(); say(...GAME.pairs.match(V, w));
     if (M.left === 0) later(pairsDone, 600); else later(() => { M.lock = false; }, 500);
   } else {
-    // not a mistake: a card never seen cannot be known, so no coins are lost and the gold star stays
+    // not a mistake: a card never seen cannot be known, so no coins are lost and the game still gives three stars
     M.missRun++; say(...GAME.pairs.open(V, w));
     later(() => {
       a.classList.remove('open'); b.classList.remove('open'); sfx.miss(); M.lock = false;
@@ -77,7 +80,7 @@ function pairsDone() {
   const gain = ECON.pairs[Math.min(M.level, 3) - 1];
   S.stats.pairs = (S.stats.pairs || 0) + 1; S.stats.tasks++; save();
   L.earned += gain;
-  confetti(); sfx.ok(); say(...done(V, [], praise()));
+  confetti(); sfx.ok(); taskStars(3); say(...done(V, [], praise()));
   addCoins(gain, { x: 640, y: 420 });
   later(nextTask, 2200);
 }

@@ -1,10 +1,9 @@
 // The lesson path: one line of lessons per level, scrolled sideways, centred on the current lesson.
 import { $, scale, rectIn } from './stage.js';
 import { U } from './session.js';
-import { S, save, nextIdx, levelOpen, starsOf } from './state.js';
+import { S, save, nextIdx, levelOpen } from './state.js';
 import { TRACKS, LEVELS, THEMES, iconOf, picOf } from './data.js';
 import { I } from './icons.js';
-import { starsHtml } from './ui.js';
 import { sfx } from './audio.js';
 import { go, onEnter } from './nav.js';
 import { startLesson } from './lessons.js';
@@ -55,7 +54,7 @@ function renderPath() {
     return (i ? `<div class="conn ${finish.has(i - 1) ? 'gap' : ''} ${st ? 'done' : ''}"></div>` : '') +
       `<div class="lwrap ${fin ? 'fin ' + cls : ''}">${is ? `<div class="ttag">${is.set ? iconOf(is.set) : is.icon}<small>${is.label}</small></div>` : ''}
         ${fin ? `<div class="cup">${I.trophy}</div>` : ''}
-        <button class="ln ${cls} ${fin ? 'fin' : ''}" data-i="${i}">${ls.kind === 'words' ? picOf(THEMES[ls.theme][ls.part ? 4 : 0][0], ls.icon) : ls.icon}${st ? starsHtml(starsOf(st), 'lnstars') : pay ? `<span class="mk">${I.lock}</span>` : ''}</button></div>`;
+        <button class="ln ${cls} ${fin ? 'fin' : ''}" data-i="${i}">${ls.kind === 'words' ? picOf(THEMES[ls.theme][ls.part ? 4 : 0][0], ls.icon) : ls.icon}${pay ? `<span class="mk">${I.lock}</span>` : ''}</button></div>`;
   }).join('') + nextBtn + '</div>';
   // centre the U.current lesson (on a finished level, the next-level button: the scroll stops with it at the right edge)
   const box = $('islands'), target = box.querySelector(toNext ? '#nextlv' : `.ln[data-i="${Math.min(cur, T.lessons.length - 1)}"]`);
