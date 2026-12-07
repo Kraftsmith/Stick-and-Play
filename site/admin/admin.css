@@ -185,7 +185,6 @@
 .ex .spic { width: 40px; height: 40px; object-fit: contain; }
 .ex b { color: #d5762f; }
 .tile { display: inline-block; min-width: 14px; padding: 0 5px; margin: 2px 2px 0 0; border-radius: 9px; background: #f1e7d6; font-weight: 800; font-size: 13px; text-align: center; }
-.tile.two { background: #f6d9bd; color: #8a3f10; }
 .dim .tile { opacity: .5; }
 .st3 { font-size: 20px; letter-spacing: 2px; color: #ddd3c0; white-space: nowrap; }
 .st3 b { color: #e9a832; font-weight: 400; }
