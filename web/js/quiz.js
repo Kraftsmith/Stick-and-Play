@@ -1,13 +1,13 @@
 // Question tasks: tap the picture, drag it to its shadow, the odd one out, find the letter, the first letter, letter teams.
 import { $, pt, rectIn, capture } from './stage.js';
 import { U } from './session.js';
-import { S, save, chunkPool, praise } from './state.js';
+import { S, save, chunkPool, praise, starsFor } from './state.js';
 import { WORD_INFO, THEMES, SETS, CHUNKS, CHUNK_WORD, LETTERS, ECON, pic, picOf, gapWord, markWord } from './data.js';
 import { I } from './icons.js';
 import { pick, shuffle, one } from './util.js';
 import { say, V, sfx, warm } from './audio.js';
 import { SAY, done, retry } from './says.js';
-import { addCoins } from './ui.js';
+import { addCoins, taskStars } from './ui.js';
 import { go } from './nav.js';
 import { L, later, nextTask, dotsHtml, letterPool, onTask } from './lessons.js';
 
@@ -24,7 +24,8 @@ export function showQ(task) {
   let opts, phrase;
   if (task.t === 'pick' || task.t === 'pair') {
     const a = WORD_INFO[task.w];
-    const others = pick(THEMES[a.theme].map(x => x[0]).filter(w => w !== a.w), 2);
+    // the wrong pictures: from the words the group's rules name (a lesson of the spec, task.from), else the theme's words
+    const others = pick((task.from || THEMES[a.theme].map(x => x[0])).filter(w => w !== a.w), 2);
     opts = shuffle([a.w, ...others]).map(w => ({ label: pic(WORD_INFO[w]), ok: w === a.w, cls: '' }));
     Q.id = a.w;
     ({ ask: phrase, after: Q.after } = SAY[task.t](V, a.w));
@@ -36,9 +37,11 @@ export function showQ(task) {
       Q.drag = true;
     }
   } else if (task.t === 'odd') {
-    const ins = pick(THEMES[task.theme], 3);
-    const grp = SETS.find(s => s.id === task.theme).group;
-    const out = one(THEMES[one(SETS.filter(s => s.group !== grp).map(s => s.id))]);
+    // a lesson of the spec names all four pictures (task.w the odd one, task.with the others); else three of the theme
+    // and one of a theme of the other kind (animals / things)
+    const grp = task.with ? null : SETS.find(s => s.id === task.theme).group;
+    const ins = task.with ? task.with.map(w => [w, WORD_INFO[w].e]) : pick(THEMES[task.theme], 3);
+    const out = task.with ? [task.w, WORD_INFO[task.w].e] : one(THEMES[one(SETS.filter(s => s.group !== grp).map(s => s.id))]);
     // the sticker pictures, like every other task (the emoji here was the device's own, in another style)
     opts = shuffle([...ins.map(x => ({ label: picOf(x[0], x[1]), ok: false, cls: '' })), { label: picOf(out[0], out[1]), ok: true, cls: '' }]);
     // no theme picture here: a farm cow above farm options looked like "find the cow"
@@ -119,10 +122,11 @@ export function answerQ(btn, ok) {
     const bucket = isLetter ? S.stats.letters : S.stats.words;
     bucket[Q.id] = (bucket[Q.id] || 0) + 1;
     const r = rectIn(btn); addCoins(gain, { x: r.x + r.w / 2 - 25, y: r.y + 40 });
+    taskStars(starsFor(Q.miss), { x: r.x + r.w / 2, y: r.y + 40 });
     say(...done(V, Q.after, praise()));
     later(nextTask, 1900);
   } else {
-    Q.miss++; L.misses++; S.stats.wrong++;
+    Q.miss++; S.stats.wrong++;
     S.stats.err[Q.id] = (S.stats.err[Q.id] || 0) + 1; save();
     if (!Q.drag) { btn.classList.remove('no'); void btn.offsetWidth; btn.classList.add('no'); }
     sfx.no();

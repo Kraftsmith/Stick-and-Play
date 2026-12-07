@@ -2,6 +2,7 @@
 // No DOM here: app/voice.js imports this file in Node to know every line the voice must say.
 import { ART } from './gen/art.js';
 import { I } from './icons.js';
+import { SPEC_LESSONS, specTeaches } from './level1.js';
 
 // Albums = sticker sets = vocabulary themes. Every sticker is an English word.
 // The first 8 items of a set are the theme's lesson words; then 3 rare and 1 special sticker.
@@ -42,13 +43,15 @@ export const pic = o => o && o.img ? `<img class="spic" src="${o.img}" alt="" dr
 export const iconOf = s => s.img ? pic(s) : s.icon;
 export const STICKER_N = Object.keys(STICKERS).length;
 
-// Vocabulary: 8 themes × 8 words, studied in this order (the same order as the albums).
+// Vocabulary: 8 themes × 8 words, studied in this order (the same order as the albums). The lessons of the spec
+// (level1.js) teach the theme's rare and special stickers too: the farm has 12 words.
 export const THEME_ORDER = SETS.map(s => s.id);
 export const THEME_META = Object.fromEntries(SETS.map(s => [s.id, [s.icon, s.name]]));
 export const THEMES = Object.fromEntries(SETS.map(s => [s.id, s.items.slice(0, 8).map(([e, w]) => [w, e])]));
 export const WORDS = Object.values(THEMES).flat();
+// every sticker's word, the rare and special ones too: the spec's lessons teach them (level1.js: the farm's dog … unicorn)
 export const WORD_INFO = {};
-THEME_ORDER.forEach(t => THEMES[t].forEach(([w, e]) => WORD_INFO[w] = { w, e, theme: t, img: STICKERS[t + ':' + w].img }));
+SETS.forEach(s => s.items.forEach(([e, w]) => WORD_INFO[w] = { w, e, theme: s.id, img: STICKERS[s.id + ':' + w].img }));
 // any word: a sticker's artwork, else a lesson-word picture from img/stickers/words/, else its emoji
 export const picOf = (w, e) => WORD_INFO[w] ? pic(WORD_INFO[w]) : (ART.words || []).includes(slug(w)) ? pic({ img: `img/stickers/words/${slug(w)}.png` }) : e;
 
@@ -124,21 +127,29 @@ export function mkTrack(title, sayTxt, islands) {
 }
 // a game on the path: its own circle right after the lesson it belongs to (SPEC 3.1)
 const game = (g, of) => ({ kind: 'game', game: g, of, theme: of.theme, level: of.level, icon: I[g] });
-// Level 1: words only (decided 2026-11-13: letters are too early here). Words, shapes and puzzles are task types
-// mixed inside lessons; pairs, lines and the race are circles of their own. Theme = 5 lessons, a game after each:
-// words 1–4, pairs, the theme's shape, lines, words 5–8, pairs, the shape again, lines, review, race.
-// The circles keep the places they had when the 2nd and 4th lesson taught a letter, so saved progress still fits.
+// Level 1: words only (decided 2026-11-13: letters are too early here).
+// A theme the spec has written (level1.js SPEC_LESSONS: the farm) has the spec's lessons: groups of tasks with the games
+// among them, no game circles of their own (Specs/features/level-1-lessons.md). The other themes, until their spec comes,
+// are as in 0.8.2: 5 lessons and a game after each: words 1–4, pairs, the theme's shape, lines, words 5–8, pairs, the
+// shape again, lines, review, race. Progress is stored by circle number: the farm's 10 circles became 3 in 0.8.3 and
+// doc.js moveFarm moved the saved progress (document format 3, state.js progV 4).
 export const PZ_LEVEL_BY_THEME = [1, 1, 2, 2, 2, 3, 3, 3];
+// a lesson of the spec: its first new word is its picture on the path; a lesson with no new words is a review
+function specLesson(t, ti, level, spec, n) {
+  const teaches = specTeaches(spec);
+  return { kind: 'spec', theme: t, ti, n, level, spec, teaches, icon: teaches.length ? WORD_INFO[teaches[0]].e : I.review };
+}
 export const TRACKS = {
   main: mkTrack('Learn', 'Поехали учиться!', THEME_ORDER.map((t, ti) => {
     const level = PZ_LEVEL_BY_THEME[ti];
-    return { icon: THEME_META[t][0], set: SETS.find(s => s.id === t), label: THEME_META[t][1], lessons: [
+    const lessons = SPEC_LESSONS[t] ? SPEC_LESSONS[t].map((spec, n) => specLesson(t, ti, level, spec, n)) : [
       { kind: 'words', theme: t, ti, part: 0, level, icon: THEMES[t][0][1] },
       { kind: 'shape', theme: t, ti, part: 0, level, icon: shapeIcon(ti) },
       { kind: 'words', theme: t, ti, part: 1, level, icon: THEMES[t][4][1] },
       { kind: 'shape', theme: t, ti, part: 1, level, icon: shapeIcon(ti) },
       { kind: 'review', theme: t, ti, level, icon: I.review },
-    ].flatMap(l => [l, game({ words: 'pairs', shape: 'lines', review: 'race' }[l.kind], l)]) };
+    ].flatMap(l => [l, game({ words: 'pairs', shape: 'lines', review: 'race' }[l.kind], l)]);
+    return { icon: THEME_META[t][0], set: SETS.find(s => s.id === t), label: THEME_META[t][1], lessons };
   })),
 };
 // Level 2: letters, two per group: letter A, lines, letter B, lines, review, race (Specs/levels/level-2.md).
