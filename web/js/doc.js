@@ -18,6 +18,8 @@ const obj = v => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
 const arr = v => (Array.isArray(v) ? v : []);
 const num = (v, d = 0) => (typeof v === 'number' && isFinite(v) ? v : d);
 const copy = v => JSON.parse(JSON.stringify(v));
+// where the child is inside the lesson being played, per level (state.js stepOf): { l: lesson, i: tasks done in it }
+const steps = v => { const out = {}; Object.entries(obj(v)).forEach(([tr, s]) => { s = obj(s); if (['main', 'abc', 'lvl2'].includes(tr) && num(s.l, -1) >= 0) out[tr] = { l: num(s.l), i: Math.max(0, num(s.i)) }; }); return out; };
 
 // the farm's 10 circles of 0.8.2 became the 3 lessons of the spec in 0.8.3 (web/js/level1.js), so every later circle of
 // level 1 is 7 places nearer. The old circles: 0 words 1–4, 1 pairs, 2 shape, 3 lines, 4 words 5–8, 5 pairs, 6 shape,
@@ -46,6 +48,7 @@ export function toDoc(g) {
     scenes: obj(g.scenes),
     rewarded: arr(g.rewarded),
     prog: { main, abc: obj(prog.abc), lvl2: obj(prog.lvl2) },
+    step: num(g.progV) >= 4 ? steps(g.step) : {},
     lvl2open: !!g.lvl2open,
     lastTrack: g.lastTrack || 'main',
     stats,
@@ -74,7 +77,7 @@ export function fromDoc(doc, local) {
     unlocked: [], rewarded: arr(d.rewarded),
     stats: obj(d.stats),
     limit: num(s.limit), limitSet: true, day: t.day || '', usedMs: num(t.usedMs),
-    prog: { main: obj(obj(d.prog).main), abc: obj(obj(d.prog).abc), lvl2: obj(obj(d.prog).lvl2) }, progV: 4,
+    prog: { main: obj(obj(d.prog).main), abc: obj(obj(d.prog).abc), lvl2: obj(obj(d.prog).lvl2) }, progV: 4, step: steps(d.step),
     lvl2open: !!d.lvl2open, lastTrack: d.lastTrack || 'main',
     stickHint: !!a.hint, lastScene: a.last || null,
     lang: s.lang || '', musicVol: num(s.musicVol, 50), music: num(s.musicVol, 50) > 0, voiceVol: num(s.voiceVol, 100), sfxVol: num(s.sfxVol, 100),
@@ -141,6 +144,12 @@ export function mergeDoc(a, b) {
     const x = obj(obj(L.prog)[tr]), y = obj(obj(E.prog)[tr]); prog[tr] = Object.assign({}, y, x);
     Object.keys(prog[tr]).forEach(i => { prog[tr][i] = Math.max(starsOf(x[i]), starsOf(y[i])); });
   });
+  // where the child is inside a lesson: the one further on (a later lesson, or more of its tasks done)
+  const ls_ = steps(L.step), es_ = steps(E.step), step = {};
+  new Set([...Object.keys(ls_), ...Object.keys(es_)]).forEach(tr => {
+    const x = ls_[tr], y = es_[tr];
+    step[tr] = !y || (x && (x.l > y.l || (x.l === y.l && x.i >= y.i))) ? x : y;
+  });
   // counters: the larger one (both grew from the same base, a sum would double them)
   const ls = obj(L.stats), es = obj(E.stats), stats = {};
   new Set([...Object.keys(ls), ...Object.keys(es)]).forEach(k => {
@@ -158,6 +167,7 @@ export function mergeDoc(a, b) {
     scenes,
     rewarded: [...new Set([...arr(E.rewarded), ...arr(L.rewarded)])],
     prog,
+    step,
     lvl2open: !!L.lvl2open,
     lastTrack: L.lastTrack || E.lastTrack || 'main',
     stats,

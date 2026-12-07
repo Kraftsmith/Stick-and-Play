@@ -50,7 +50,7 @@ export const isPremium = () => !limitsOn() || state().kind === 'premium';
 /* ================= what is locked ================= */
 // circles of the path the child has finished, on every level
 export const lessonsDone = () => Object.keys(TRACKS).reduce((n, tr) => n + doneCount(tr), 0);
-// a new lesson past the free twenty; a finished lesson is never locked and can be played again
+// a new lesson past the free ones (plan.js FREE); a finished lesson is never locked and can be played again
 export const lessonLocked = (tr, i) => !isPremium() && !isDone(tr, i) && lessonsDone() >= FREE.lessons;
 // new stickers are bought in the free album only; stickers the child already has stay and stick anywhere
 export const stickerLocked = setId => !isPremium() && setId !== FREE.album;

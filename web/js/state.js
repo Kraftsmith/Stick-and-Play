@@ -38,6 +38,7 @@ export function useProfile(id, played = true) {
   Object.keys(S).forEach(k => delete S[k]);
   Object.assign(S, fresh(), state, { kidName: local.kidName || '', mute: !!local.mute });
   S.prog = Object.assign({ main: {}, abc: {}, lvl2: {} }, S.prog);
+  S.step = Object.assign({}, S.step);   // saves before 0.8.8 have none: a lesson begun then starts from its first task
   // saves made before pairs, lines and the race became circles of their own (progV 2): the lessons were numbered
   // without them. A lesson done then is done now together with its games, which were played inside it. Level 1 is
   // moved to its circles of then (8 themes × 5 lessons, a game after each); progV 4 moves it on to today's.
@@ -139,6 +140,10 @@ export { starsOf };
 // the stars a task earns and the words of a lesson: rules.js, shared with the admin's «Механика»
 export { starsFor, wordsOf } from './rules.js';
 export function nextIdx(tr) { const n = TRACKS[tr].lessons.length; for (let i = 0; i < n; i++) if (!isDone(tr, i)) return i; return n; }
+// where the child is on a track (the owner, 2026-12-08: «каждое задание - один кружок, остановка»): the lesson to play
+// (nextIdx) and the first task in it not done. S.step keeps the tasks done in that lesson; a step saved for another
+// lesson (it got finished meanwhile, on this device or another) counts for nothing
+export function stepOf(tr) { const l = nextIdx(tr), s = S.step[tr]; return { l, i: s && s.l === l ? Math.max(0, s.i | 0) : 0 }; }
 export const doneCount = tr => Object.keys(S.prog[tr]).length;
 // what the playing child has learned (rules.js learnedBy): level 1 words, level 2 letters, level 3 letter teams
 export const learnedWords = () => learnedBy(isDone).words;
