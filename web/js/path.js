@@ -39,8 +39,12 @@ function stopIcon(tk) {
   if (tk.t === 'pair') return `<span class="shd">${picOf(tk.w)}</span>`;
   if (tk.t === 'trace') return tk.shape != null ? shapeIcon(tk.shape) : txt(tk.text || (tk.li != null ? LETTERS[tk.li][0] : tk.w[0].toUpperCase()), 'tr');
   if (tk.t === 'first' && tk.w) return picOf(tk.w, tk.e) + badge(LETTERS[tk.li][0], 'lt');
-  if (tk.t === 'find' || tk.t === 'first') return txt(LETTERS[tk.li][0]);
-  if (tk.t === 'chunk') return txt(CHUNKS[tk.ci][0]);
+  // «Найди букву» / «Найди сочетание» are found by their sound: a speaker on the corner, so that they differ from the
+  // letter's «Знакомство» right before (the owner, 2026-12-08, of M with a sparkle, hollow M, M: «это выглядит как
+  // одинаковые задания»)
+  if (tk.t === 'find') return txt(LETTERS[tk.li][0]) + badge(I.speaker, 'snd');
+  if (tk.t === 'first') return txt(LETTERS[tk.li][0]);
+  if (tk.t === 'chunk') return txt(CHUNKS[tk.ci][0]) + badge(I.speaker, 'snd');
   if (tk.t === 'puzzle') return picOf(tk.w, tk.e) + badge(PIECE);
   return picOf(tk.w, tk.e);   // pick, missing
 }

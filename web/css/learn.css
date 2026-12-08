@@ -91,6 +91,8 @@
 .ln .bd { position: absolute; left: -12px; top: -14px; width: 62px; height: 62px; display: grid; place-items: center; font-size: 40px;
   background: #fffbe6; border-radius: 50%; box-shadow: 0 3px 0 #e5d49a; }
 /* «Первая буква»: the letter on the corner badge of its word's picture */
+/* «Найди букву», «Найди сочетание»: a speaker, in the gold of the quiz's sound button */
+.ln .bd.snd { font-size: 36px; color: #c98a1a; }
 .ln .bd.lt { font-size: 38px; font-weight: 900; line-height: 1; color: #7a5a3a; }
 /* the next level (features/next-level.md): at the end of a finished level, past the dotted gap, a circle the size of a
    finish in the orange of the current lesson, with the next level's number; it hops like the current finish */
