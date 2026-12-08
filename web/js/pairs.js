@@ -7,7 +7,7 @@ import { I, CARD_BACK } from './icons.js';
 import { shuffle, one } from './util.js';
 import { say, V, sfx } from './audio.js';
 import { done, GAME } from './says.js';
-import { confetti, addCoins, taskStars } from './ui.js';
+import { confetti, addCoins } from './ui.js';
 import { go } from './nav.js';
 import { L, later, nextTask, dotsHtml, onTask } from './lessons.js';
 
@@ -57,7 +57,7 @@ function flipCard(c) {
     sfx.ok(); say(...GAME.pairs.match(V, w));
     if (M.left === 0) later(pairsDone, 600); else later(() => { M.lock = false; }, 500);
   } else {
-    // not a mistake: a card never seen cannot be known, so no coins are lost and the game still gives three stars
+    // not a mistake: a card never seen cannot be known, so no coins are lost and the group's stars stay
     M.missRun++; say(...GAME.pairs.open(V, w));
     later(() => {
       a.classList.remove('open'); b.classList.remove('open'); sfx.miss(); M.lock = false;
@@ -80,7 +80,7 @@ function pairsDone() {
   const gain = ECON.pairs[Math.min(M.level, 3) - 1];
   S.stats.pairs = (S.stats.pairs || 0) + 1; S.stats.tasks++; save();
   L.earned += gain;
-  confetti(); sfx.ok(); taskStars(3); say(...done(V, [], praise()));
+  confetti(); sfx.ok(); say(...done(V, [], praise()));
   addCoins(gain, { x: 640, y: 420 });
   later(nextTask, 2200);
 }

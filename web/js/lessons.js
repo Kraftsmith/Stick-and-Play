@@ -3,11 +3,11 @@ import { $ } from './stage.js';
 import { U } from './session.js';
 import { S, save, isDone, nextIdx, starsOf, known } from './state.js';
 import { TRACKS, LEVELS, LETTERS, CHUNKS, WORD_INFO, SETS, STICKERS, ECON, pic, picOf, markWord } from './data.js';
-import { planLesson, letterPool as poolOfLetters } from './rules.js';
+import { planLesson, letterPool as poolOfLetters, starsFor } from './rules.js';
 import { I } from './icons.js';
 import { say, V, sfx } from './audio.js';
 import { SAY, END } from './says.js';
-import { overlay, closeOverlay, addCoins, confetti, firework } from './ui.js';
+import { overlay, closeOverlay, addCoins, confetti, firework, groupStars, GROUP_STARS_MS } from './ui.js';
 import { go } from './nav.js';
 import { lessonLocked, stickerLocked } from './premium.js';
 
@@ -50,9 +50,9 @@ export function chunkIntro(ci) {
 export function buildLesson(tr, idx) {
   const { ls, intro, tasks, groups } = planLesson(tr, idx, known());
   const cards = intro.map(c => c.w != null ? wordIntro(c.w) : c.li != null ? letterIntro(c.li) : chunkIntro(c.ci));
-  return { tr, idx, ls, intro: cards, tasks, groups, i: 0, earned: 0 };
+  return { tr, idx, ls, intro: cards, tasks, groups, i: 0, earned: 0, miss: 0 };
 }
-export let L = null;   // the running lesson: tasks, the U.current task index, coins earned, mistakes
+export let L = null;   // the running lesson: tasks, the U.current task index, coins earned, the group's mistakes so far
 export function startLesson(tr, idx) {
   // past the last lesson, or past the free plan (subscription.md 3): the path, where the lock is
   if (idx >= TRACKS[tr].lessons.length || lessonLocked(tr, idx)) { U.pathTr = tr; go('path'); return; }
@@ -68,7 +68,16 @@ export function runTask() {
   const task = L.tasks[L.i];
   starters[task.t](task);
 }
-export function nextTask() { L.i++; runTask(); }
+// the next task. After the last task of a group (the next one is of another group, or the lesson is over) the group's
+// stars come first (the owner, 2026-12-08: stars at the end of a group). A lesson without groups is one group: its stars
+// come after its last task, before the reward screen
+export function nextTask() {
+  const was = L.tasks[L.i]; L.i++;
+  const now = L.tasks[L.i];
+  if (now && now.g === was.g) { runTask(); return; }
+  groupStars(starsFor(L.miss)); L.miss = 0;
+  later(runTask, GROUP_STARS_MS);
+}
 // «Знакомство со словами» as a task of a lesson of the spec (level1.js), first in its group: the cards, then the next task
 onTask('intro', task => showIntro(task.words.map(wordIntro), nextTask));
 // testing: open a lesson at its first task of one type; extra changes that task (a variant not on any path yet)
@@ -98,7 +107,7 @@ function rewardAlbum(theme) {
 // the cheapest sticker there is: the coins needed for Stick on the reward screen
 const CHEAPEST = Math.min(...Object.values(STICKERS).map(st => st.price));
 export function endLesson() {
-  // a lesson has no stars of its own (the owner, 2026-12-07: stars only for a task, ui.js taskStars): the circle is done.
+  // a lesson has no stars of its own (its groups have, at their ends: nextTask, ui.js groupStars): the circle is done.
   // A game circle has no first-time bonus (its coins are the game's own)
   const isGame = L.ls.kind === 'game', first = !isDone(L.tr, L.idx) && !isGame;
   // the lesson that finishes the whole level for the first time (feedback 2026-11-17: "no effect, I did not notice
