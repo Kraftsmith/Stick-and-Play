@@ -105,16 +105,16 @@ button:active:not(:disabled):not(.locked) { translate: 0 4px; }
 .stars .s { display: block; line-height: 0; }
 .stars .s svg { display: block; filter: drop-shadow(0 3px 0 #b8862033); }
 .stars .s.off svg { filter: grayscale(1) brightness(.95) opacity(.4); }
-/* a group's stars (ui.js groupStars): at the end of a group, on a card in the middle of the screen over its last task,
-   lit one by one (STAR_POP0, STAR_STEP), then they fade before the next group (GROUP_STARS_MS) */
-.grpstars { position: absolute; left: 640px; top: 400px; translate: -50% -50%; z-index: 60; pointer-events: none;
-  font-size: 120px; padding: 34px 54px 30px; border-radius: 56px; background: #fffdf6f0; box-shadow: 0 10px 0 #e6d3a8, 0 18px 40px #0000002e;
-  animation: tsfade 2.3s both; }
-.grpstars .stars { gap: 10px; }
-.grpstars .s:nth-child(2) { font-size: 156px; translate: 0 -16px; }
-.grpstars .s.on { animation: starpop .5s cubic-bezier(.3, 1.7, .6, 1) both; animation-delay: calc(.2s + var(--n) * .28s); }
+/* a group's stars (lessons.js endGroup, ui.js popStars): on its reward screen, above the coins, lit one by one
+   (STAR_POP0, STAR_STEP); the middle one bigger and higher */
+.card .endstars { margin: 34px 0 -26px; font-size: 104px; }
+.card .endstars .stars { gap: 8px; }
+.card .endstars .s:nth-child(2) { font-size: 136px; translate: 0 -14px; }
+/* under the level's cup and name (.lvwin) the stars clear the name, and the coins come right under them */
+.card:has(.lvwin) .endstars { margin-top: 92px; }
+.card:has(.lvwin) .endstars + .total { margin-top: 64px; }
+.card .endstars .s.on { animation: starpop .5s cubic-bezier(.3, 1.7, .6, 1) both; animation-delay: calc(.2s + var(--n) * .28s); }
 @keyframes starpop { from { transform: scale(0) rotate(-40deg); opacity: 0; } }
-@keyframes tsfade { 0%, 78% { opacity: 1; } 100% { opacity: 0; } }
 .card .total { position: relative; display: inline-flex; align-items: center; gap: 14px; margin: 64px 0 30px; padding: 8px 32px 8px 8px;
   border-radius: 999px; border: 3px solid #fff6d5; background: linear-gradient(#fffef5, #fff0be); color: #805312;
   font-size: 56px; font-weight: 800; font-variant-numeric: tabular-nums; box-shadow: 0 6px 0 #d7b96f; }

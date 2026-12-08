@@ -79,7 +79,7 @@
 .ttag small { font-size: 28px; }
 /* a stop for every task (path.js; the owner, 2026-12-08): a short connector inside a group, the group's number (L.N)
    under its first stop; letters and words as text, «Перетащи к тени» as the picture's shadow, «Знакомство» with a
-   sparkle on its corner */
+   sparkle on its corner, «Пазл» with a puzzle piece, «Первая буква» with its letter */
 .conn.in { width: 34px; }
 .gtag { position: absolute; left: 50%; top: 100%; translate: -50% 0; margin-top: 28px; font-size: 30px; font-weight: 800; color: #a08a6a;
   white-space: nowrap; pointer-events: none; }
@@ -90,6 +90,8 @@
 .ln .shd { display: grid; place-items: center; filter: brightness(0) opacity(.5); }
 .ln .bd { position: absolute; left: -12px; top: -14px; width: 62px; height: 62px; display: grid; place-items: center; font-size: 40px;
   background: #fffbe6; border-radius: 50%; box-shadow: 0 3px 0 #e5d49a; }
+/* «Первая буква»: the letter on the corner badge of its word's picture */
+.ln .bd.lt { font-size: 38px; font-weight: 900; line-height: 1; color: #7a5a3a; }
 /* the next level (features/next-level.md): at the end of a finished level, past the dotted gap, a circle the size of a
    finish in the orange of the current lesson, with the next level's number; it hops like the current finish */
 .lwrap.nextlv { margin-left: 6px; }

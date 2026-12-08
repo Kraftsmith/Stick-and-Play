@@ -42,16 +42,12 @@ export function confetti() {
 export const starsHtml = n =>
   `<span class="stars" aria-label="${n} of 3 stars">${[0, 1, 2].map(i => `<span class="s ${i < n ? 'on' : 'off'}" style="--n:${i}">${I.star}</span>`).join('')}</span>`;
 // a group's stars, at its end (the owner, 2026-12-08: stars come at the end of a group, not after each task; a lesson has
-// none of its own): on a card in the middle of the screen, over the group's last task, lit one by one with a pop each;
-// the dim ones are what fewer mistakes give (rules.js starsFor). Gone before the group's reward screen: lessons.js
-// nextTask waits GROUP_STARS_MS. The timing is the css one (.grpstars)
+// none of its own), on the group's reward screen above the coins («звезды должны показываеться на этом скрине», of the
+// reward screen; till 0.8.9 they had a card of their own before it): lit one by one with a pop each, the dim ones are
+// what fewer mistakes give (rules.js starsFor). `el` the stars on the card; the timing is the css one (.endstars)
 const STAR_POP0 = 200, STAR_STEP = 280;
-export const GROUP_STARS_MS = 2300;
-export function groupStars(n) {
-  const el = document.createElement('div'); el.className = 'grpstars'; el.innerHTML = starsHtml(n);
-  frame.appendChild(el);
+export function popStars(el, n) {
   for (let k = 0; k < n; k++) setTimeout(() => { if (el.isConnected) sfx.pop(); }, STAR_POP0 + k * STAR_STEP);
-  setTimeout(() => el.remove(), GROUP_STARS_MS);
 }
 // a firework burst at (x, y) of `parent` (stage pixels): the race's first place, a finished level
 const FW_COLORS = ['#ffd34d', '#ff8a3d', '#f0694c', '#5b9be0', '#7fd08a', '#d77fb6'];
