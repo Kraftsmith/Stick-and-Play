@@ -9,8 +9,8 @@
 
 export const SCHEMA = 3;   // the format this app reads and writes. 2: prog.abc, the letters path (2026-11-13); 3: the farm of the spec (2026-12-06)
 
-// a lesson's mark in prog: anything set means done, 0: not done. A lesson has no stars of its own since 0.8.3 (the owner,
-// 2026-12-07: stars only for a task) and a new mark is 1; from 2026-11-18 the mark was the lesson's stars, 1..3, and
+// a lesson's mark in prog: anything set means done, 0: not done. A lesson has no stars of its own since 0.8.3 (stars were
+// a task's, since 0.8.7 they are a group's, shown at its end) and a new mark is 1; from 2026-11-18 the mark was the lesson's stars, 1..3, and
 // older saves and documents have 'gold' and 'ok'. starsOf reads any of them as a number (the merge keeps the larger).
 export const starsOf = v => (typeof v === 'number' ? (v > 0 ? Math.min(3, Math.ceil(v)) : 0) : v === 'gold' ? 3 : v ? 2 : 0);
 

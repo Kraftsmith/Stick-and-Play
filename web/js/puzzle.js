@@ -6,7 +6,7 @@ import { PZ_LEVELS, PZ_COLORS, WORD_INFO, ECON } from './data.js';
 import { one, shuffle } from './util.js';
 import { say, V, sfx } from './audio.js';
 import { SAY } from './says.js';
-import { confetti, addCoins, taskStars, IMGS } from './ui.js';
+import { confetti, addCoins, IMGS } from './ui.js';
 import { go } from './nav.js';
 import { L, later, nextTask, dotsHtml, onTask } from './lessons.js';
 
@@ -104,7 +104,7 @@ function puzzleDone() {
   const gain = ECON.puzzle[Math.min(PZ.level, 3) - 1];
   S.stats.puzzles++; S.stats.tasks++; save();
   L.earned += gain;
-  confetti(); sfx.ok(); taskStars(3); say(...SAY.puzzle(V, PZ.word).after);
+  confetti(); sfx.ok(); say(...SAY.puzzle(V, PZ.word).after);
   const b = rectIn($('board'));
   $('board').animate([{ transform: 'scale(1)' }, { transform: 'scale(1.06) rotate(-2deg)' }, { transform: 'scale(1)' }], { duration: 600 });
   $('pname').textContent = PZ.name; $('pname').classList.add('on');
