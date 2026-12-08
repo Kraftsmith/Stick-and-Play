@@ -105,13 +105,14 @@ button:active:not(:disabled):not(.locked) { translate: 0 4px; }
 .stars .s { display: block; line-height: 0; }
 .stars .s svg { display: block; filter: drop-shadow(0 3px 0 #b8862033); }
 .stars .s.off svg { filter: grayscale(1) brightness(.95) opacity(.4); }
-/* a task's stars (ui.js taskStars): over the task right after the right answer, lit one by one (STAR_POP0, STAR_STEP),
-   then they fade before the next task (STARS_MS) */
-.taskstars { position: absolute; translate: -50% -100%; z-index: 60; pointer-events: none; font-size: 84px;
-  animation: tsfade 1.7s both; }
-.taskstars .stars { gap: 4px; }
-.taskstars .s:nth-child(2) { font-size: 108px; translate: 0 -12px; }
-.taskstars .s.on { animation: starpop .45s cubic-bezier(.3, 1.7, .6, 1) both; animation-delay: calc(.15s + var(--n) * .22s); }
+/* a group's stars (ui.js groupStars): at the end of a group, on a card in the middle of the screen over its last task,
+   lit one by one (STAR_POP0, STAR_STEP), then they fade before the next group (GROUP_STARS_MS) */
+.grpstars { position: absolute; left: 640px; top: 400px; translate: -50% -50%; z-index: 60; pointer-events: none;
+  font-size: 120px; padding: 34px 54px 30px; border-radius: 56px; background: #fffdf6f0; box-shadow: 0 10px 0 #e6d3a8, 0 18px 40px #0000002e;
+  animation: tsfade 2.3s both; }
+.grpstars .stars { gap: 10px; }
+.grpstars .s:nth-child(2) { font-size: 156px; translate: 0 -16px; }
+.grpstars .s.on { animation: starpop .5s cubic-bezier(.3, 1.7, .6, 1) both; animation-delay: calc(.2s + var(--n) * .28s); }
 @keyframes starpop { from { transform: scale(0) rotate(-40deg); opacity: 0; } }
 @keyframes tsfade { 0%, 78% { opacity: 1; } 100% { opacity: 0; } }
 .card .total { position: relative; display: inline-flex; align-items: center; gap: 14px; margin: 64px 0 30px; padding: 8px 32px 8px 8px;

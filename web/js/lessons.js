@@ -4,11 +4,11 @@ import { $ } from './stage.js';
 import { U } from './session.js';
 import { S, save, isDone, nextIdx, stepOf, starsOf, known, praise, profileId } from './state.js';
 import { TRACKS, LEVELS, LETTERS, CHUNKS, WORD_INFO, SETS, STICKERS, ECON, pic, picOf, markWord } from './data.js';
-import { planLesson, letterPool as poolOfLetters } from './rules.js';
+import { planLesson, letterPool as poolOfLetters, starsFor } from './rules.js';
 import { I } from './icons.js';
 import { say, V, sfx } from './audio.js';
 import { SAY, END } from './says.js';
-import { overlay, closeOverlay, addCoins, confetti, firework } from './ui.js';
+import { overlay, closeOverlay, addCoins, confetti, firework, groupStars, GROUP_STARS_MS } from './ui.js';
 import { go } from './nav.js';
 import { lessonLocked, stickerLocked } from './premium.js';
 
@@ -71,9 +71,9 @@ export function planOf(tr, idx) {
 // a lesson to play from its task `at`; the tasks are copies (Testing may change one)
 export function buildLesson(tr, idx, at = 0) {
   const { ls, tasks, groups } = planOf(tr, idx);
-  return { tr, idx, ls, tasks: tasks.map(t => ({ ...t })), groups, i: at, earned: 0 };
+  return { tr, idx, ls, tasks: tasks.map(t => ({ ...t })), groups, i: at, earned: 0, miss: 0 };
 }
-export let L = null;   // the running lesson: tasks, the U.current task index, coins earned since the last reward screen
+export let L = null;   // the running lesson: tasks, the U.current task index, coins earned since the last reward screen, the group's mistakes so far
 // the lesson from the stop the child tapped (its task `at`)
 export function startLesson(tr, idx, at = 0) {
   // past the last lesson, or past the free plan (subscription.md 3): the path, where the lock is
@@ -90,13 +90,15 @@ export function runTask() {
   const task = L.tasks[L.i];
   starters[task.t](task);
 }
-// the next task. The one just finished becomes a done stop (passTask); after the last task of a group comes the reward
-// screen (the owner, 2026-12-08: «после каждой группы»), and Play there goes on with the next group
+// the next task. The one just finished becomes a done stop (passTask). After the last task of a group come the group's
+// stars (the owner, 2026-12-08: stars at the end of a group), then the reward screen («после каждой группы»), and Play
+// there goes on with the next group. A lesson without groups is one group
 export function nextTask() {
   const was = L.tasks[L.i]; passTask(); L.i++;
   const now = L.tasks[L.i];
   if (now && now.g === was.g) { runTask(); return; }
-  endGroup();
+  groupStars(starsFor(L.miss)); L.miss = 0;
+  later(endGroup, GROUP_STARS_MS);
 }
 // the task just finished is done on the path if it is the one the path waits for, the next task of the lesson being
 // played; a child who leaves comes back to the task after it. A task played again, or one Testing opened, moves nothing
@@ -134,7 +136,7 @@ function rewardAlbum(theme) {
 // the cheapest sticker there is: the coins needed for Stick on the reward screen
 const CHEAPEST = Math.min(...Object.values(STICKERS).map(st => st.price));
 // the reward screen, after every group (the owner, 2026-12-08). After the last group it is the lesson's end too: the
-// lesson is done (it has no stars of its own: ui.js taskStars), and a first time gives the lesson's bonus (a game
+// lesson is done (it has no stars of its own; its groups have, at their ends: nextTask, ui.js groupStars), and a first time gives the lesson's bonus (a game
 // circle has none: its coins are the game's own)
 export function endGroup() {
   const lessonEnd = L.i >= L.tasks.length;

@@ -137,7 +137,7 @@ export function resetAll() { Profiles.wipe(); seal().then(() => location.reload(
 /* ================= progress ================= */
 export const isDone = (tr, i) => !!S.prog[tr][i];
 export { starsOf };
-// the stars a task earns and the words of a lesson: rules.js, shared with the admin's «Механика»
+// the stars a group earns and the words of a lesson: rules.js, shared with the admin's «Механика»
 export { starsFor, wordsOf } from './rules.js';
 export function nextIdx(tr) { const n = TRACKS[tr].lessons.length; for (let i = 0; i < n; i++) if (!isDone(tr, i)) return i; return n; }
 // where the child is on a track (the owner, 2026-12-08: «каждое задание - один кружок, остановка»): the lesson to play

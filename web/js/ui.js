@@ -41,17 +41,17 @@ export function confetti() {
 // three stars (SPEC 3.1): the earned ones lit, the rest dim
 export const starsHtml = n =>
   `<span class="stars" aria-label="${n} of 3 stars">${[0, 1, 2].map(i => `<span class="s ${i < n ? 'on' : 'off'}" style="--n:${i}">${I.star}</span>`).join('')}</span>`;
-// a task's stars, right after the right answer (the owner, 2026-12-07: stars only for a task, a lesson has none): on the
-// top edge of the answered card (`at`, stage pixels: where their bottom goes; a puzzle or a game, which ends with three,
-// rules.js starsFor: the middle of the screen), lit one by one with a pop each, the dim ones are what an answer with fewer
-// mistakes gives; gone before the next task. The timing is the css one (.taskstars)
-const STAR_POP0 = 150, STAR_STEP = 220, STARS_MS = 1700;
-export function taskStars(n, at = { x: 640, y: 340 }) {
-  const el = document.createElement('div'); el.className = 'taskstars'; el.innerHTML = starsHtml(n);
-  el.style.left = at.x + 'px'; el.style.top = at.y + 'px';
+// a group's stars, at its end (the owner, 2026-12-08: stars come at the end of a group, not after each task; a lesson has
+// none of its own): on a card in the middle of the screen, over the group's last task, lit one by one with a pop each;
+// the dim ones are what fewer mistakes give (rules.js starsFor). Gone before the group's reward screen: lessons.js
+// nextTask waits GROUP_STARS_MS. The timing is the css one (.grpstars)
+const STAR_POP0 = 200, STAR_STEP = 280;
+export const GROUP_STARS_MS = 2300;
+export function groupStars(n) {
+  const el = document.createElement('div'); el.className = 'grpstars'; el.innerHTML = starsHtml(n);
   frame.appendChild(el);
   for (let k = 0; k < n; k++) setTimeout(() => { if (el.isConnected) sfx.pop(); }, STAR_POP0 + k * STAR_STEP);
-  setTimeout(() => el.remove(), STARS_MS);
+  setTimeout(() => el.remove(), GROUP_STARS_MS);
 }
 // a firework burst at (x, y) of `parent` (stage pixels): the race's first place, a finished level
 const FW_COLORS = ['#ffd34d', '#ff8a3d', '#f0694c', '#5b9be0', '#7fd08a', '#d77fb6'];
