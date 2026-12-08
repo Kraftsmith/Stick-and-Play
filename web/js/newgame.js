@@ -12,6 +12,7 @@ export const fresh = () => ({
   stats: { tasks:0, correct:0, wrong:0, puzzles:0, pairs:0, lines:0, linesWords:0, races:0, raceWins:0, rains:0, words:{}, letters:{} },
   limit: 0, day: '', usedMs: 0,   // daily limit in minutes, 0 = none; only a parent sets it
   prog: null,     // track -> { lessonIdx: done mark } (1; older saves: stars 1..3, 'ok' | 'gold'; read with starsOf)
+  step: {},       // track -> { l: the lesson being played, i: its tasks done } (state.js stepOf; a stop on the path each)
   lastTrack: null,
   stickHint: false, // the hand on the album shelf was shown (features/stick.md 3)
   lastScene: null,  // the album the child opened last: Stick on the home screen opens it (features/stick.md 3)

@@ -43,8 +43,8 @@ export const starsHtml = n =>
   `<span class="stars" aria-label="${n} of 3 stars">${[0, 1, 2].map(i => `<span class="s ${i < n ? 'on' : 'off'}" style="--n:${i}">${I.star}</span>`).join('')}</span>`;
 // a group's stars, at its end (the owner, 2026-12-08: stars come at the end of a group, not after each task; a lesson has
 // none of its own): on a card in the middle of the screen, over the group's last task, lit one by one with a pop each;
-// the dim ones are what fewer mistakes give (rules.js starsFor). Gone when the next group starts: lessons.js nextTask
-// waits GROUP_STARS_MS. The timing is the css one (.grpstars)
+// the dim ones are what fewer mistakes give (rules.js starsFor). Gone before the group's reward screen: lessons.js
+// nextTask waits GROUP_STARS_MS. The timing is the css one (.grpstars)
 const STAR_POP0 = 200, STAR_STEP = 280;
 export const GROUP_STARS_MS = 2300;
 export function groupStars(n) {

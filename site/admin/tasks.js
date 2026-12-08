@@ -137,8 +137,9 @@ const TYPES = [
       { label: 'Поймал', screen: game('🧺', 'карточка в корзинке'), ask: GAME.rain.got(V, 'sheep') },
       { label: 'Все пойманы', screen: game('🎉', 'конфетти'), ask: done(V, [], P0) },
     ] },
-  { level: 'g', key: 'end', name: 'Конец урока', where: 'экран награды после каждого урока',
+  { level: 'g', key: 'end', name: 'Конец группы и урока', where: 'экран награды после каждой группы',
     rows: () => [
+      { label: 'Группа пройдена, урок дальше', screen: game('🪙', 'монеты группы'), ask: END.group(V, P0) },
       { label: 'Урок пройден', screen: game('🪙', 'монеты урока'), ask: END.lesson(V, false) },
       { label: 'Уровень пройден', screen: game('🎆', 'последний урок уровня'), ask: END.lesson(V, true) },
       { label: 'Монет хватает на стикер', screen: game('🪙', 'кнопка Stick'), ask: END.canBuy(V) },

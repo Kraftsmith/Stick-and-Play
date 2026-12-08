@@ -55,5 +55,7 @@ export const GAME = {
 // stars!"); then, when the coins are enough
 export const END = {
   lesson: (V, levelDone) => [V.cheer(levelDone ? 'levelDone' : 'lessonDone')],
+  // a group done, the lesson not yet (the reward screen after every group, 2026-12-08): praise, an id of PRAISE
+  group: (V, praiseId) => [V.cheer(praiseId)],
   canBuy: V => [V.cheer('canBuy')],
 };
