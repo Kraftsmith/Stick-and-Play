@@ -1,7 +1,8 @@
-// A lesson: its intro cards and task list, running the tasks one after another, the reward at the end.
+// A lesson: its tasks, one stop each on the path, run one after another from the stop the child tapped; the reward
+// screen after every group (a lesson without groups is one group).
 import { $ } from './stage.js';
 import { U } from './session.js';
-import { S, save, isDone, nextIdx, starsOf, known } from './state.js';
+import { S, save, isDone, nextIdx, stepOf, starsOf, known, praise, profileId } from './state.js';
 import { TRACKS, LEVELS, LETTERS, CHUNKS, WORD_INFO, SETS, STICKERS, ECON, pic, picOf, markWord } from './data.js';
 import { planLesson, letterPool as poolOfLetters, starsFor } from './rules.js';
 import { I } from './icons.js';
@@ -46,40 +47,68 @@ export function chunkIntro(ci) {
       <div class="lpics">${ws.map(([w, e]) => `<div>${picOf(w, e)}<small>${markWord(w, c)}</small></div>`).join('')}</div>`,
     speak: () => say(...SAY.chunkIntro(V, ci).ask) };
 }
-// a lesson to play: the tasks rules.js lays out for what this child knows, the intro cards drawn
-export function buildLesson(tr, idx) {
-  const { ls, intro, tasks, groups } = planLesson(tr, idx, known());
-  const cards = intro.map(c => c.w != null ? wordIntro(c.w) : c.li != null ? letterIntro(c.li) : chunkIntro(c.ci));
-  return { tr, idx, ls, intro: cards, tasks, groups, i: 0, earned: 0, miss: 0 };
+// The plan of a lesson: the tasks rules.js lays out for what this child knows. Every task is a stop on the path, shown
+// with its word's picture (the owner, 2026-12-08: «каждое задание - один кружок, остановка»), so the task played at a
+// stop must be the one it shows: the words rules.js picks by chance are picked with the lesson's own seed, and a plan
+// is kept while what the child has learned stays the same. The intro cards come first, as a task of their own (as in
+// a lesson of the spec), so they are a stop too.
+const plans = new Map();
+function seeded(seed, fn) {   // fn with Math.random giving a fixed sequence (mulberry32): rules.js and util.js draw from it
+  const r = Math.random; let a = seed >>> 0;
+  Math.random = () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  try { return fn(); } finally { Math.random = r; }
 }
-export let L = null;   // the running lesson: tasks, the U.current task index, coins earned, the group's mistakes so far
-export function startLesson(tr, idx) {
+const seedOf = s => [...s].reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 16777619), 2166136261);
+const introTask = c => c[0].w != null ? { t: 'intro', words: c.map(x => x.w) } : c[0].li != null ? { t: 'intro', li: c[0].li } : { t: 'intro', ci: c[0].ci };
+export function planOf(tr, idx) {
+  const K = known(), key = [profileId(), tr, idx, K.words.length, K.letters.length, K.chunks.length].join(':');
+  if (!plans.has(key)) {
+    const p = seeded(seedOf(tr + ':' + idx), () => planLesson(tr, idx, K));
+    plans.set(key, { ls: p.ls, groups: p.groups || null, tasks: [...(p.intro.length ? [introTask(p.intro)] : []), ...p.tasks] });
+  }
+  return plans.get(key);
+}
+// a lesson to play from its task `at`; the tasks are copies (Testing may change one)
+export function buildLesson(tr, idx, at = 0) {
+  const { ls, tasks, groups } = planOf(tr, idx);
+  return { tr, idx, ls, tasks: tasks.map(t => ({ ...t })), groups, i: at, earned: 0, miss: 0 };
+}
+export let L = null;   // the running lesson: tasks, the U.current task index, coins earned since the last reward screen, the group's mistakes so far
+// the lesson from the stop the child tapped (its task `at`)
+export function startLesson(tr, idx, at = 0) {
   // past the last lesson, or past the free plan (subscription.md 3): the path, where the lock is
   if (idx >= TRACKS[tr].lessons.length || lessonLocked(tr, idx)) { U.pathTr = tr; go('path'); return; }
   U.pathTr = tr; S.lastTrack = tr; save();
-  L = buildLesson(tr, idx);
-  if (L.intro.length) showIntro(L.intro, runTask); else runTask();
+  L = buildLesson(tr, idx, Math.max(0, Math.min(at, planOf(tr, idx).tasks.length - 1)));
+  runTask();
 }
 // the quiz, trace, puzzle, pairs, lines, race and rain modules register how each task type starts
 const starters = {};
 export function onTask(t, fn) { starters[t] = fn; }
 export function runTask() {
-  if (L.i >= L.tasks.length) return endLesson();
+  if (L.i >= L.tasks.length) return endGroup();
   const task = L.tasks[L.i];
   starters[task.t](task);
 }
-// the next task. After the last task of a group (the next one is of another group, or the lesson is over) the group's
-// stars come first (the owner, 2026-12-08: stars at the end of a group). A lesson without groups is one group: its stars
-// come after its last task, before the reward screen
+// the next task. The one just finished becomes a done stop (passTask). After the last task of a group come the group's
+// stars (the owner, 2026-12-08: stars at the end of a group), then the reward screen («после каждой группы»), and Play
+// there goes on with the next group. A lesson without groups is one group
 export function nextTask() {
-  const was = L.tasks[L.i]; L.i++;
+  const was = L.tasks[L.i]; passTask(); L.i++;
   const now = L.tasks[L.i];
   if (now && now.g === was.g) { runTask(); return; }
   groupStars(starsFor(L.miss)); L.miss = 0;
-  later(runTask, GROUP_STARS_MS);
+  later(endGroup, GROUP_STARS_MS);
 }
-// «Знакомство со словами» as a task of a lesson of the spec (level1.js), first in its group: the cards, then the next task
-onTask('intro', task => showIntro(task.words.map(wordIntro), nextTask));
+// the task just finished is done on the path if it is the one the path waits for, the next task of the lesson being
+// played; a child who leaves comes back to the task after it. A task played again, or one Testing opened, moves nothing
+function passTask() {
+  const s = stepOf(L.tr);
+  if (L.idx !== s.l || L.i !== s.i) return;
+  S.step[L.tr] = { l: L.idx, i: L.i + 1 }; save();
+}
+// «Знакомство со словами» (or the card of a letter, of a letter team): a task of its own, first in its group or lesson
+onTask('intro', task => showIntro(task.words ? task.words.map(wordIntro) : task.li != null ? [letterIntro(task.li)] : [chunkIntro(task.ci)], nextTask));
 // testing: open a lesson at its first task of one type; extra changes that task (a variant not on any path yet)
 export function startAt(tr, idx, t, extra) {
   closeOverlay(); U.pathTr = tr; L = buildLesson(tr, idx);
@@ -106,21 +135,26 @@ function rewardAlbum(theme) {
 }
 // the cheapest sticker there is: the coins needed for Stick on the reward screen
 const CHEAPEST = Math.min(...Object.values(STICKERS).map(st => st.price));
-export function endLesson() {
-  // a lesson has no stars of its own (its groups have, at their ends: nextTask, ui.js groupStars): the circle is done.
-  // A game circle has no first-time bonus (its coins are the game's own)
-  const isGame = L.ls.kind === 'game', first = !isDone(L.tr, L.idx) && !isGame;
+// the reward screen, after every group (the owner, 2026-12-08). After the last group it is the lesson's end too: the
+// lesson is done (it has no stars of its own; its groups have, at their ends: nextTask, ui.js groupStars), and a first time gives the lesson's bonus (a game
+// circle has none: its coins are the game's own)
+export function endGroup() {
+  const lessonEnd = L.i >= L.tasks.length;
+  const isGame = L.ls.kind === 'game', first = lessonEnd && !isDone(L.tr, L.idx) && !isGame;
   // the lesson that finishes the whole level for the first time (feedback 2026-11-17: "no effect, I did not notice
   // that level 2 opened"): a cup with the level's number over the reward card, rays and fireworks, its own line
   const len = TRACKS[L.tr].lessons.length, wasDone = nextIdx(L.tr) >= len;
-  S.prog[L.tr][L.idx] = starsOf(S.prog[L.tr][L.idx]) || 1;
-  // when a circle was last finished: Play on the home screen hops until the first one of the day (path.js playNudge).
+  if (lessonEnd) {
+    S.prog[L.tr][L.idx] = starsOf(S.prog[L.tr][L.idx]) || 1;
+    if (S.step[L.tr] && S.step[L.tr].l === L.idx) delete S.step[L.tr];
+  }
+  // when a group was last finished: Play on the home screen hops until the first one of the day (path.js playNudge).
   // A number among the counters, so the cloud merge keeps the later one (doc.js mergeDoc takes the larger)
   S.stats.lastLessonAt = Date.now();
   save();
-  const lvDone = !wasDone && nextIdx(L.tr) >= len, lvNo = LEVELS.findIndex(l => l[0] === L.tr) + 1;
+  const lvDone = lessonEnd && !wasDone && nextIdx(L.tr) >= len, lvNo = LEVELS.findIndex(l => l[0] === L.tr) + 1;
   confetti(); sfx.ok();
-  say(...END.lesson(V, lvDone));
+  say(...(lessonEnd ? END.lesson(V, lvDone) : END.group(V, praise())));
   if (first) { L.earned += ECON.lessonFirst; addCoins(ECON.lessonFirst, { x: 620, y: 360 }); }   // first-time lesson bonus
   const me = L;
   setTimeout(() => {
@@ -129,7 +163,7 @@ export function endLesson() {
     // one number, the whole balance (the top-bar counter, which the overlay hides). The lesson's coins are shown as an
     // addition: "+N" drops into it and the number runs up to the new total, so the child sees them join what was saved.
     // Stick shows up after that, when the total is enough for a sticker: no text, the voice says it.
-    const to = S.coins, from = Math.max(0, to - L.earned);
+    const to = S.coins, from = Math.max(0, to - L.earned); L.earned = 0;
     overlay(`${lvDone ? `<div class="lvwin"><div class="rays"></div><div class="lvcup">${I.trophy}<b>${lvNo}</b></div>
       <div class="lvname">${LEVELS[lvNo - 1][1]}</div></div>` : ''}
       <div class="total" id="total" title="Coins"><span class="c">${I.coin}</span><span id="totalN">${from}</span>
@@ -138,8 +172,8 @@ export function endLesson() {
         ${canBuy ? `<button class="btn to-stick later" id="tostick">${I.stick} Stick</button>` : ''}
         <button class="btn to-play" id="nextl">${I.play} Play</button>
       </div>`);
-    // only two choices: a sticker in the album, or the next lesson (the path, after the last one)
-    $('nextl').onclick = () => { closeOverlay(); if (hasNext) startLesson(L.tr, L.idx + 1); else go('path'); };
+    // only two choices: a sticker in the album, or on: the next group, the next lesson (the path, after the last one)
+    $('nextl').onclick = () => { closeOverlay(); if (!lessonEnd) runTask(); else if (hasNext) startLesson(L.tr, L.idx + 1, stepOf(L.tr).l === L.idx + 1 ? stepOf(L.tr).i : 0); else go('path'); };
     const ts = $('tostick'); if (ts) ts.onclick = () => { U.sceneId = rewardAlbum(L.ls.theme); go('album'); };
     // fireworks on both sides of the card, where the backdrop is empty
     if (lvDone) [[180, 220], [1100, 200], [230, 560], [1050, 540], [140, 390], [1140, 380], [300, 90], [980, 80]].forEach(([x, y], k) =>

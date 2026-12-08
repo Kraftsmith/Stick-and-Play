@@ -1,12 +1,13 @@
-// The lesson path: one line of lessons per level, scrolled sideways, centred on the current lesson.
+// The lesson path: one line of stops per level, a stop for every task of every lesson (the owner, 2026-12-08:
+// «каждое задание - один кружок, остановка»), scrolled sideways, centred on the task the child plays next.
 import { $, scale, rectIn } from './stage.js';
 import { U } from './session.js';
-import { S, save, nextIdx, levelOpen } from './state.js';
-import { TRACKS, LEVELS, THEMES, iconOf, picOf } from './data.js';
+import { S, save, nextIdx, stepOf, levelOpen } from './state.js';
+import { TRACKS, LEVELS, LETTERS, CHUNKS, iconOf, picOf, shapeIcon } from './data.js';
 import { I } from './icons.js';
 import { sfx } from './audio.js';
 import { go, onEnter } from './nav.js';
-import { startLesson } from './lessons.js';
+import { startLesson, planOf } from './lessons.js';
 import { Premium, lessonLocked } from './premium.js';
 import { openParent } from './parent.js';
 
@@ -23,8 +24,22 @@ function showLevel(tr, slide) {
   U.pathTr = tr; S.lastTrack = tr; save(); sfx.pop(); renderPath();
   if (slide) $('islands').querySelector('.pline').classList.add('slidein');
 }
+// What a stop shows: the picture of its word, its letter or letter team, its shape, or the game it is.
+// «Перетащи к тени» shows the picture as a shadow; «Знакомство» the first word's picture with a sparkle
+const RAIN = '<svg class="ic" viewBox="0 0 48 48" aria-hidden="true"><path d="M14 31a8 8 0 0 1 1-16 11 11 0 0 1 21 3 7 7 0 0 1-1 13z" fill="#8fb6dd"/><path d="M14 29a8 8 0 0 1 1-16 11 11 0 0 1 21 3 7 7 0 0 1-1 13z" fill="#dcefff"/><path d="M17 35l-2 6M25 35l-2 6M33 35l-2 6" stroke="#4f97dc" stroke-width="3.5" stroke-linecap="round"/></svg>';
+const txt = (s, cls = '') => `<span class="tx${s.length > 2 ? ' sm' : ''} ${cls}">${s}</span>`;   // a tracing stop: the letters hollow
+const GAMES = { pairs: I.pairs, lines: I.lines, race: I.race, rain: RAIN, odd: I.think };
+function stopIcon(tk) {
+  if (GAMES[tk.t]) return GAMES[tk.t];
+  if (tk.t === 'intro') return (tk.words ? picOf(tk.words[0]) : txt(tk.li != null ? LETTERS[tk.li][0] : CHUNKS[tk.ci][0])) + `<span class="bd">${I.sparkle}</span>`;
+  if (tk.t === 'pair') return `<span class="shd">${picOf(tk.w)}</span>`;
+  if (tk.t === 'trace') return tk.shape != null ? shapeIcon(tk.shape) : txt(tk.text || (tk.li != null ? LETTERS[tk.li][0] : tk.w[0].toUpperCase()), 'tr');
+  if (tk.t === 'find' || tk.t === 'first') return txt(LETTERS[tk.li][0]);
+  if (tk.t === 'chunk') return txt(CHUNKS[tk.ci][0]);
+  return picOf(tk.w, tk.e);   // pick, missing, puzzle
+}
 function renderPath() {
-  const T = TRACKS[U.pathTr], cur = nextIdx(U.pathTr);
+  const T = TRACKS[U.pathTr], cur = nextIdx(U.pathTr), step = stepOf(U.pathTr), plans = T.lessons.map((_, l) => planOf(U.pathTr, l));
   // the level on screen shows its name, the others only their number, so that many levels fit between the corner buttons
   $('ptitle').innerHTML = LEVELS.map(([tr, name], n) => { const on = tr === U.pathTr, open = levelOpen(tr);
     return `<button class="lvtab ${on ? 'on' : 'num'} ${open ? '' : 'locked'}" data-tr="${tr}" aria-label="${name}">${on ? name : n + 1}${open ? '' : `<span class="lk">${I.lock}</span>`}</button>`; }).join('');
@@ -33,9 +48,10 @@ function renderPath() {
     if (b.dataset.tr !== U.pathTr) showLevel(b.dataset.tr);
   });
   fitTabs();
-  // a single line of circles joined by connectors; a small theme tag sits above the first lesson of each theme.
-  // The last circle of a theme is its finish: bigger, in a chequered ring, with a cup that lights up when it is done,
-  // and a dotted gap leads from it to the next theme (feedback 2026-11-17: the end of a theme did not stand out)
+  // a single line of stops joined by connectors, short inside a group, longer between groups; a small theme tag sits
+  // above the first stop of each theme, the group's number (L.N) under the first stop of each group. A lesson without
+  // groups is one group. The last stop of a theme is its finish: bigger, in a chequered ring, with a cup that lights up
+  // when its lesson is done, and a dotted gap leads from it to the next theme (feedback 2026-11-17)
   const firstOf = {}; T.islands.forEach(is => firstOf[is.idx[0]] = is);
   const finish = new Set(T.islands.map(is => is.idx[is.idx.length - 1]));
   // a finished level ends in a button to the next one (features/next-level.md, 2026-12-03: "when a level ends, a button
@@ -46,29 +62,38 @@ function renderPath() {
   const nextBtn = toNext ? `<div class="conn gap done"></div><div class="lwrap nextlv">
       <div class="ttag">${toNext.set ? iconOf(toNext.set) : toNext.icon}<small>${nx[1]}</small></div>
       <button class="ln nextlv" id="nextlv" aria-label="${nx[1]}"><b>${lv + 2}</b></button></div>` : '';
-  $('islands').innerHTML = '<div class="pline">' + T.lessons.map((ls, i) => {
-    // the next lesson past the free twenty waits for a grown-up: a lock, not the orange circle (subscription.md 3)
-    const st = S.prog[U.pathTr][i], pay = !st && i === cur && lessonLocked(U.pathTr, i);
-    const cls = st ? 'done' : pay ? 'pay' : i === cur ? 'cur' : 'locked';
-    const is = firstOf[i], fin = finish.has(i);
-    return (i ? `<div class="conn ${finish.has(i - 1) ? 'gap' : ''} ${st ? 'done' : ''}"></div>` : '') +
-      `<div class="lwrap ${fin ? 'fin ' + cls : ''}">${is ? `<div class="ttag">${is.set ? iconOf(is.set) : is.icon}<small>${is.label}</small></div>` : ''}
-        ${fin ? `<div class="cup">${I.trophy}</div>` : ''}
-        <button class="ln ${cls} ${fin ? 'fin' : ''}" data-i="${i}">${ls.kind === 'words' ? picOf(THEMES[ls.theme][ls.part ? 4 : 0][0], ls.icon) : ls.icon}${pay ? `<span class="mk">${I.lock}</span>` : ''}</button></div>`;
-  }).join('') + nextBtn + '</div>';
-  // centre the U.current lesson (on a finished level, the next-level button: the scroll stops with it at the right edge)
-  const box = $('islands'), target = box.querySelector(toNext ? '#nextlv' : `.ln[data-i="${Math.min(cur, T.lessons.length - 1)}"]`);
+  let html = '';
+  plans.forEach(({ tasks, groups }, l) => {
+    const st = S.prog[U.pathTr][l], last = tasks.length - 1, is = firstOf[l], fin = finish.has(l);
+    // the stop the path waits for, past the free plan, waits for a grown-up: a lock, not the orange circle (subscription.md 3)
+    const pay = !st && l === cur && lessonLocked(U.pathTr, l);
+    tasks.forEach((tk, k) => {
+      const done = st || (l === cur && k < step.i), here = !st && l === cur && k === step.i;
+      const cls = done ? 'done' : here ? (pay ? 'pay' : 'cur') : 'locked', end = fin && k === last;
+      const G = k === 0 || tk.g !== tasks[k - 1].g ? (groups ? groups[tk.g].n : `${l + 1}.1`) : '';
+      if (l || k) html += `<div class="conn ${!k && finish.has(l - 1) ? 'gap' : G ? '' : 'in'} ${done ? 'done' : ''}"></div>`;
+      html += `<div class="lwrap ${end ? 'fin ' + cls : ''}">${is && !k ? `<div class="ttag">${is.set ? iconOf(is.set) : is.icon}<small>${is.label}</small></div>` : ''}
+        ${end ? `<div class="cup">${I.trophy}</div>` : ''}${G ? `<div class="gtag">${G}</div>` : ''}
+        <button class="ln ${cls} ${end ? 'fin' : ''}${tk.t === 'pair' ? ' shadow' : ''}" data-l="${l}" data-k="${k}">${stopIcon(tk).replace('<img ', '<img loading="lazy" ')}${here && pay ? `<span class="mk">${I.lock}</span>` : ''}</button></div>`;
+    });
+  });
+  $('islands').innerHTML = '<div class="pline">' + html + nextBtn + '</div>';
+  // centre the stop the child plays next (on a finished level, the next-level button: the scroll stops with it at the
+  // right edge; on a finished level with no next one, its last stop)
+  const box = $('islands'), endL = T.lessons.length - 1;
+  const target = box.querySelector(toNext ? '#nextlv' : cur <= endL ? `.ln[data-l="${cur}"][data-k="${step.i}"]` : `.ln[data-l="${endL}"][data-k="${plans[endL].tasks.length - 1}"]`);
   box.scrollLeft = target.parentElement.offsetLeft - box.clientWidth / 2 + target.offsetWidth / 2;
   if (toNext) $('nextlv').onclick = () => { if (!box._dragged) showLevel(nxTr, true); };
-  box.querySelectorAll('.ln[data-i]').forEach(b => b.onclick = () => {
+  box.querySelectorAll('.ln[data-l]').forEach(b => b.onclick = () => {
     if (box._dragged) return;
-    const i = +b.dataset.i;
     if (b.classList.contains('locked')) { sfx.no(); return; }
     // no price and no "buy" on the child's side: the lock calls the grown-up and leads to the parent lock
     if (b.classList.contains('pay')) { sfx.pop(); openParent('premium'); return; }
-    // a done lesson starts the new one: a child taps any circle just to play. Once the level is finished, it replays.
-    // ...unless the new one is locked: then the finished lesson itself is played again
-    sfx.pop(); startLesson(U.pathTr, cur < T.lessons.length && !lessonLocked(U.pathTr, cur) ? cur : i);
+    // a done stop goes on from the stop the path waits for: a child taps any circle just to play. Once the level is
+    // finished, the stop tapped is played again, on to the end of its group; so it is too while the next one is locked
+    sfx.pop();
+    if (cur <= endL && !lessonLocked(U.pathTr, cur)) startLesson(U.pathTr, cur, step.i);
+    else startLesson(U.pathTr, +b.dataset.l, +b.dataset.k);
   });
 }
 

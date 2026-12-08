@@ -1,5 +1,7 @@
 // Texts of Premium and the promo code (Specs/features/subscription.md 4, 5) in every language of the instructions. No DOM: the game's parent
 // zone and the family page of the site (features/account.md 3.10) show the same ones.
+// the Russian and Ukrainian word after a number: 1 (21, 31...), 2-4 (22-24...), the rest
+const slav = (n, one, few, many) => n % 10 === 1 && n % 100 !== 11 ? one : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? few : many;
 const T = {
   en: { tab: 'Unlock all',
     free: (d, n) => `Free plan: ${n} lessons and the first album. Lessons done: ${d} of ${n}.`,
@@ -17,7 +19,7 @@ const T = {
     line: 'I have a promo code', intro: 'Enter the code, then sign in with your e-mail: the free months are kept in your account.',
     next: 'Next', back: 'Back', cont: 'Continue', without: 'Continue without a code' },
   ru: { tab: 'Открыть всё',
-    free: (d, n) => `Бесплатный план: ${n} занятий и первый альбом. Пройдено занятий: ${d} из ${n}.`,
+    free: (d, n) => `Бесплатный план: ${n} ${slav(n, 'занятие', 'занятия', 'занятий')} и первый альбом. Пройдено занятий: ${d} из ${n}.`,
     premium: d => `Премиум открыт до ${d}.`, forever: 'Премиум открыт навсегда.', byCode: 'Открыт промокодом.',
     expired: d => `Премиум закончился ${d}. Всё, что ребёнок собрал, остаётся; новые занятия и новые стикеры закрыты.`,
     stale: 'Подключитесь к интернету, чтобы подтвердить Премиум.',
@@ -32,7 +34,7 @@ const T = {
     line: 'У меня есть промокод', intro: 'Введите код, затем войдите по e-mail: бесплатные месяцы сохранятся в вашем аккаунте.',
     next: 'Далее', back: 'Назад', cont: 'Продолжить', without: 'Продолжить без кода' },
   uk: { tab: 'Відкрити все',
-    free: (d, n) => `Безкоштовний план: ${n} занять і перший альбом. Пройдено занять: ${d} із ${n}.`,
+    free: (d, n) => `Безкоштовний план: ${n} ${slav(n, 'заняття', 'заняття', 'занять')} і перший альбом. Пройдено занять: ${d} із ${n}.`,
     premium: d => `Преміум відкрито до ${d}.`, forever: 'Преміум відкрито назавжди.', byCode: 'Відкрито промокодом.',
     expired: d => `Преміум закінчився ${d}. Усе, що дитина зібрала, залишається; нові заняття й нові стікери закриті.`,
     stale: 'Підключіться до інтернету, щоб підтвердити Преміум.',
