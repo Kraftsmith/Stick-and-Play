@@ -36,7 +36,7 @@ const pc = (cls, x, y, knobs = []) => ['o', 'f'].map(k => `<g class="${k} ${cls}
   + knobs.map(([cx, cy]) => `<circle cx="${cx}" cy="${cy}" r="6.5"/>`).join('') + '</g>').join('');
 const PUZZLE = '<svg class="pz" viewBox="0 0 100 100" aria-hidden="true">' + pc('y', 51, 18, [[66.5, 52]]) + pc('b', 18, 51)
   + '<rect class="gap" x="51" y="51" width="31" height="31" rx="4"/>' + pc('v', 18, 18, [[52, 33.5], [33.5, 52]])
-  + '<g transform="rotate(16 74 74) translate(9 7)">' + pc('p', 51, 51) + '</g></svg>';
+  + '<g transform="rotate(16 74 74) translate(9 7)">' + pc('p', 51, 51, [[82, 66.5], [66.5, 82]]) + '</g></svg>';
 const badge = (s, cls = '') => `<span class="bd ${cls}">${s}</span>`;
 const RAIN = '<svg class="ic" viewBox="0 0 48 48" aria-hidden="true"><path d="M14 31a8 8 0 0 1 1-16 11 11 0 0 1 21 3 7 7 0 0 1-1 13z" fill="#8fb6dd"/><path d="M14 29a8 8 0 0 1 1-16 11 11 0 0 1 21 3 7 7 0 0 1-1 13z" fill="#dcefff"/><path d="M17 35l-2 6M25 35l-2 6M33 35l-2 6" stroke="#4f97dc" stroke-width="3.5" stroke-linecap="round"/></svg>';
 const txt = (s, cls = '') => `<span class="tx${s.length > 2 ? ' sm' : ''} ${cls}">${s}</span>`;
