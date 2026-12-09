@@ -71,7 +71,8 @@ export function showQ(task) {
       ({ ask: phrase, after: Q.after } = SAY.find(V, task.li));
       P.innerHTML = spk;
     } else {
-      const [w, e] = one(LETTERS[task.li][1]);
+      // the word the plan named (the one its stop on the path shows); a task without one picks it here
+      const [w, e] = task.w ? [task.w, task.e] : one(LETTERS[task.li][1]);
       // the word first, then a whole question about it (phonics.md, rule 1): "…начинается слово? turtle" left the word
       // hanging after the question, and it asked for a sound while the cards are letters
       ({ ask: phrase, after: Q.after } = SAY.first(V, task.li, w));

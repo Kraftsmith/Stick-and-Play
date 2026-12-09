@@ -77,19 +77,39 @@
 .conn.gap.done { background: radial-gradient(circle, #9cc595 6px, transparent 7px) 0 50% / 30px 18px repeat-x; }
 .ttag { margin-bottom: 44px; padding: 16px 26px 14px; min-width: 150px; font-size: 64px; }
 .ttag small { font-size: 28px; }
-/* a stop for every task (path.js; the owner, 2026-12-08): a short connector inside a group, the group's number (L.N)
-   under its first stop; letters and words as text, «Перетащи к тени» as the picture's shadow, «Знакомство» with a
-   sparkle on its corner */
+/* a stop for every task (path.js; the owner, 2026-12-08): a short connector inside a group; what each stop shows is in path.js stopIcon */
 .conn.in { width: 34px; }
-.gtag { position: absolute; left: 50%; top: 100%; translate: -50% 0; margin-top: 28px; font-size: 30px; font-weight: 800; color: #a08a6a;
-  white-space: nowrap; pointer-events: none; }
-.lwrap.fin .gtag { margin-top: 46px; }
 .ln .tx { font-size: 96px; font-weight: 900; line-height: 1; }
 .ln .tx.sm { font-size: 56px; }
-.ln .tx.tr { -webkit-text-fill-color: transparent; -webkit-text-stroke: 5px currentColor; }
+/* «Обведи» (path.js TRACE): one icon for every tracing task — a dotted wave, its first half orange, a pencil */
+.ln .trx { width: 100%; height: 100%; overflow: visible; }
+.ln .trx path.d { fill: none; stroke: currentColor; stroke-width: 6; stroke-linecap: round; stroke-dasharray: .1 10; }
+.ln .trx path.o { fill: none; stroke: #e8833a; stroke-width: 9; stroke-linecap: round; }
 .ln .shd { display: grid; place-items: center; filter: brightness(0) opacity(.5); }
 .ln .bd { position: absolute; left: -12px; top: -14px; width: 62px; height: 62px; display: grid; place-items: center; font-size: 40px;
   background: #fffbe6; border-radius: 50%; box-shadow: 0 3px 0 #e5d49a; }
+/* «Первая буква»: the letter on the corner badge of its word's picture */
+/* «Найди букву», «Найди сочетание»: a speaker, in the gold of the quiz's sound button */
+/* «Знакомство» (path.js newCard): the letter on a new card; «Найди» (path.js FIND): three cards and a speaker */
+.ln .nc, .ln .fd { width: 100%; height: 100%; overflow: visible; }
+.ln .nc text, .ln .fd text { font-family: inherit; font-weight: 900; text-anchor: middle; dominant-baseline: central; }
+.ln .nc .cdr { fill: #fff; stroke: #e8833a; stroke-width: 4.5; }
+.ln .nc text { fill: currentColor; }
+.ln .nc .sp { fill: #ffc83d; stroke: #e0a21c; stroke-width: 1; stroke-linejoin: round; }
+.ln .fd .c { fill: #fff; }
+.ln .fd .c.on { stroke: #e8833a; stroke-width: 4; }
+.ln .fd .q { fill: #9db39d; }
+.ln .fd .q.on { fill: currentColor; }
+.ln .fd .spk { fill: #c98a1a; }
+.ln .fd .wv { fill: none; stroke: #c98a1a; stroke-width: 3.5; stroke-linecap: round; }
+/* «Пазл» (path.js PUZZLE): coloured pieces, the last one not yet in place */
+.ln .pz { width: 100%; height: 100%; overflow: visible; }
+.ln .pz .o { stroke-width: 5; stroke-linejoin: round; }
+.ln .pz .v { fill: #b994f2; stroke: #7d5cc4; } .ln .pz .y { fill: #ffc83d; stroke: #d99a13; }
+.ln .pz .b { fill: #7fc6f2; stroke: #3f8fc4; } .ln .pz .p { fill: #f39aab; stroke: #c9667a; }
+.ln .pz .f { stroke: none; }
+.ln .pz .gap { fill: #fff; fill-opacity: .45; stroke: #7da86a; stroke-width: 2.5; stroke-dasharray: 5 4; }
+.ln .bd.lt { font-size: 38px; font-weight: 900; line-height: 1; color: #7a5a3a; }
 /* the next level (features/next-level.md): at the end of a finished level, past the dotted gap, a circle the size of a
    finish in the orange of the current lesson, with the next level's number; it hops like the current finish */
 .lwrap.nextlv { margin-left: 6px; }
