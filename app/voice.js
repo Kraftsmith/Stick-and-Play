@@ -78,6 +78,8 @@ const SOUND_MODEL = process.env.VOICE_MODEL_SOUND || 'eleven_flash_v2';
 //   say, model - what is sent instead, and the model for it (a phoneme tag is read only by eleven_flash_v2 and eleven_turbo_v2)
 //   join       - [line, text]: the clip of another line, a pause of JOIN_PAUSE, then text rendered as a line of its own;
 //                [line] alone: a copy of that line's clip. The source line is rendered first, a re-render of it remakes these
+//   low        - Hz: the clip keeps only its longest run of loud frames whose spectrum centre is below this (keepLow);
+//                a take with less than 150 ms of it is rendered again
 //   take       - the line's own take: a new name for the clip (see TAKE)
 //   note       - why, shown in /admin/ ("Как должна звучать")
 // 2026-12-09, the letter team "ch": "ch." was sent as it is written, and Turbo v2.5 put a vowel before the sound (the clip
@@ -101,9 +103,19 @@ const CH_NOTE = 'Звук «ч» без гласной: не «much» и не «
 // "are" or "R"), the vowel of "car" and of the phrases "ar, as in car". The phoneme tag AA1 R on Flash v2 sounds the same,
 // but one take of three was a 90 ms click.
 const AR_NOTE = 'Короткое «ар», как в «car», а не протяжное «а-а-рррр» (звучало как мотор). Записано текстом «Are.».';
+// 2026-12-09, the letter team "ng": "ng." was two syllables ("en-gee"; heard as "Happy!"), "ng," and the phrases began
+// with a vowel ("nung", "No, as in ring"). No English word begins with this sound, and no model says it alone: in 28
+// renders (phoneme tags NG, NG NG NG and IPA ŋ on Flash v2 and Turbo v2, "Nng", "Nnnnggg", a context ending in "ri") every
+// one put a vowel before it ("ing", "ung"). The tag NG NG NG on Flash v2 gives the longest hum after that vowel, so the
+// clip keeps only the hum (keepLow, below): its run of frames with a low spectrum. The phrases are joined, as for "ch".
+const NG_NOTE = 'Звук «нг» — гудение носом, без гласной: не «эн-ги», не «инг». Модель не говорит этот звук отдельно (перед ним всегда гласная), поэтому из записи тега NG NG NG оставлено только гудение; фразы склеены из этого клипа, паузы и «As in …».';
 const EN_LINES = {
   ant: antCap(''), 'ant.': antCap('.'), 'ant!': antCap('!'),
   'ar.': { say: 'Are.', take: 2, note: AR_NOTE },
+  'ng.': { say: ph('NG NG NG', 'ng') + '.', model: SOUND_MODEL, low: 1100, take: 2, note: NG_NOTE },
+  'ng,': { join: ['ng.'], take: 2, note: NG_NOTE },
+  'ng, as in ring.': { join: ['ng.', 'As in ring.'], take: 2, note: NG_NOTE },
+  'ng, as in ring, and king.': { join: ['ng.', 'As in ring, and king.'], take: 2, note: NG_NOTE },
   'ch.': { say: ph('CH', 'ch') + '.', model: SOUND_MODEL, take: 2, note: CH_NOTE },
   'ch,': { join: ['ch.'], take: 2, note: CH_NOTE },
   'ch, as in chick.': { join: ['ch.', 'As in chick.'], take: 2, note: CH_NOTE },
@@ -274,6 +286,36 @@ async function tts(lang, text) {
   if (!r.ok) throw new Error(`${r.status} ${await r.text()}`);
   return Buffer.from(await r.arrayBuffer());
 }
+// low of EN_LINES: the longest run of loud 20 ms frames whose spectrum centre is below hz (a nasal hum, 0.6-0.9 kHz; a
+// vowel sits at 1.4 kHz and up, a hiss higher). Returns its length in seconds; with trim, the clip keeps only that run,
+// with 15 ms fades.
+const LOW_MIN = 0.15;
+function keepLow(f, hz, trim) {
+  const raw = pcmOf(f); if (!raw) return 0;
+  const fr = framesOf(raw), top = Math.max(...fr), BINS = FRAME >> 1;
+  const centre = i => {   // spectrum centre of frame i over the whole band (a plain DFT, Hann window)
+    let num = 0, den = 0;
+    for (let k = 1; k <= BINS; k++) {
+      let re = 0, im = 0;
+      for (let j = 0; j < FRAME; j++) { const x = raw[i * FRAME + j] * (0.5 - 0.5 * Math.cos(2 * Math.PI * j / FRAME)), w = 2 * Math.PI * k * j / FRAME; re += x * Math.cos(w); im -= x * Math.sin(w); }
+      const m = Math.hypot(re, im); num += m * k * RATE / FRAME; den += m;
+    }
+    return num / (den || 1);
+  };
+  let best = null, run = null;
+  fr.forEach((x, i) => {
+    if (x > top / 100 && centre(i) < hz) { run = run ? { from: run.from, to: i } : { from: i, to: i }; if (!best || run.to - run.from > best.to - best.from) best = { ...run }; }
+    else run = null;
+  });
+  const kept = best ? (best.to - best.from + 1) * FRAME / RATE : 0;
+  if (!trim || !best) return kept;
+  const from = best.from * FRAME / RATE, tmp = f + '.low.mp3';
+  const r = spawnSync('ffmpeg', ['-hide_banner', '-nostats', '-y', '-i', f, '-af', `atrim=start=${from.toFixed(3)}:end=${(from + kept).toFixed(3)},asetpts=PTS-STARTPTS,afade=t=in:d=0.015,afade=t=out:st=${(kept - 0.015).toFixed(3)}:d=0.015`,
+    '-ac', '1', '-ar', String(RATE), '-c:a', 'libmp3lame', '-b:a', '64k', tmp], { encoding: 'utf8' });
+  if (r.status !== 0) { try { fs.unlinkSync(tmp); } catch (e) {} throw new Error('ffmpeg could not trim ' + f); }
+  fs.renameSync(tmp, f);
+  return kept;
+}
 // a joined line of EN_LINES into f: the source line's clip (it must exist), a pause, the text rendered and levelled alone
 async function renderJoined(lang, text, f) {
   const [src, tail] = enHow(lang, text).join, srcF = path.join(OUT, file(lang + '|' + src));
@@ -355,6 +397,19 @@ async function renderJoined(lang, text, f) {
         // a clip (not English) with a breath in it is rendered again, up to four times; the last one is kept and trimmed
         let tries = 0;
         do { fs.writeFileSync(f, await tts(lang, text)); tries++; chars += text.length; } while (lang !== 'en' && tries < 4 && breathy(f));
+        // low (EN_LINES): only the hum is kept. Up to eight renders until one has LOW_MIN of it; the take with the most is
+        // kept and trimmed. With none long enough the clip is removed (the game then says nothing for it)
+        const low = (enHow(lang, text) || {}).low;
+        if (low) {
+          let best = { kept: keepLow(f, low), buf: fs.readFileSync(f) };
+          while (best.kept < LOW_MIN && tries < 8) {
+            fs.writeFileSync(f, await tts(lang, text)); tries++; chars += text.length;
+            const kept = keepLow(f, low); if (kept > best.kept) best = { kept, buf: fs.readFileSync(f) };
+          }
+          fs.writeFileSync(f, best.buf);
+          if (best.kept < LOW_MIN) { fs.unlinkSync(f); throw new Error(`at most ${best.kept.toFixed(2)} s of hum in ${tries} renders`); }
+          keepLow(f, low, true);
+        }
         const breath = lang !== 'en' && tries === 4 && breathy(f);
         level(f, lang); made++; process.stdout.write(`${lang} ${text}${tries > 1 ? `   (${tries} renders${breath ? ', still a breath: trimmed' : ''})` : ''}\n`);
       }
