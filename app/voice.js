@@ -74,9 +74,32 @@ const ARPABET = { s: 'S', a: 'AE1', t: 'T', p: 'P', i: 'IH1', n: 'N', m: 'M', d:
   b: 'B', f: 'F', l: 'L', j: 'JH', v: 'V', w: 'W', y: 'Y', z: 'Z', ks: 'K S' };
 const soundIn = text => (/^\/([a-z]+)\/$/.exec(text) || [])[1];
 const SOUND_MODEL = process.env.VOICE_MODEL_SOUND || 'eleven_flash_v2';
-const modelOf = (lang, text) => soundIn(text) ? SOUND_MODEL : LINE_MODEL[lang + '|' + text] || modelFor(lang);
-// what is sent to the model for a line: the line itself, or the phoneme tag of a sound
-const textFor = text => {
+// English lines a model reads wrong as they are written:
+//   say, model - what is sent instead, and the model for it (a phoneme tag is read only by eleven_flash_v2 and eleven_turbo_v2)
+//   join       - [line, text]: the clip of another line, a pause of JOIN_PAUSE, then text rendered as a line of its own;
+//                [line] alone: a copy of that line's clip. The source line is rendered first, a re-render of it remakes these
+//   take       - the line's own take: a new name for the clip (see TAKE)
+//   note       - why, shown in /admin/ ("Как должна звучать")
+// 2026-12-09, the letter team "ch": "ch." was sent as it is written, and Turbo v2.5 put a vowel before the sound (the clip
+// was heard as "much"); in "ch, as in chick" a vowel after it ("teach as in chick", "cheech"). A phoneme tag CH on Flash v2
+// gives the bare sound, but only as a line of its own: in 18 renders of the phrase with the tag (Flash v2, Turbo v2,
+// Arpabet and IPA, a comma, a full stop or a dash after it) the model said "chi" or "chuh". So the phrases are joined from
+// the clip of the sound and "As in ..." rendered alone. The tagged sound is a lottery (some takes are a 60 ms click): a
+// re-render (--redo) must be checked by ear or by its spectrum, see Specs/features/sounds.md 9.
+const ph = (arpabet, word) => `<phoneme alphabet="cmu-arpabet" ph="${arpabet}">${word}</phoneme>`;
+const JOIN_PAUSE = 0.3;
+const CH_NOTE = 'Звук «ч» без гласной: не «much» и не «чи». Звук — фонемный тег CH на Flash v2; во фразе после тега модель всегда добавляет гласную, поэтому фразы склеены из клипа «ch.», паузы и «As in …».';
+const EN_LINES = {
+  'ch.': { say: ph('CH', 'ch') + '.', model: SOUND_MODEL, take: 2, note: CH_NOTE },
+  'ch,': { join: ['ch.'], take: 2, note: CH_NOTE },
+  'ch, as in chick.': { join: ['ch.', 'As in chick.'], take: 2, note: CH_NOTE },
+  'ch, as in chick, and cheese.': { join: ['ch.', 'As in chick, and cheese.'], take: 2, note: CH_NOTE },
+};
+const enHow = (lang, text) => lang === 'en' && EN_LINES[text] || null;
+const modelOf = (lang, text) => soundIn(text) ? SOUND_MODEL : (enHow(lang, text) || {}).model || LINE_MODEL[lang + '|' + text] || modelFor(lang);
+// what is sent to the model for a line: the line itself, its say from EN_LINES, or the phoneme tag of a sound
+const textFor = (lang, text) => {
+  if (enHow(lang, text) && enHow(lang, text).say) return enHow(lang, text).say;
   const s = soundIn(text); if (!s) return text;
   if (!ARPABET[s]) throw new Error('no phonemes for ' + text);
   return `<phoneme alphabet="cmu-arpabet" ph="${ARPABET[s]}">${s}</phoneme>.`;
@@ -214,13 +237,19 @@ const key =([lang, text]) => lang + '|' + text;
 // clips get new names: browsers and the offline cache keep a clip for ever under its name and would go on playing the
 // old voice. 2 for Russian: the voice of 2026-11-14.
 const TAKE = { ru: 2 };
-// a single line recorded anew has a take of its own (take: in app/voice-ru.js), for the same reason
-const takeOf = k => { const i = k.indexOf('|'), lang = k.slice(0, i), take = (RU.LINES[k.slice(i + 1)] || {}).take; return lang === 'ru' && take ? take : TAKE[lang]; };
+// a single line recorded anew has a take of its own (take: in app/voice-ru.js, in EN_LINES), for the same reason
+const takeOf = k => {
+  const i = k.indexOf('|'), lang = k.slice(0, i), text = k.slice(i + 1);
+  return (lang === 'ru' ? (RU.LINES[text] || {}).take : (enHow(lang, text) || {}).take) || TAKE[lang];
+};
 const file = k => { const t = takeOf(k); return crypto.createHash('md5').update(t ? k + '|take' + t : k).digest('hex').slice(0, 10) + '.mp3'; };
-// what is sent to ElevenLabs for a line: tts() sends it, /admin/ shows it as "how it is recorded" (writeAdmin)
+// what is sent to ElevenLabs for a line: tts() sends it, /admin/ shows it as "how it is recorded" (writeAdmin). A joined
+// line (EN_LINES) sends only its text after the pause; a copy of another clip sends nothing (null).
 function requestOf(lang, text) {
+  const en = enHow(lang, text);
+  if (en && en.join) return en.join[1] ? requestOf(lang, en.join[1]) : null;
   const model = modelOf(lang, text), how = howOf(lang, text);
-  return { text: how ? how.say : textFor(text), model_id: model, ...(takesLanguageCode(model) ? { language_code: lang } : {}),
+  return { text: how ? how.say : textFor(lang, text), model_id: model, ...(takesLanguageCode(model) ? { language_code: lang } : {}),
     ...(model !== 'eleven_v3' && !soundIn(text) && CONTEXT[lang] ? { previous_text: how && how.prev || CONTEXT[lang] } : {}),
     ...(model !== 'eleven_v3' && how && (how.next || RU.TONE[how.tone]) ? { next_text: how.next || RU.TONE[how.tone] } : {}), voice_settings: settingsFor(model, lang, how) };
 }
@@ -230,6 +259,21 @@ async function tts(lang, text) {
   });
   if (!r.ok) throw new Error(`${r.status} ${await r.text()}`);
   return Buffer.from(await r.arrayBuffer());
+}
+// a joined line of EN_LINES into f: the source line's clip (it must exist), a pause, the text rendered and levelled alone
+async function renderJoined(lang, text, f) {
+  const [src, tail] = enHow(lang, text).join, srcF = path.join(OUT, file(lang + '|' + src));
+  if (!fs.existsSync(srcF)) throw new Error(`no clip of "${src}" to join`);
+  if (!tail) { fs.copyFileSync(srcF, f); return 0; }
+  const tmp = f + '.tail.mp3';
+  fs.writeFileSync(tmp, await tts(lang, text));
+  level(tmp, lang);
+  const mono = 'aresample=44100,aformat=channel_layouts=mono';
+  const r = spawnSync('ffmpeg', ['-hide_banner', '-nostats', '-y', '-i', srcF, '-f', 'lavfi', '-t', String(JOIN_PAUSE), '-i', 'anullsrc=r=44100:cl=mono', '-i', tmp,
+    '-filter_complex', `[0:a]${mono}[a];[1:a]${mono}[b];[2:a]${mono}[c];[a][b][c]concat=n=3:v=0:a=1`, '-c:a', 'libmp3lame', '-b:a', '64k', f], { encoding: 'utf8' });
+  fs.unlinkSync(tmp);
+  if (r.status !== 0) throw new Error('ffmpeg could not join: ' + (r.stderr || '').slice(-200));
+  return tail.length;
 }
 (async () => {
   const data = await import(pathToFileURL(path.join(WEB, 'js', 'data.js')).href);
@@ -247,9 +291,14 @@ async function tts(lang, text) {
   const voiceless = [...new Set(uniq.map(l => l[0]))].filter(l => !VOICES[l]);
   voiceless.forEach(l => console.log(`no voice for "${l}" in VOICES: its ${uniq.filter(x => x[0] === l).length} lines are read by the device's voice`));
   const todo = uniq.filter(l => VOICES[l[0]] && (!ONLY_LANG || l[0] === ONLY_LANG) && (redo ? redo.has(key(l)) : FORCE || !fs.existsSync(path.join(OUT, file(key(l))))));
-  console.log(`${uniq.length} lines, ${todo.length} to render`);
+  // a joined line (EN_LINES) is remade with its source line, and after it
+  const joinOf = l => (enHow(...l) || {}).join;
+  uniq.filter(l => joinOf(l) && !todo.includes(l) && todo.some(t => t[0] === l[0] && t[1] === joinOf(l)[0])).forEach(l => todo.push(l));
+  const joins = todo.filter(joinOf);
+  joins.forEach(l => todo.splice(todo.indexOf(l), 1));
+  console.log(`${uniq.length} lines, ${todo.length + joins.length} to render`);
   uniq.filter(l => l[0] === 'ru' && !howOf(...l)).forEach(l => console.log('no stresses and tone in app/voice-ru.js:', l[1]));
-  if (LIST) { todo.forEach(([lang, text]) => console.log(lang, text)); writeManifest(uniq); return; }
+  if (LIST) { [...todo, ...joins].forEach(([lang, text]) => console.log(lang, text)); writeManifest(uniq); return; }
   // --level: bring the clips that exist to one loudness, no API calls
   if (LEVEL) {
     let changed = 0;
@@ -298,6 +347,13 @@ async function tts(lang, text) {
       catch (e) { failed++; console.error('FAILED', lang, text, e.message.slice(0, 200)); }
     }
   }));
+  for (const [lang, text] of joins) {
+    try {
+      const f = path.join(OUT, file(lang + '|' + text));
+      chars += await renderJoined(lang, text, f);
+      level(f, lang); made++; console.log(`${lang} ${text}   (joined: ${enHow(lang, text).join.join(' + ')})`);
+    } catch (e) { failed++; console.error('FAILED', lang, text, e.message.slice(0, 200)); }
+  }
   const n = writeManifest(uniq);
   console.log(`made ${made} clips (${chars} chars), failed ${failed}, manifest ${n}`);
 })();
@@ -388,6 +444,11 @@ function writeAdmin(uniq) {
       if (how && how.next) e.cont = true;   // the start of a sentence: next_text is its continuation, not a tone
       if (take) e.take = take;
       if (lang === 'ru' && notes[text]) e.note = notes[text];
+      const en = enHow(lang, text);
+      if (en) {
+        if (en.note) e.note = en.note;
+        if (en.join) e.note = (e.note ? e.note + ' ' : '') + `Склеено: клип «${en.join[0]}»${en.join[1] ? `, пауза ${JOIN_PAUSE} с, «${en.join[1]}»` : ' (копия)'}.`;
+      }
     }
     return e;
   };
