@@ -2,12 +2,15 @@
 // Specs/features/level-1-lessons.md). A lesson is groups, a group is its tasks in the order of play, each with its words.
 // The game takes them as they are: which tasks, in which order, with which words is the spec's, not the game's choice.
 // What the spec leaves to the game: which two of the words a group's rules allow are the wrong pictures of a question,
-// and where the cards stand. Only themes the spec has written are here (Ферма, lessons 1–3); the other themes keep the
-// lessons of rules.js. No imports: plain data, read by data.js (the path) and rules.js (the tasks).
+// and where the cards stand. Only themes the spec has written are here (Ферма, lessons 1–3; Лес, lessons 4–6); the other
+// themes keep the lessons of rules.js. No imports: plain data, read by data.js (the path) and rules.js (the tasks).
 
 // the words of the farm in the groups that bring them in: 1.1, 1.2, 2.1
 const G11 = ['cow', 'pig', 'sheep', 'hen'], G12 = ['horse', 'rabbit', 'duck', 'goat'], G21 = ['dog', 'cat', 'tractor', 'unicorn'];
 const F8 = [...G11, ...G12], F12 = [...F8, ...G21];
+// the words of the forest in the groups that bring them in: 4.1, 4.2, 5.1
+const L41 = ['fox', 'bear', 'owl', 'deer'], L42 = ['hedgehog', 'wolf', 'mushroom', 'frog'], L51 = ['beaver', 'raccoon', 'butterfly', 'dragon'];
+const L8 = [...L41, ...L42], L12 = [...L8, ...L51];
 
 // a task of a group. 'shape' is the theme's shape to trace; the mini-games take exactly the words given
 const intro = (...w) => ({ t: 'intro', words: w });   // «Знакомство со словами»: no answer, always first in its group
@@ -15,7 +18,7 @@ const pick = w => ({ t: 'pick', w });                 // «Найди карти
 const pair = w => ({ t: 'pair', w });                 // «Перетащи к тени»
 const puzzle = w => ({ t: 'puzzle', w });             // «Пазл»
 const odd = (w, ...others) => ({ t: 'odd', w, with: others });   // «Найди лишнее»: w is the odd one among the others
-const shape = { t: 'shape' };                         // «Обведи фигуру»: the theme's shape (the farm's is the line)
+const shape = { t: 'shape' };                         // «Обведи фигуру»: the theme's shape (the farm's is the line, the forest's the circle)
 const pairs = (...w) => ({ t: 'pairs', words: w });   // «Парочки»: a pair of cards for every word
 const lines = (...w) => ({ t: 'lines', words: w });   // «Шарики»
 const rain = (...w) => ({ t: 'rain', words: w });     // «Дождь»: the voice names every word
@@ -74,6 +77,65 @@ export const SPEC_LESSONS = {
         pick('cow'), pair('goat'), odd('tractor', 'pig', 'sheep', 'goat'), puzzle('sheep'), pick('duck'), pair('cat'),
         pick('pig'), pair('horse'), pick('unicorn'), pair('hen'), pick('rabbit'), puzzle('tractor'), pick('sheep'),
         puzzle('duck'), pick('dog'), pair('cow'), pairs('pig', 'duck', 'dog', 'unicorn'), lines('cow', 'duck'), race(...F12)] },
+    ] },
+  ],
+  // Лес, lessons 4–6: the spec's lessons as suggested in the Google Doc on 2026-12-09 (not yet accepted there), built
+  // on the owner's ask of that day: «разбивай тему леса на уроки как ферму». The same build as the farm's: lesson 4 is
+  // like lesson 1, lesson 5 like lesson 2, lesson 6 like lesson 3; the theme's shape is the circle.
+  forest: [
+    { title: 'восемь слов леса', groups: [
+      { n: '4.1', title: 'fox, bear, owl, deer', wrong: L41, tasks: [
+        intro(...L41), pick('fox'), pair('bear'), pick('owl'), pair('deer'), puzzle('bear'), pick('deer'), pair('fox'),
+        pick('bear'), pair('owl'), pick('fox'), puzzle('deer'), pick('owl'), pairs(...L41), lines('fox', 'owl'), rain(...L41)] },
+      // the second round, after the puzzle, brings back the words of group 4.1 among the wrong pictures
+      { n: '4.2', title: 'hedgehog, wolf, mushroom, frog', wrong: L42, then: { from: 7, wrong: [...L42, ...L41] }, tasks: [
+        intro(...L42), pick('wolf'), pair('hedgehog'), pick('frog'), pair('mushroom'), puzzle('hedgehog'), pick('mushroom'),
+        pair('wolf'), pick('hedgehog'), pair('frog'), pick('wolf'), puzzle('mushroom'), pick('frog'),
+        pairs('mushroom', 'frog', 'fox', 'bear'), lines('wolf', 'frog'), race(...L42)] },
+      { n: '4.3', title: 'фигура темы и все восемь слов леса', wrong: L8, tasks: [
+        shape, pick('fox'), pair('hedgehog'), pick('bear'), pair('wolf'), pick('owl'), puzzle('mushroom'), pair('deer'),
+        pick('frog'), shape, pair('fox'), pick('hedgehog'), puzzle('bear'), pick('wolf'), pair('owl'), pick('deer'), pair('frog'),
+        pick('mushroom'), pairs('fox', 'owl', 'wolf', 'mushroom'), lines('bear', 'frog'), rain(...L8)] },
+      { n: '4.4', title: 'все восемь слов леса и гонки', wrong: L8, tasks: [
+        pick('bear'), pair('owl'), pick('hedgehog'), pair('fox'), pick('frog'), pair('deer'), puzzle('wolf'), pick('owl'),
+        odd('mushroom', 'fox', 'bear', 'deer'), pair('hedgehog'), pick('fox'), pair('frog'), pick('deer'), puzzle('mushroom'),
+        pair('bear'), pick('wolf'), pairs('bear', 'deer', 'hedgehog', 'wolf'), lines('fox', 'deer'), race(...L8)] },
+    ] },
+    { title: 'ещё четыре слова леса', groups: [
+      { n: '5.1', title: 'beaver, raccoon, butterfly, dragon', wrong: L51, tasks: [
+        intro(...L51), pick('beaver'), pair('raccoon'), pick('butterfly'), pair('dragon'), puzzle('raccoon'), pick('dragon'),
+        pair('beaver'), pick('raccoon'), pair('butterfly'), pick('beaver'), puzzle('dragon'), pick('butterfly'), pairs(...L51),
+        lines('beaver', 'dragon'), rain(...L51)] },
+      { n: '5.2', title: 'beaver, raccoon, butterfly, dragon и fox, bear, owl, deer', wrong: [...L51, ...L41], tasks: [
+        pick('beaver'), pair('fox'), pick('butterfly'), pair('bear'), pick('owl'), pair('raccoon'), pick('deer'), puzzle('dragon'),
+        pair('beaver'), pick('fox'), pair('butterfly'), pick('bear'), puzzle('owl'), pick('raccoon'), pair('deer'), pick('dragon'),
+        pairs('raccoon', 'dragon', 'fox', 'owl'), lines('bear', 'deer'), race(...L51, ...L41)] },
+      { n: '5.3', title: 'фигура темы, beaver, raccoon, butterfly, dragon и hedgehog, wolf, mushroom, frog', wrong: [...L51, ...L42], tasks: [
+        shape, pick('raccoon'), pair('hedgehog'), pick('dragon'), pair('wolf'), pick('mushroom'), pair('beaver'), pick('frog'),
+        puzzle('butterfly'), pair('raccoon'), pick('hedgehog'), pair('dragon'), pick('wolf'), puzzle('mushroom'), pick('beaver'),
+        pair('frog'), pick('butterfly'), pairs('hedgehog', 'mushroom', 'beaver', 'butterfly'), lines('wolf', 'frog'), rain(...L51, ...L42)] },
+      { n: '5.4', title: 'все двенадцать слов леса и гонки', wrong: L12, tasks: [
+        pick('fox'), pair('raccoon'), pick('hedgehog'), pair('owl'), pick('dragon'), pair('wolf'), pick('bear'), pair('butterfly'),
+        puzzle('deer'), pick('frog'), pair('beaver'), pick('raccoon'), odd('mushroom', 'owl', 'wolf', 'beaver'), pair('fox'),
+        pick('butterfly'), pair('hedgehog'), pick('wolf'), puzzle('dragon'), pick('owl'), pair('deer'), pick('beaver'), pair('frog'),
+        pick('mushroom'), pair('bear'), pairs('bear', 'frog', 'raccoon', 'dragon'), lines('owl', 'wolf'), race(...L12)] },
+    ] },
+    { title: 'повторение леса', groups: [
+      { n: '6.1', title: 'fox, bear, owl, deer', wrong: L12, tasks: [
+        pick('fox'), pair('bear'), pick('owl'), puzzle('deer'), pick('bear'), pair('owl'), pick('deer'), puzzle('fox'),
+        pairs(...L41), lines('bear', 'owl'), rain(...L41)] },
+      { n: '6.2', title: 'hedgehog, wolf, mushroom, frog', wrong: L12, tasks: [
+        pick('wolf'), pair('hedgehog'), pick('frog'), puzzle('mushroom'), pick('hedgehog'), puzzle('wolf'), pick('mushroom'),
+        pair('frog'), pairs(...L42), lines('wolf', 'frog'), race(...L42)] },
+      { n: '6.3', title: 'фигура темы и beaver, raccoon, butterfly, dragon', wrong: L12, tasks: [
+        shape, pick('beaver'), puzzle('dragon'), pick('raccoon'), pair('butterfly'), pick('dragon'), pair('beaver'), pick('butterfly'),
+        puzzle('raccoon'), pairs(...L51), lines('beaver', 'dragon'), rain(...L51)] },
+      { n: '6.4', title: 'все двенадцать слов леса и гонки', wrong: L12, tasks: [
+        pick('owl'), pair('dragon'), pick('wolf'), pair('fox'), pick('butterfly'), pair('deer'), pick('hedgehog'), pair('raccoon'),
+        pick('bear'), pair('frog'), odd('mushroom', 'bear', 'deer', 'raccoon'), puzzle('beaver'), pick('fox'), pair('wolf'),
+        pick('raccoon'), pair('butterfly'), pick('frog'), pair('owl'), pick('deer'), puzzle('mushroom'), pick('dragon'),
+        pair('hedgehog'), pick('beaver'), pair('bear'), pairs('fox', 'hedgehog', 'butterfly', 'dragon'), lines('owl', 'deer'),
+        race(...L12)] },
     ] },
   ],
 };

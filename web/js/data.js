@@ -44,7 +44,7 @@ export const iconOf = s => s.img ? pic(s) : s.icon;
 export const STICKER_N = Object.keys(STICKERS).length;
 
 // Vocabulary: 8 themes × 8 words, studied in this order (the same order as the albums). The lessons of the spec
-// (level1.js) teach the theme's rare and special stickers too: the farm has 12 words.
+// (level1.js) teach the theme's rare and special stickers too: the farm and the forest have 12 words each.
 export const THEME_ORDER = SETS.map(s => s.id);
 export const THEME_META = Object.fromEntries(SETS.map(s => [s.id, [s.icon, s.name]]));
 export const THEMES = Object.fromEntries(SETS.map(s => [s.id, s.items.slice(0, 8).map(([e, w]) => [w, e])]));
@@ -129,11 +129,12 @@ export function mkTrack(title, sayTxt, islands) {
 // a game on the path: its own circle right after the lesson it belongs to (SPEC 3.1)
 const game = (g, of) => ({ kind: 'game', game: g, of, theme: of.theme, level: of.level, icon: I[g] });
 // Level 1: words only (decided 2026-11-13: letters are too early here).
-// A theme the spec has written (level1.js SPEC_LESSONS: the farm) has the spec's lessons: groups of tasks with the games
+// A theme the spec has written (level1.js SPEC_LESSONS: the farm, the forest) has the spec's lessons: groups of tasks with the games
 // among them, no game circles of their own (Specs/features/level-1-lessons.md). The other themes, until their spec comes,
 // are as in 0.8.2: 5 lessons and a game after each: words 1–4, pairs, the theme's shape, lines, words 5–8, pairs, the
 // shape again, lines, review, race. Progress is stored by circle number: the farm's 10 circles became 3 in 0.8.3 and
-// doc.js moveFarm moved the saved progress (document format 3, state.js progV 4).
+// doc.js moveFarm moved the saved progress (document format 3, state.js progV 4); the forest's became 3 in 0.9.1,
+// doc.js moveForest (document format 4, progV 5).
 export const PZ_LEVEL_BY_THEME = [1, 1, 2, 2, 2, 3, 3, 3];
 // a lesson of the spec: its first new word is its picture on the path; a lesson with no new words is a review
 function specLesson(t, ti, level, spec, n) {
