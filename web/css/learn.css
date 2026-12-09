@@ -107,6 +107,13 @@
 .ln .fd .q.on { fill: currentColor; }
 .ln .fd .spk { fill: #c98a1a; }
 .ln .fd .wv { fill: none; stroke: #c98a1a; stroke-width: 3.5; stroke-linecap: round; }
+/* «Пазл» (path.js PUZZLE): coloured pieces, the last one not yet in place */
+.ln .pz { width: 100%; height: 100%; overflow: visible; }
+.ln .pz .o { stroke-width: 5; stroke-linejoin: round; }
+.ln .pz .v { fill: #b994f2; stroke: #7d5cc4; } .ln .pz .y { fill: #ffc83d; stroke: #d99a13; }
+.ln .pz .b { fill: #7fc6f2; stroke: #3f8fc4; } .ln .pz .p { fill: #f39aab; stroke: #c9667a; }
+.ln .pz .f { stroke: none; }
+.ln .pz .gap { fill: #fff; fill-opacity: .45; stroke: #7da86a; stroke-width: 2.5; stroke-dasharray: 5 4; }
 .ln .bd.lt { font-size: 38px; font-weight: 900; line-height: 1; color: #7a5a3a; }
 /* the next level (features/next-level.md): at the end of a finished level, past the dotted gap, a circle the size of a
    finish in the orange of the current lesson, with the next level's number; it hops like the current finish */

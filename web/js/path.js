@@ -27,8 +27,16 @@ function showLevel(tr, slide) {
 // What a stop shows: the picture of its word, its letter or letter team, its shape, or the game it is.
 // «Перетащи к тени» shows the picture as a shadow; «Знакомство» of words the first word's picture with a sparkle. Two stops in a
 // row on one word must not look the same (the owner, 2026-12-08, of «Пропущенные буквы» king then «Пазл» king: «сечас
-// это выглядит как 2 одинаковых задания»): «Пазл» wears a puzzle piece on its corner, «Первая буква» its letter on its word's picture
-const PIECE = '<svg class="ic" viewBox="0 0 48 48" aria-hidden="true"><path d="M8 15h9a4.5 4.5 0 1 1 8 0h11v9a4.5 4.5 0 1 1 0 8v10H8z" fill="#b994f2" stroke="#7d5cc4" stroke-width="2.5" stroke-linejoin="round"/></svg>';
+// это выглядит как 2 одинаковых задания»): «Первая буква» its letter on its word's picture
+// «Пазл»: one icon for every puzzle, whatever its picture — coloured pieces, three in place and the last one not yet
+// (the owner chose it of two, 2026-12-09, of «Каких букв не хватает?» shell and «Пазл» shell side by side: «давай изменим
+// иконки тут, они сейчас одинаковые»; before, the word's picture with a puzzle piece on its corner). A piece is a square
+// with knobs; each is drawn twice, outline then fill, so that the knobs join the square
+const pc = (cls, x, y, knobs = []) => ['o', 'f'].map(k => `<g class="${k} ${cls}"><rect x="${x}" y="${y}" width="31" height="31" rx="4"/>`
+  + knobs.map(([cx, cy]) => `<circle cx="${cx}" cy="${cy}" r="6.5"/>`).join('') + '</g>').join('');
+const PUZZLE = '<svg class="pz" viewBox="0 0 100 100" aria-hidden="true">' + pc('y', 51, 18, [[66.5, 52]]) + pc('b', 18, 51)
+  + '<rect class="gap" x="51" y="51" width="31" height="31" rx="4"/>' + pc('v', 18, 18, [[52, 33.5], [33.5, 52]])
+  + '<g transform="rotate(16 74 74) translate(9 7)">' + pc('p', 51, 51) + '</g></svg>';
 const badge = (s, cls = '') => `<span class="bd ${cls}">${s}</span>`;
 const RAIN = '<svg class="ic" viewBox="0 0 48 48" aria-hidden="true"><path d="M14 31a8 8 0 0 1 1-16 11 11 0 0 1 21 3 7 7 0 0 1-1 13z" fill="#8fb6dd"/><path d="M14 29a8 8 0 0 1 1-16 11 11 0 0 1 21 3 7 7 0 0 1-1 13z" fill="#dcefff"/><path d="M17 35l-2 6M25 35l-2 6M33 35l-2 6" stroke="#4f97dc" stroke-width="3.5" stroke-linecap="round"/></svg>';
 const txt = (s, cls = '') => `<span class="tx${s.length > 2 ? ' sm' : ''} ${cls}">${s}</span>`;
@@ -63,7 +71,7 @@ function stopIcon(tk) {
   if (tk.t === 'first' && tk.w) return picOf(tk.w, tk.e) + badge(LETTERS[tk.li][0], 'lt');
   if (tk.t === 'find' || tk.t === 'chunk') return FIND;
   if (tk.t === 'first') return txt(LETTERS[tk.li][0]);
-  if (tk.t === 'puzzle') return picOf(tk.w, tk.e) + badge(PIECE);
+  if (tk.t === 'puzzle') return PUZZLE;
   return picOf(tk.w, tk.e);   // pick, missing
 }
 function renderPath() {
