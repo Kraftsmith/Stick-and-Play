@@ -96,8 +96,14 @@ const antCap = p => ({ say: 'Ant' + p, take: 2, note: ANT_NOTE });
 const ph =(arpabet, word) => `<phoneme alphabet="cmu-arpabet" ph="${arpabet}">${word}</phoneme>`;
 const JOIN_PAUSE = 0.3;
 const CH_NOTE = 'Звук «ч» без гласной: не «much» и не «чи». Звук — фонемный тег CH на Flash v2; во фразе после тега модель всегда добавляет гласную, поэтому фразы склеены из клипа «ch.», паузы и «As in …».';
+// 2026-12-09, the letter team "ar": "ar." came out as a drawn-out growl, 1.1 s of voice (the owner: "the sound of a car");
+// speech recognition heard no word in it. "Are." on Turbo v2.5 gave a short /ar/ in 3 renders of 3 (0.43 s, heard as
+// "are" or "R"), the vowel of "car" and of the phrases "ar, as in car". The phoneme tag AA1 R on Flash v2 sounds the same,
+// but one take of three was a 90 ms click.
+const AR_NOTE = 'Короткое «ар», как в «car», а не протяжное «а-а-рррр» (звучало как мотор). Записано текстом «Are.».';
 const EN_LINES = {
   ant: antCap(''), 'ant.': antCap('.'), 'ant!': antCap('!'),
+  'ar.': { say: 'Are.', take: 2, note: AR_NOTE },
   'ch.': { say: ph('CH', 'ch') + '.', model: SOUND_MODEL, take: 2, note: CH_NOTE },
   'ch,': { join: ['ch.'], take: 2, note: CH_NOTE },
   'ch, as in chick.': { join: ['ch.', 'As in chick.'], take: 2, note: CH_NOTE },
