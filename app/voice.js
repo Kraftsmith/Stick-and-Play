@@ -74,9 +74,73 @@ const ARPABET = { s: 'S', a: 'AE1', t: 'T', p: 'P', i: 'IH1', n: 'N', m: 'M', d:
   b: 'B', f: 'F', l: 'L', j: 'JH', v: 'V', w: 'W', y: 'Y', z: 'Z', ks: 'K S' };
 const soundIn = text => (/^\/([a-z]+)\/$/.exec(text) || [])[1];
 const SOUND_MODEL = process.env.VOICE_MODEL_SOUND || 'eleven_flash_v2';
-const modelOf = (lang, text) => soundIn(text) ? SOUND_MODEL : LINE_MODEL[lang + '|' + text] || modelFor(lang);
-// what is sent to the model for a line: the line itself, or the phoneme tag of a sound
-const textFor = text => {
+// English lines a model reads wrong as they are written:
+//   say, model - what is sent instead, and the model for it (a phoneme tag is read only by eleven_flash_v2 and eleven_turbo_v2)
+//   join       - [line, text]: the clip of another line, a pause of JOIN_PAUSE, then text rendered as a line of its own;
+//                [line] alone: a copy of that line's clip. The source line is rendered first, a re-render of it remakes these
+//   last       - true: the clip keeps only the release at the end of the word, after the silence of its closure (the K of
+//                "Duck."); a take with less than min of it is rendered again
+//   low, high  - Hz: the clip keeps only its longest run of loud frames whose spectrum centre is below low (a hum) or
+//                above high (a burst and its puff) (keepBand); a take with less of it than min (seconds, 0.15 if not given)
+//                is rendered again
+//   take       - the line's own take: a new name for the clip (see TAKE)
+//   note       - why, shown in /admin/ ("Как должна звучать")
+// 2026-12-09, the letter team "ch": "ch." was sent as it is written, and Turbo v2.5 put a vowel before the sound (the clip
+// was heard as "much"); in "ch, as in chick" a vowel after it ("teach as in chick", "cheech"). A phoneme tag CH on Flash v2
+// gives the bare sound, but only as a line of its own: in 18 renders of the phrase with the tag (Flash v2, Turbo v2,
+// Arpabet and IPA, a comma, a full stop or a dash after it) the model said "chi" or "chuh". So the phrases are joined from
+// the clip of the sound and "As in ..." rendered alone. The tagged sound is a lottery (some takes are a 60 ms click): a
+// re-render (--redo) must be checked by ear or by its spectrum, see Specs/features/sounds.md 9.
+// 2026-12-03, "ant": the three clips said "anti", "on it", "can't" ("Find the ant!" was right). Out of 47 renders more,
+// scored by speech recognition (two Whisper models, "ant" against "and", "aunt", "anti", "can't"...): "ant" in small
+// letters on Turbo v2.5 is a lottery ("anti", "aunt", "can't"), Flash v2.5 no better; a phoneme tag (Turbo v2, Flash v2)
+// gives one syllable but a weak final T, heard as "and"; "Ant" with a capital on Turbo v2.5 came out right in 6 of 18.
+// The clips are the takes both models heard as "ant". A render anew (--force, --redo) must be checked the same way.
+const ANT_NOTE = 'Слово «ant», не «anti», «aunt» или «can’t». С большой буквы «Ant» на Turbo v2.5 выходит верно примерно в трети дублей; взяты дубли, которые Whisper слышит как «ant».';
+const antCap = p => ({ say: 'Ant' + p, take: 2, note: ANT_NOTE });
+const ph =(arpabet, word) => `<phoneme alphabet="cmu-arpabet" ph="${arpabet}">${word}</phoneme>`;
+const JOIN_PAUSE = 0.3;
+const CH_NOTE = 'Звук «ч» без гласной: не «much» и не «чи». Звук — фонемный тег CH на Flash v2; во фразе после тега модель всегда добавляет гласную, поэтому фразы склеены из клипа «ch.», паузы и «As in …».';
+// 2026-12-09, the letter team "ar": "ar." came out as a drawn-out growl, 1.1 s of voice (the owner: "the sound of a car");
+// speech recognition heard no word in it. "Are." on Turbo v2.5 gave a short /ar/ in 3 renders of 3 (0.43 s, heard as
+// "are" or "R"), the vowel of "car" and of the phrases "ar, as in car". The phoneme tag AA1 R on Flash v2 sounds the same,
+// but one take of three was a 90 ms click.
+const AR_NOTE = 'Короткое «ар», как в «car», а не протяжное «а-а-рррр» (звучало как мотор). Записано текстом «Are.».';
+// 2026-12-09, the letter team "ng": "ng." was two syllables ("en-gee"; heard as "Happy!"), "ng," and the phrases began
+// with a vowel ("nung", "No, as in ring"). No English word begins with this sound, and no model says it alone: in 28
+// renders (phoneme tags NG, NG NG NG and IPA ŋ on Flash v2 and Turbo v2, "Nng", "Nnnnggg", a context ending in "ri") every
+// one put a vowel before it ("ing", "ung"). The tag NG NG NG on Flash v2 gives the longest hum after that vowel, so the
+// clip keeps only the hum (keepBand, below): its run of frames with a low spectrum. The phrases are joined, as for "ch".
+const NG_NOTE = 'Звук «нг» — гудение носом, без гласной: не «эн-ги», не «инг». Модель не говорит этот звук отдельно (перед ним всегда гласная), поэтому из записи тега NG NG NG оставлено только гудение; фразы склеены из этого клипа, паузы и «As in …».';
+// 2026-12-09, the letter team "ck": "k." was the letter's name, "kay" (300 ms of vowel; heard as "K"), and so were "k,"
+// and the phrases ("K as in duck"). The phoneme tag K (Flash v2, Turbo v2) gives no burst: the puff rises over 200 ms and
+// a whispered vowel follows, in 8 renders of 8, more a "khh" than a K. A word that begins with K has the burst: "Key." on
+// Turbo v2.5 starts with it, then 110-125 ms of puff, then the vowel; the owner heard that K as wrong (before "ee" it is
+// fronted, a hissing "ky"). Of four K's cut from words (the end of "Duck.", the start of "Cook.", "Car.", and the tag
+// with a short whispered vowel) the owner chose the end of "Duck." (2026-12-09): the release after the closure, about
+// 75 ms, sharp. The clip keeps only that release (last). The phrases are joined, as for "ch".
+const K_NOTE = 'Звук «к», короткий и резкий, без гласной: не «кей» (название буквы), не «кə» и не шипящее «кь». Взят из конца слова «Duck» — владелец выбрал его из четырёх вариантов 2026-12-09; фразы склеены из этого клипа, паузы и «As in …».';
+const EN_LINES = {
+  ant: antCap(''), 'ant.': antCap('.'), 'ant!': antCap('!'),
+  'ar.': { say: 'Are.', take: 2, note: AR_NOTE },
+  'k.': { say: 'Duck.', last: true, min: 0.05, take: 3, note: K_NOTE },
+  'k,': { join: ['k.'], take: 3, note: K_NOTE },
+  'k, as in duck.': { join: ['k.', 'As in duck.'], take: 3, note: K_NOTE },
+  'k, as in duck, and clock.': { join: ['k.', 'As in duck, and clock.'], take: 3, note: K_NOTE },
+  'ng.': { say: ph('NG NG NG', 'ng') + '.', model: SOUND_MODEL, low: 1100, take: 2, note: NG_NOTE },
+  'ng,': { join: ['ng.'], take: 2, note: NG_NOTE },
+  'ng, as in ring.': { join: ['ng.', 'As in ring.'], take: 2, note: NG_NOTE },
+  'ng, as in ring, and king.': { join: ['ng.', 'As in ring, and king.'], take: 2, note: NG_NOTE },
+  'ch.': { say: ph('CH', 'ch') + '.', model: SOUND_MODEL, take: 2, note: CH_NOTE },
+  'ch,': { join: ['ch.'], take: 2, note: CH_NOTE },
+  'ch, as in chick.': { join: ['ch.', 'As in chick.'], take: 2, note: CH_NOTE },
+  'ch, as in chick, and cheese.': { join: ['ch.', 'As in chick, and cheese.'], take: 2, note: CH_NOTE },
+};
+const enHow = (lang, text) => lang === 'en' && EN_LINES[text] || null;
+const modelOf = (lang, text) => soundIn(text) ? SOUND_MODEL : (enHow(lang, text) || {}).model || LINE_MODEL[lang + '|' + text] || modelFor(lang);
+// what is sent to the model for a line: the line itself, its say from EN_LINES, or the phoneme tag of a sound
+const textFor = (lang, text) => {
+  if (enHow(lang, text) && enHow(lang, text).say) return enHow(lang, text).say;
   const s = soundIn(text); if (!s) return text;
   if (!ARPABET[s]) throw new Error('no phonemes for ' + text);
   return `<phoneme alphabet="cmu-arpabet" ph="${ARPABET[s]}">${s}</phoneme>.`;
@@ -214,13 +278,19 @@ const key =([lang, text]) => lang + '|' + text;
 // clips get new names: browsers and the offline cache keep a clip for ever under its name and would go on playing the
 // old voice. 2 for Russian: the voice of 2026-11-14.
 const TAKE = { ru: 2 };
-// a single line recorded anew has a take of its own (take: in app/voice-ru.js), for the same reason
-const takeOf = k => { const i = k.indexOf('|'), lang = k.slice(0, i), take = (RU.LINES[k.slice(i + 1)] || {}).take; return lang === 'ru' && take ? take : TAKE[lang]; };
+// a single line recorded anew has a take of its own (take: in app/voice-ru.js, in EN_LINES), for the same reason
+const takeOf = k => {
+  const i = k.indexOf('|'), lang = k.slice(0, i), text = k.slice(i + 1);
+  return (lang === 'ru' ? (RU.LINES[text] || {}).take : (enHow(lang, text) || {}).take) || TAKE[lang];
+};
 const file = k => { const t = takeOf(k); return crypto.createHash('md5').update(t ? k + '|take' + t : k).digest('hex').slice(0, 10) + '.mp3'; };
-// what is sent to ElevenLabs for a line: tts() sends it, /admin/ shows it as "how it is recorded" (writeAdmin)
+// what is sent to ElevenLabs for a line: tts() sends it, /admin/ shows it as "how it is recorded" (writeAdmin). A joined
+// line (EN_LINES) sends only its text after the pause; a copy of another clip sends nothing (null).
 function requestOf(lang, text) {
+  const en = enHow(lang, text);
+  if (en && en.join) return en.join[1] ? requestOf(lang, en.join[1]) : null;
   const model = modelOf(lang, text), how = howOf(lang, text);
-  return { text: how ? how.say : textFor(text), model_id: model, ...(takesLanguageCode(model) ? { language_code: lang } : {}),
+  return { text: how ? how.say : textFor(lang, text), model_id: model, ...(takesLanguageCode(model) ? { language_code: lang } : {}),
     ...(model !== 'eleven_v3' && !soundIn(text) && CONTEXT[lang] ? { previous_text: how && how.prev || CONTEXT[lang] } : {}),
     ...(model !== 'eleven_v3' && how && (how.next || RU.TONE[how.tone]) ? { next_text: how.next || RU.TONE[how.tone] } : {}), voice_settings: settingsFor(model, lang, how) };
 }
@@ -230,6 +300,60 @@ async function tts(lang, text) {
   });
   if (!r.ok) throw new Error(`${r.status} ${await r.text()}`);
   return Buffer.from(await r.arrayBuffer());
+}
+// low and high of EN_LINES: the longest run of 20 ms frames within 30 dB of the loudest whose spectrum centre is below band.low (a nasal hum,
+// 0.6-0.9 kHz; a vowel sits at 1.4 kHz and up) or above band.high (the burst and puff of a K, 6.5-9 kHz; the whispered
+// vowel after it about 3 kHz). Returns its length in seconds; with trim, the clip keeps only that run, with 15 ms fades.
+const BAND_MIN = 0.15;
+const bandOf = en => en && (en.last ? { last: true } : en.low ? { low: en.low } : en.high ? { high: en.high } : null);
+function keepBand(f, band, trim) {
+  const inBand = c => band.low ? c < band.low : c > band.high;
+  const raw = pcmOf(f); if (!raw) return 0;
+  const fr = framesOf(raw), top = Math.max(...fr), BINS = FRAME >> 1;
+  const centre = i => {   // spectrum centre of frame i over the whole band (a plain DFT, Hann window)
+    let num = 0, den = 0;
+    for (let k = 1; k <= BINS; k++) {
+      let re = 0, im = 0;
+      for (let j = 0; j < FRAME; j++) { const x = raw[i * FRAME + j] * (0.5 - 0.5 * Math.cos(2 * Math.PI * j / FRAME)), w = 2 * Math.PI * k * j / FRAME; re += x * Math.cos(w); im -= x * Math.sin(w); }
+      const m = Math.hypot(re, im); num += m * k * RATE / FRAME; den += m;
+    }
+    return num / (den || 1);
+  };
+  let best = null, run = null;
+  if (band.last) {   // the end of the last loud stretch (the vowel), the quiet of the closure, then the release up to its end
+    let v = fr.length - 1; while (v > 0 && fr[v] < top / 25) v--;
+    let q = v + 1; while (q < fr.length && fr[q] >= top / 10000) q++;
+    let a = q; while (a < fr.length && fr[a] < top / 2500) a++;
+    let b = fr.length - 1; while (b > a && fr[b] < top / 2500) b--;
+    if (q < fr.length && a < fr.length) best = { from: a, to: b };
+  } else fr.forEach((x, i) => {
+    // within 30 dB of the loudest: the puff of a K is 17-27 dB under the vowel after it
+    if (x > top / 1000 && inBand(centre(i))) { run = run ? { from: run.from, to: i } : { from: i, to: i }; if (!best || run.to - run.from > best.to - best.from) best = { ...run }; }
+    else run = null;
+  });
+  const kept = best ? (best.to - best.from + 1) * FRAME / RATE : 0;
+  if (!trim || !best) return kept;
+  const from = best.from * FRAME / RATE, tmp = f + '.band.mp3';
+  const r = spawnSync('ffmpeg', ['-hide_banner', '-nostats', '-y', '-i', f, '-af', `atrim=start=${from.toFixed(3)}:end=${(from + kept).toFixed(3)},asetpts=PTS-STARTPTS,afade=t=in:d=0.015,afade=t=out:st=${(kept - 0.015).toFixed(3)}:d=0.015`,
+    '-ac', '1', '-ar', String(RATE), '-c:a', 'libmp3lame', '-b:a', '64k', tmp], { encoding: 'utf8' });
+  if (r.status !== 0) { try { fs.unlinkSync(tmp); } catch (e) {} throw new Error('ffmpeg could not trim ' + f); }
+  fs.renameSync(tmp, f);
+  return kept;
+}
+// a joined line of EN_LINES into f: the source line's clip (it must exist), a pause, the text rendered and levelled alone
+async function renderJoined(lang, text, f) {
+  const [src, tail] = enHow(lang, text).join, srcF = path.join(OUT, file(lang + '|' + src));
+  if (!fs.existsSync(srcF)) throw new Error(`no clip of "${src}" to join`);
+  if (!tail) { fs.copyFileSync(srcF, f); return 0; }
+  const tmp = f + '.tail.mp3';
+  fs.writeFileSync(tmp, await tts(lang, text));
+  level(tmp, lang);
+  const mono = 'aresample=44100,aformat=channel_layouts=mono';
+  const r = spawnSync('ffmpeg', ['-hide_banner', '-nostats', '-y', '-i', srcF, '-f', 'lavfi', '-t', String(JOIN_PAUSE), '-i', 'anullsrc=r=44100:cl=mono', '-i', tmp,
+    '-filter_complex', `[0:a]${mono}[a];[1:a]${mono}[b];[2:a]${mono}[c];[a][b][c]concat=n=3:v=0:a=1`, '-c:a', 'libmp3lame', '-b:a', '64k', f], { encoding: 'utf8' });
+  fs.unlinkSync(tmp);
+  if (r.status !== 0) throw new Error('ffmpeg could not join: ' + (r.stderr || '').slice(-200));
+  return tail.length;
 }
 (async () => {
   const data = await import(pathToFileURL(path.join(WEB, 'js', 'data.js')).href);
@@ -247,9 +371,14 @@ async function tts(lang, text) {
   const voiceless = [...new Set(uniq.map(l => l[0]))].filter(l => !VOICES[l]);
   voiceless.forEach(l => console.log(`no voice for "${l}" in VOICES: its ${uniq.filter(x => x[0] === l).length} lines are read by the device's voice`));
   const todo = uniq.filter(l => VOICES[l[0]] && (!ONLY_LANG || l[0] === ONLY_LANG) && (redo ? redo.has(key(l)) : FORCE || !fs.existsSync(path.join(OUT, file(key(l))))));
-  console.log(`${uniq.length} lines, ${todo.length} to render`);
+  // a joined line (EN_LINES) is remade with its source line, and after it
+  const joinOf = l => (enHow(...l) || {}).join;
+  uniq.filter(l => joinOf(l) && !todo.includes(l) && todo.some(t => t[0] === l[0] && t[1] === joinOf(l)[0])).forEach(l => todo.push(l));
+  const joins = todo.filter(joinOf);
+  joins.forEach(l => todo.splice(todo.indexOf(l), 1));
+  console.log(`${uniq.length} lines, ${todo.length + joins.length} to render`);
   uniq.filter(l => l[0] === 'ru' && !howOf(...l)).forEach(l => console.log('no stresses and tone in app/voice-ru.js:', l[1]));
-  if (LIST) { todo.forEach(([lang, text]) => console.log(lang, text)); writeManifest(uniq); return; }
+  if (LIST) { [...todo, ...joins].forEach(([lang, text]) => console.log(lang, text)); writeManifest(uniq); return; }
   // --level: bring the clips that exist to one loudness, no API calls
   if (LEVEL) {
     let changed = 0;
@@ -292,12 +421,32 @@ async function tts(lang, text) {
         // a clip (not English) with a breath in it is rendered again, up to four times; the last one is kept and trimmed
         let tries = 0;
         do { fs.writeFileSync(f, await tts(lang, text)); tries++; chars += text.length; } while (lang !== 'en' && tries < 4 && breathy(f));
+        // low, high (EN_LINES): only that band is kept. Up to eight renders until one has BAND_MIN of it; the take with the
+        // most is kept and trimmed. With none long enough the clip is removed (the game then says nothing for it)
+        const band = bandOf(enHow(lang, text)), min = (enHow(lang, text) || {}).min || BAND_MIN;
+        if (band) {
+          let best = { kept: keepBand(f, band), buf: fs.readFileSync(f) };
+          while (best.kept < min && tries < 8) {
+            fs.writeFileSync(f, await tts(lang, text)); tries++; chars += text.length;
+            const kept = keepBand(f, band); if (kept > best.kept) best = { kept, buf: fs.readFileSync(f) };
+          }
+          fs.writeFileSync(f, best.buf);
+          if (best.kept < min) { fs.unlinkSync(f); throw new Error(`at most ${best.kept.toFixed(2)} s in the band in ${tries} renders`); }
+          keepBand(f, band, true);
+        }
         const breath = lang !== 'en' && tries === 4 && breathy(f);
         level(f, lang); made++; process.stdout.write(`${lang} ${text}${tries > 1 ? `   (${tries} renders${breath ? ', still a breath: trimmed' : ''})` : ''}\n`);
       }
       catch (e) { failed++; console.error('FAILED', lang, text, e.message.slice(0, 200)); }
     }
   }));
+  for (const [lang, text] of joins) {
+    try {
+      const f = path.join(OUT, file(lang + '|' + text));
+      chars += await renderJoined(lang, text, f);
+      level(f, lang); made++; console.log(`${lang} ${text}   (joined: ${enHow(lang, text).join.join(' + ')})`);
+    } catch (e) { failed++; console.error('FAILED', lang, text, e.message.slice(0, 200)); }
+  }
   const n = writeManifest(uniq);
   console.log(`made ${made} clips (${chars} chars), failed ${failed}, manifest ${n}`);
 })();
@@ -388,6 +537,11 @@ function writeAdmin(uniq) {
       if (how && how.next) e.cont = true;   // the start of a sentence: next_text is its continuation, not a tone
       if (take) e.take = take;
       if (lang === 'ru' && notes[text]) e.note = notes[text];
+      const en = enHow(lang, text);
+      if (en) {
+        if (en.note) e.note = en.note;
+        if (en.join) e.note = (e.note ? e.note + ' ' : '') + `Склеено: клип «${en.join[0]}»${en.join[1] ? `, пауза ${JOIN_PAUSE} с, «${en.join[1]}»` : ' (копия)'}.`;
+      }
     }
     return e;
   };
