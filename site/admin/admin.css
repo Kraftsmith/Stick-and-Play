@@ -193,3 +193,18 @@
 @media (max-width: 760px) {
   .cols { grid-template-columns: 1fr; }
 }
+/* «Как устроена игра»: the spec's rules, then the task types as cards with screenshots of the game */
+.lead2 { font-size: 18px; font-weight: 800; margin: 12px 0 4px; max-width: 980px; }
+.mt.thm .spic { width: 28px; height: 28px; object-fit: contain; vertical-align: middle; }
+.mt.thm td.cn { white-space: nowrap; font-weight: 700; }
+.types { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 14px; margin: 10px 0 24px; }
+.ty { background: var(--paper); border: 1px solid #ece4d4; border-radius: 14px; padding: 10px 12px 12px; }
+.ty .shots { display: grid; gap: 6px; }
+.ty .shots.n3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.ty .shots.n3 a:first-child { grid-column: span 2; }
+.ty .shots a { display: block; color: var(--muted); font-size: 12px; font-weight: 700; text-align: center; text-decoration: none; }
+.ty .shots img { display: block; width: 100%; height: auto; margin-bottom: 2px; border: 1px solid #ece4d4; border-radius: 8px; background: var(--soft); }
+.ty h4 { margin: 10px 0 2px; font-size: 18px; }
+.ty p { margin: 4px 0; }
+.ty .small { font-size: 14px; }
+.ty ul { margin: 2px 0 0; padding-left: 18px; }
