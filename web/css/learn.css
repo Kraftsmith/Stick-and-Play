@@ -78,8 +78,7 @@
 .ttag { margin-bottom: 44px; padding: 16px 26px 14px; min-width: 150px; font-size: 64px; }
 .ttag small { font-size: 28px; }
 /* a stop for every task (path.js; the owner, 2026-12-08): a short connector inside a group, the group's number (L.N)
-   under its first stop; letters and words as text, «Перетащи к тени» as the picture's shadow, «Знакомство» with a
-   sparkle on its corner, «Пазл» with a puzzle piece, «Первая буква» with its letter */
+   under its first stop; what each stop shows is in path.js stopIcon */
 .conn.in { width: 34px; }
 .gtag { position: absolute; left: 50%; top: 100%; translate: -50% 0; margin-top: 28px; font-size: 30px; font-weight: 800; color: #a08a6a;
   white-space: nowrap; pointer-events: none; }
