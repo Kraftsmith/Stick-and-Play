@@ -139,7 +139,7 @@
 .speak { width: 150px; height: 150px; font-size: 76px; }
 .promptpic { font-size: 240px; }
 .shadowpic { font-size: 250px; }
-.promptword { font-size: 80px; }
+.promptword { font-size: 60px; }   /* 80 → 60 (2026-12-08): the word in capitals looked too big over the cards */
 .choices { bottom: 96px; }
 .choice { width: 290px; height: 290px; font-size: 180px; }
 .choice.letter { font-size: 200px; }
