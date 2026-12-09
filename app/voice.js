@@ -86,10 +86,18 @@ const SOUND_MODEL = process.env.VOICE_MODEL_SOUND || 'eleven_flash_v2';
 // Arpabet and IPA, a comma, a full stop or a dash after it) the model said "chi" or "chuh". So the phrases are joined from
 // the clip of the sound and "As in ..." rendered alone. The tagged sound is a lottery (some takes are a 60 ms click): a
 // re-render (--redo) must be checked by ear or by its spectrum, see Specs/features/sounds.md 9.
-const ph = (arpabet, word) => `<phoneme alphabet="cmu-arpabet" ph="${arpabet}">${word}</phoneme>`;
+// 2026-12-03, "ant": the three clips said "anti", "on it", "can't" ("Find the ant!" was right). Out of 47 renders more,
+// scored by speech recognition (two Whisper models, "ant" against "and", "aunt", "anti", "can't"...): "ant" in small
+// letters on Turbo v2.5 is a lottery ("anti", "aunt", "can't"), Flash v2.5 no better; a phoneme tag (Turbo v2, Flash v2)
+// gives one syllable but a weak final T, heard as "and"; "Ant" with a capital on Turbo v2.5 came out right in 6 of 18.
+// The clips are the takes both models heard as "ant". A render anew (--force, --redo) must be checked the same way.
+const ANT_NOTE = 'Слово «ant», не «anti», «aunt» или «can’t». С большой буквы «Ant» на Turbo v2.5 выходит верно примерно в трети дублей; взяты дубли, которые Whisper слышит как «ant».';
+const antCap = p => ({ say: 'Ant' + p, take: 2, note: ANT_NOTE });
+const ph =(arpabet, word) => `<phoneme alphabet="cmu-arpabet" ph="${arpabet}">${word}</phoneme>`;
 const JOIN_PAUSE = 0.3;
 const CH_NOTE = 'Звук «ч» без гласной: не «much» и не «чи». Звук — фонемный тег CH на Flash v2; во фразе после тега модель всегда добавляет гласную, поэтому фразы склеены из клипа «ch.», паузы и «As in …».';
 const EN_LINES = {
+  ant: antCap(''), 'ant.': antCap('.'), 'ant!': antCap('!'),
   'ch.': { say: ph('CH', 'ch') + '.', model: SOUND_MODEL, take: 2, note: CH_NOTE },
   'ch,': { join: ['ch.'], take: 2, note: CH_NOTE },
   'ch, as in chick.': { join: ['ch.', 'As in chick.'], take: 2, note: CH_NOTE },
