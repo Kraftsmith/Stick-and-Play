@@ -31,13 +31,23 @@ function showLevel(tr, slide) {
 const PIECE = '<svg class="ic" viewBox="0 0 48 48" aria-hidden="true"><path d="M8 15h9a4.5 4.5 0 1 1 8 0h11v9a4.5 4.5 0 1 1 0 8v10H8z" fill="#b994f2" stroke="#7d5cc4" stroke-width="2.5" stroke-linejoin="round"/></svg>';
 const badge = (s, cls = '') => `<span class="bd ${cls}">${s}</span>`;
 const RAIN = '<svg class="ic" viewBox="0 0 48 48" aria-hidden="true"><path d="M14 31a8 8 0 0 1 1-16 11 11 0 0 1 21 3 7 7 0 0 1-1 13z" fill="#8fb6dd"/><path d="M14 29a8 8 0 0 1 1-16 11 11 0 0 1 21 3 7 7 0 0 1-1 13z" fill="#dcefff"/><path d="M17 35l-2 6M25 35l-2 6M33 35l-2 6" stroke="#4f97dc" stroke-width="3.5" stroke-linecap="round"/></svg>';
-const txt = (s, cls = '') => `<span class="tx${s.length > 2 ? ' sm' : ''} ${cls}">${s}</span>`;   // a tracing stop: the letters hollow
+const txt = (s, cls = '') => `<span class="tx${s.length > 2 ? ' sm' : ''} ${cls}">${s}</span>`;
+// «Обведи»: the letters half traced (the owner, 2026-12-08, chose this of four: a hollow I read as an empty box) — a
+// pale fill in a dotted outline, and the first part already drawn in orange, as if a finger had begun: the top half of
+// a letter, the left half of a letter team or a word. The size follows the length, so that "cheese" fits too
+let clipN = 0;
+function traceIcon(s) {
+  const fs = Math.min(62, Math.round(160 / s.length)), id = 'trc' + ++clipN;
+  const part = s.length > 1 ? '<rect width="50" height="100"/>' : '<rect width="100" height="50"/>';
+  const t = cls => `<text class="${cls}" x="50" y="52" font-size="${fs}">${s}</text>`;
+  return `<svg class="trx" viewBox="0 0 100 100" aria-hidden="true"><clipPath id="${id}">${part}</clipPath>${t('g')}${t('d')}<g clip-path="url(#${id})">${t('o')}</g></svg>`;
+}
 const GAMES = { pairs: I.pairs, lines: I.lines, race: I.race, rain: RAIN, odd: I.think };
 function stopIcon(tk) {
   if (GAMES[tk.t]) return GAMES[tk.t];
   if (tk.t === 'intro') return (tk.words ? picOf(tk.words[0]) : txt(tk.li != null ? LETTERS[tk.li][0] : CHUNKS[tk.ci][0])) + badge(I.sparkle);
   if (tk.t === 'pair') return `<span class="shd">${picOf(tk.w)}</span>`;
-  if (tk.t === 'trace') return tk.shape != null ? shapeIcon(tk.shape) : txt(tk.text || (tk.li != null ? LETTERS[tk.li][0] : tk.w[0].toUpperCase()), 'tr');
+  if (tk.t === 'trace') return tk.shape != null ? shapeIcon(tk.shape) : traceIcon(tk.text || (tk.li != null ? LETTERS[tk.li][0] : tk.w[0].toUpperCase()));
   if (tk.t === 'first' && tk.w) return picOf(tk.w, tk.e) + badge(LETTERS[tk.li][0], 'lt');
   // «Найди букву» / «Найди сочетание» are found by their sound: a speaker on the corner, so that they differ from the
   // letter's «Знакомство» right before (the owner, 2026-12-08, of M with a sparkle, hollow M, M: «это выглядит как
