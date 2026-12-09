@@ -25,7 +25,7 @@ function showLevel(tr, slide) {
   if (slide) $('islands').querySelector('.pline').classList.add('slidein');
 }
 // What a stop shows: the picture of its word, its letter or letter team, its shape, or the game it is.
-// «Перетащи к тени» shows the picture as a shadow; «Знакомство» the first word's picture with a sparkle. Two stops in a
+// «Перетащи к тени» shows the picture as a shadow; «Знакомство» of words the first word's picture with a sparkle. Two stops in a
 // row on one word must not look the same (the owner, 2026-12-08, of «Пропущенные буквы» king then «Пазл» king: «сечас
 // это выглядит как 2 одинаковых задания»): «Пазл» wears a puzzle piece on its corner, «Первая буква» its letter on its word's picture
 const PIECE = '<svg class="ic" viewBox="0 0 48 48" aria-hidden="true"><path d="M8 15h9a4.5 4.5 0 1 1 8 0h11v9a4.5 4.5 0 1 1 0 8v10H8z" fill="#b994f2" stroke="#7d5cc4" stroke-width="2.5" stroke-linejoin="round"/></svg>';
@@ -42,19 +42,27 @@ const TRACE = '<svg class="trx" viewBox="0 0 100 100" aria-hidden="true">'
   + '<rect x="11" y="-4.6" width="21" height="9.2" fill="#ffc83d"/><rect x="11" y="-4.6" width="21" height="3" fill="#ffdb73"/>'
   + '<rect x="11" y="1.8" width="21" height="2.8" fill="#e8a91f"/><rect x="32" y="-4.8" width="4" height="9.6" fill="#b9bcc2"/>'
   + '<rect x="36" y="-4.6" width="5.5" height="9.2" rx="2" fill="#f39aab"/></g></svg>';
+// «Знакомство» with a letter or a letter team: the letter on a new white card in an orange frame, with sparkles (the owner
+// chose it of two, 2026-12-09, after S with a sparkle and S with a speaker side by side: «сейчас давай сделаем разные
+// иконки для этих заданий»)
+const newCard = s => `<svg class="nc" viewBox="0 0 100 100" aria-hidden="true"><rect class="cdr" x="22" y="18" width="56" height="64" rx="11"/>`
+  + `<text x="50" y="52" font-size="${s.length > 1 ? 34 : 48}">${s}</text>`
+  + '<path class="sp" d="M80 10l3.4 7.6 7.6 3.4-7.6 3.4L80 32l-3.4-7.6-7.6-3.4 7.6-3.4z"/><path class="sp" d="M17 66l2.4 5.2 5.2 2.4-5.2 2.4L17 81.2l-2.4-5.2-5.2-2.4 5.2-2.4z"/></svg>';
+// «Найди букву» / «Найди сочетание»: one icon for both, whatever is found — three cards with a question mark, the middle
+// one framed in orange, and a speaker under them: listen and choose (the owner chose it of two, 2026-12-09)
+const FIND = '<svg class="fd" viewBox="0 0 100 100" aria-hidden="true"><rect class="c" x="10" y="28" width="23" height="30" rx="6"/>'
+  + '<rect class="c on" x="38" y="23" width="25" height="35" rx="6"/><rect class="c" x="67" y="28" width="23" height="30" rx="6"/>'
+  + '<text class="q" x="21.5" y="43.5" font-size="18">?</text><text class="q on" x="50.5" y="41" font-size="21">?</text><text class="q" x="78.5" y="43.5" font-size="18">?</text>'
+  + '<path class="spk" d="M38 70h6l8-7v20l-8-7h-6z"/><path class="wv" d="M57 67a8 8 0 0 1 0 12M62 63a14 14 0 0 1 0 20"/></svg>';
 const GAMES = { pairs: I.pairs, lines: I.lines, race: I.race, rain: RAIN, odd: I.think };
 function stopIcon(tk) {
   if (GAMES[tk.t]) return GAMES[tk.t];
-  if (tk.t === 'intro') return (tk.words ? picOf(tk.words[0]) : txt(tk.li != null ? LETTERS[tk.li][0] : CHUNKS[tk.ci][0])) + badge(I.sparkle);
+  if (tk.t === 'intro') return tk.words ? picOf(tk.words[0]) + badge(I.sparkle) : newCard(tk.li != null ? LETTERS[tk.li][0] : CHUNKS[tk.ci][0]);
   if (tk.t === 'pair') return `<span class="shd">${picOf(tk.w)}</span>`;
   if (tk.t === 'trace') return TRACE;
   if (tk.t === 'first' && tk.w) return picOf(tk.w, tk.e) + badge(LETTERS[tk.li][0], 'lt');
-  // «Найди букву» / «Найди сочетание» are found by their sound: a speaker on the corner, so that they differ from the
-  // letter's «Знакомство» right before (the owner, 2026-12-08, of M with a sparkle, hollow M, M: «это выглядит как
-  // одинаковые задания»)
-  if (tk.t === 'find') return txt(LETTERS[tk.li][0]) + badge(I.speaker, 'snd');
+  if (tk.t === 'find' || tk.t === 'chunk') return FIND;
   if (tk.t === 'first') return txt(LETTERS[tk.li][0]);
-  if (tk.t === 'chunk') return txt(CHUNKS[tk.ci][0]) + badge(I.speaker, 'snd');
   if (tk.t === 'puzzle') return picOf(tk.w, tk.e) + badge(PIECE);
   return picOf(tk.w, tk.e);   // pick, missing
 }

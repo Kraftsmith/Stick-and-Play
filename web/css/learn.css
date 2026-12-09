@@ -95,7 +95,18 @@
   background: #fffbe6; border-radius: 50%; box-shadow: 0 3px 0 #e5d49a; }
 /* «Первая буква»: the letter on the corner badge of its word's picture */
 /* «Найди букву», «Найди сочетание»: a speaker, in the gold of the quiz's sound button */
-.ln .bd.snd { font-size: 36px; color: #c98a1a; }
+/* «Знакомство» (path.js newCard): the letter on a new card; «Найди» (path.js FIND): three cards and a speaker */
+.ln .nc, .ln .fd { width: 100%; height: 100%; overflow: visible; }
+.ln .nc text, .ln .fd text { font-family: inherit; font-weight: 900; text-anchor: middle; dominant-baseline: central; }
+.ln .nc .cdr { fill: #fff; stroke: #e8833a; stroke-width: 4.5; }
+.ln .nc text { fill: currentColor; }
+.ln .nc .sp { fill: #ffc83d; stroke: #e0a21c; stroke-width: 1; stroke-linejoin: round; }
+.ln .fd .c { fill: #fff; }
+.ln .fd .c.on { stroke: #e8833a; stroke-width: 4; }
+.ln .fd .q { fill: #9db39d; }
+.ln .fd .q.on { fill: currentColor; }
+.ln .fd .spk { fill: #c98a1a; }
+.ln .fd .wv { fill: none; stroke: #c98a1a; stroke-width: 3.5; stroke-linecap: round; }
 .ln .bd.lt { font-size: 38px; font-weight: 900; line-height: 1; color: #7a5a3a; }
 /* the next level (features/next-level.md): at the end of a finished level, past the dotted gap, a circle the size of a
    finish in the orange of the current lesson, with the next level's number; it hops like the current finish */
