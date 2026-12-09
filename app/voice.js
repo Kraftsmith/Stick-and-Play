@@ -78,6 +78,8 @@ const SOUND_MODEL = process.env.VOICE_MODEL_SOUND || 'eleven_flash_v2';
 //   say, model - what is sent instead, and the model for it (a phoneme tag is read only by eleven_flash_v2 and eleven_turbo_v2)
 //   join       - [line, text]: the clip of another line, a pause of JOIN_PAUSE, then text rendered as a line of its own;
 //                [line] alone: a copy of that line's clip. The source line is rendered first, a re-render of it remakes these
+//   last       - true: the clip keeps only the release at the end of the word, after the silence of its closure (the K of
+//                "Duck."); a take with less than min of it is rendered again
 //   low, high  - Hz: the clip keeps only its longest run of loud frames whose spectrum centre is below low (a hum) or
 //                above high (a burst and its puff) (keepBand); a take with less of it than min (seconds, 0.15 if not given)
 //                is rendered again
@@ -113,16 +115,18 @@ const NG_NOTE = 'Звук «нг» — гудение носом, без гла�
 // 2026-12-09, the letter team "ck": "k." was the letter's name, "kay" (300 ms of vowel; heard as "K"), and so were "k,"
 // and the phrases ("K as in duck"). The phoneme tag K (Flash v2, Turbo v2) gives no burst: the puff rises over 200 ms and
 // a whispered vowel follows, in 8 renders of 8, more a "khh" than a K. A word that begins with K has the burst: "Key." on
-// Turbo v2.5 starts with it, then 110-125 ms of puff (spectrum centre 6-7.5 kHz), then the vowel. The clip keeps only the
-// burst and puff (high); "Car." and "Cook." gave a weaker, shorter K. The phrases are joined, as for "ch".
-const K_NOTE = 'Звук «к» с придыханием, без гласной: не «кей» (название буквы) и не «кə». Взят из начала слова «Key»: оставлены только взрыв и придыхание, гласная отрезана; фразы склеены из этого клипа, паузы и «As in …».';
+// Turbo v2.5 starts with it, then 110-125 ms of puff, then the vowel; the owner heard that K as wrong (before "ee" it is
+// fronted, a hissing "ky"). Of four K's cut from words (the end of "Duck.", the start of "Cook.", "Car.", and the tag
+// with a short whispered vowel) the owner chose the end of "Duck." (2026-12-09): the release after the closure, about
+// 75 ms, sharp. The clip keeps only that release (last). The phrases are joined, as for "ch".
+const K_NOTE = 'Звук «к», короткий и резкий, без гласной: не «кей» (название буквы), не «кə» и не шипящее «кь». Взят из конца слова «Duck» — владелец выбрал его из четырёх вариантов 2026-12-09; фразы склеены из этого клипа, паузы и «As in …».';
 const EN_LINES = {
   ant: antCap(''), 'ant.': antCap('.'), 'ant!': antCap('!'),
   'ar.': { say: 'Are.', take: 2, note: AR_NOTE },
-  'k.': { say: 'Key.', high: 4500, min: 0.1, take: 2, note: K_NOTE },
-  'k,': { join: ['k.'], take: 2, note: K_NOTE },
-  'k, as in duck.': { join: ['k.', 'As in duck.'], take: 2, note: K_NOTE },
-  'k, as in duck, and clock.': { join: ['k.', 'As in duck, and clock.'], take: 2, note: K_NOTE },
+  'k.': { say: 'Duck.', last: true, min: 0.05, take: 3, note: K_NOTE },
+  'k,': { join: ['k.'], take: 3, note: K_NOTE },
+  'k, as in duck.': { join: ['k.', 'As in duck.'], take: 3, note: K_NOTE },
+  'k, as in duck, and clock.': { join: ['k.', 'As in duck, and clock.'], take: 3, note: K_NOTE },
   'ng.': { say: ph('NG NG NG', 'ng') + '.', model: SOUND_MODEL, low: 1100, take: 2, note: NG_NOTE },
   'ng,': { join: ['ng.'], take: 2, note: NG_NOTE },
   'ng, as in ring.': { join: ['ng.', 'As in ring.'], take: 2, note: NG_NOTE },
@@ -301,7 +305,7 @@ async function tts(lang, text) {
 // 0.6-0.9 kHz; a vowel sits at 1.4 kHz and up) or above band.high (the burst and puff of a K, 6.5-9 kHz; the whispered
 // vowel after it about 3 kHz). Returns its length in seconds; with trim, the clip keeps only that run, with 15 ms fades.
 const BAND_MIN = 0.15;
-const bandOf = en => en && (en.low ? { low: en.low } : en.high ? { high: en.high } : null);
+const bandOf = en => en && (en.last ? { last: true } : en.low ? { low: en.low } : en.high ? { high: en.high } : null);
 function keepBand(f, band, trim) {
   const inBand = c => band.low ? c < band.low : c > band.high;
   const raw = pcmOf(f); if (!raw) return 0;
@@ -316,7 +320,13 @@ function keepBand(f, band, trim) {
     return num / (den || 1);
   };
   let best = null, run = null;
-  fr.forEach((x, i) => {
+  if (band.last) {   // the end of the last loud stretch (the vowel), the quiet of the closure, then the release up to its end
+    let v = fr.length - 1; while (v > 0 && fr[v] < top / 25) v--;
+    let q = v + 1; while (q < fr.length && fr[q] >= top / 10000) q++;
+    let a = q; while (a < fr.length && fr[a] < top / 2500) a++;
+    let b = fr.length - 1; while (b > a && fr[b] < top / 2500) b--;
+    if (q < fr.length && a < fr.length) best = { from: a, to: b };
+  } else fr.forEach((x, i) => {
     // within 30 dB of the loudest: the puff of a K is 17-27 dB under the vowel after it
     if (x > top / 1000 && inBand(centre(i))) { run = run ? { from: run.from, to: i } : { from: i, to: i }; if (!best || run.to - run.from > best.to - best.from) best = { ...run }; }
     else run = null;
