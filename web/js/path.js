@@ -85,7 +85,8 @@ function renderPath() {
   });
   fitTabs();
   // a single line of stops joined by connectors, short inside a group, longer between groups; a small theme tag sits
-  // above the first stop of each theme, the group's number (L.N) under the first stop of each group. A lesson without
+  // above the first stop of each theme. The group's number (L.N) is not shown: the owner, 2026-12-09, of 65.1 and 66.1 under
+  // the stops: «зачем эти номера? это для отладки? этого не должно быть в релизной версии» (shown since 0.8.8). A lesson without
   // groups is one group. The last stop of a theme is its finish: bigger, in a chequered ring, with a cup that lights up
   // when its lesson is done, and a dotted gap leads from it to the next theme (feedback 2026-11-17)
   const firstOf = {}; T.islands.forEach(is => firstOf[is.idx[0]] = is);
@@ -99,17 +100,17 @@ function renderPath() {
       <div class="ttag">${toNext.set ? iconOf(toNext.set) : toNext.icon}<small>${nx[1]}</small></div>
       <button class="ln nextlv" id="nextlv" aria-label="${nx[1]}"><b>${lv + 2}</b></button></div>` : '';
   let html = '';
-  plans.forEach(({ tasks, groups }, l) => {
+  plans.forEach(({ tasks }, l) => {
     const st = S.prog[U.pathTr][l], last = tasks.length - 1, is = firstOf[l], fin = finish.has(l);
     // the stop the path waits for, past the free plan, waits for a grown-up: a lock, not the orange circle (subscription.md 3)
     const pay = !st && l === cur && lessonLocked(U.pathTr, l);
     tasks.forEach((tk, k) => {
       const done = st || (l === cur && k < step.i), here = !st && l === cur && k === step.i;
       const cls = done ? 'done' : here ? (pay ? 'pay' : 'cur') : 'locked', end = fin && k === last;
-      const G = k === 0 || tk.g !== tasks[k - 1].g ? (groups ? groups[tk.g].n : `${l + 1}.1`) : '';
+      const G = k === 0 || tk.g !== tasks[k - 1].g;   // the first stop of a group
       if (l || k) html += `<div class="conn ${!k && finish.has(l - 1) ? 'gap' : G ? '' : 'in'} ${done ? 'done' : ''}"></div>`;
       html += `<div class="lwrap ${end ? 'fin ' + cls : ''}">${is && !k ? `<div class="ttag">${is.set ? iconOf(is.set) : is.icon}<small>${is.label}</small></div>` : ''}
-        ${end ? `<div class="cup">${I.trophy}</div>` : ''}${G ? `<div class="gtag">${G}</div>` : ''}
+        ${end ? `<div class="cup">${I.trophy}</div>` : ''}
         <button class="ln ${cls} ${end ? 'fin' : ''}${tk.t === 'pair' ? ' shadow' : ''}" data-l="${l}" data-k="${k}">${stopIcon(tk).replace('<img ', '<img loading="lazy" ')}${here && pay ? `<span class="mk">${I.lock}</span>` : ''}</button></div>`;
     });
   });
