@@ -255,11 +255,11 @@ const levelsSpan = ns => ns.length > 2 && ns[ns.length - 1] - ns[0] === ns.lengt
    The spec's list (tab «Механика»), in its order: the first nine are the owner's list on tab 1, 10–16 are not in it.
    Screenshots in img/: the game on a phone held sideways (760×360), each task opened with the game's Testing entry
    (lessons.js startAt) on a new child, game SHOTS_TAKEN, 2026-12-09. SHOTS_OF is the last game version whose task screens
-   were checked to be the same (0.9.1 changed only the forest's lessons and words). When a task's screen changes, take its
+   were checked to be the same (0.9.1 changed only the forest's lessons and words, 0.9.2 one voice clip). When a task's screen changes, take its
    picture again and set both.
    keys: [the kind of task (typeKey), its name when a type has several, what differs from the spec]. */
 const SHOTS_TAKEN = '0.9.0';
-const SHOTS_OF = '0.9.1';
+const SHOTS_OF = '0.9.2';
 const typeKey = t => t.t === 'intro' ? (t.words || t.w != null ? 'intro-words' : t.li != null ? 'intro-letter' : 'intro-chunk')
   : t.t !== 'trace' ? t.t : t.shape != null ? 'trace-shape' : t.w ? 'trace-first'
   : t.text != null ? (t.text === CHUNKS[t.ci][0] ? 'trace-chunk' : 'trace-word') : 'trace-letter';
