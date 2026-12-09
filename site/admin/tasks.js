@@ -6,6 +6,7 @@ import { SAY, GAME, END, done, retry } from '/play/js/says.js';
 import { SETS, THEMES, WORD_INFO, LETTERS, CHUNKS, CHUNK_WORD, SHAPES, TRACKS, pic, picOf, gapWord, markWord, isSound } from '/play/js/data.js';
 import { PHRASES, PRAISE, phrase } from '/play/js/phrases.js';
 import { VOICE } from '/play/js/gen/voice.js';
+import { planLesson, knownBefore } from '/play/js/rules.js';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -32,6 +33,15 @@ const WORDS1 = SETS.flatMap(s => THEMES[s.id].map(([w]) => w));
 const ABC = TRACKS.abc.lessons.filter(l => l.kind === 'letter').map(l => l.li);
 const TEAMS = TRACKS.lvl2.lessons.filter(l => l.kind === 'chunk').map(l => l.ci);
 const teamWords = ci => CHUNKS[ci][2].map(([w]) => w);
+// where a task comes in the lessons of the spec (the farm): its groups, from the game's own plans (web/js/rules.js)
+const SPEC_NAME = TRACKS.main.islands.filter(is => is.lessons[0].kind === 'spec').map(is => `«${SETS.find(s => s.id === is.set.id).ru}»`).join(', ');
+const SPEC_AT = {}, SPEC_GROUPS = [];   // task type -> the numbers of the groups it is in; every group
+TRACKS.main.lessons.forEach((ls, i) => {
+  if (ls.kind !== 'spec') return;
+  const p = planLesson('main', i, knownBefore('main', i));
+  p.groups.forEach(g => { SPEC_GROUPS.push(g.n); p.tasks.slice(g.from, g.to).forEach(t => { const a = SPEC_AT[t.t] || (SPEC_AT[t.t] = []); if (!a.includes(g.n)) a.push(g.n); }); });
+});
+const spec = t => { const ns = SPEC_AT[t] || []; return `${SPEC_NAME} по спеке — ${!ns.length ? 'нет' : ns.length === SPEC_GROUPS.length ? 'в каждой группе' : `${ns.length > 1 ? 'группы' : 'группа'} ${ns.join(', ')}`}`; };
 
 /* ---- the screen, simplified ---- */
 const SPK = '<span class="sspk" title="Кнопка «повторить»">🔊</span>';
@@ -60,36 +70,36 @@ const game = (icon, text) => screen(`<span class="gicon">${icon}</span>`, `<span
 const ask = s => s.ask, after = s => s.after && done(V, s.after, P0);   // a question: what follows the answer, then praise
 const TYPES = [
   // level 1: words
-  { level: '1', key: 'wordIntro', name: 'Знакомство со словом', where: 'урок слов: карточки в начале урока, нажатие повторяет слово',
+  { level: '1', key: 'wordIntro', name: 'Знакомство со словом', where: `${spec('intro')}, первое задание группы с новыми словами; остальные темы — урок слов: карточки в начале урока, свой кружок на дорожке; нажатие повторяет слово`,
     rows: () => WORDS1.map(w => ({ label: w, screen: screen(`${picW(w)}<b class="sw">${esc(w.toUpperCase())}</b>`), ask: ask(SAY.wordIntro(V, w)) })) },
-  { level: '1', key: 'pick', name: 'Найди (картинку по слову)', where: 'урок слов, урок фигуры, повторение темы; в уроках букв — повтор слова («Найди картинку»)', retry: true,
+  { level: '1', key: 'pick', name: 'Найди (картинку по слову)', where: `${spec('pick')}; остальные темы — урок слов, урок фигуры, повторение темы; в уроках букв — повтор слова («Найди картинку»)`, retry: true,
     rows: () => WORDS1.map(w => { const s = SAY.pick(V, w); return { label: w, screen: screen(`${SPK}<b class="sw">${esc(w.toUpperCase())}</b>`, wordCards(w)), ask: ask(s), after: after(s) }; }) },
-  { level: '1', key: 'pair', name: 'Перетащи к тени', where: 'урок слов, урок фигуры, повторение темы', retry: true,
+  { level: '1', key: 'pair', name: 'Перетащи к тени', where: `${spec('pair')}; остальные темы — урок слов, урок фигуры, повторение темы`, retry: true,
     rows: () => WORDS1.map(w => { const s = SAY.pair(V, w); return { label: w, screen: screen(`${SPK}<span class="shadow">${picW(w)}</span>`, wordCards(w)), ask: ask(s), after: after(s) }; }) },
-  { level: '1', key: 'odd', name: 'Что лишнее?', where: 'урок фигуры, повторение темы; лишняя картинка — из набора другой группы', retry: true,
+  { level: '1', key: 'odd', name: 'Что лишнее?', where: `${spec('odd')}, четыре картинки из спеки; остальные темы — урок фигуры, повторение темы, лишняя картинка — из альбома другого раздела (животные ↔ вещи)`, retry: true,
     rows: () => SETS.map(set => {
       const ins = THEMES[set.id].slice(0, 3).map(([w]) => w), other = SETS.find(s => s.group !== set.group), out = THEMES[other.id][0][0];
       const s = SAY.odd(V, out), cards = [...ins, out].map(w => card(art(pic(WORD_INFO[w])), w === out, 'pic')).join('');
       return { label: `${set.name}: лишнее — ${out}`, screen: screen(`${SPK}<span class="gicon">🤔</span>`, cards), ask: ask(s), after: after(s) };
     }) },
-  { level: '1', key: 'traceWord', name: 'Обведи первую букву слова', where: 'урок слов: буква поверх картинки, голос называет только слово', retry: true,
+  { level: '1', key: 'traceWord', name: 'Обведи первую букву слова', where: `${spec('-')}: на уровне 1 обводят только фигуру (решение владельца в спеке); остальные темы, пока их уроки не приняты в спеке, — урок слов: буква поверх картинки, голос называет только слово`, retry: true,
     rows: () => WORDS1.map(w => { const s = SAY.traceWord(V, w); return { label: w, screen: screen(`<span class="tpic">${picW(w)}${big(w[0].toUpperCase())}</span>`, '', 'tr'), ask: ask(s), after: after(s) }; }) },
-  { level: '1', key: 'traceShape', name: 'Обведи фигуру', where: 'урок фигуры (во второй раз фигура меньше и дважды), повторение темы', retry: true,
+  { level: '1', key: 'traceShape', name: 'Обведи фигуру', where: `${spec('trace')}; остальные темы — урок фигуры (во второй раз фигура меньше и дважды), повторение темы`, retry: true,
     rows: () => SHAPES.map(([name], si) => { const s = SAY.traceShape(V, si); return { label: name, screen: screen(shapeSvg(si), '', 'tr'), ask: ask(s), after: after(s) }; }) },
-  { level: '1', key: 'puzzle1', name: 'Пазл', where: 'последнее задание урока слов; после — «Супер!» и слово, без другой похвалы',
+  { level: '1', key: 'puzzle1', name: 'Пазл', where: `${spec('puzzle')}; остальные темы — последнее задание урока слов; после — «Супер!» и слово, без другой похвалы`,
     rows: () => WORDS1.map(w => { const s = SAY.puzzle(V, w); return { label: w, screen: screen(`<span class="pz">${picW(w)}</span>`), ask: ask(s), after: s.after }; }) },
   // level 2: letters
-  { level: '2', key: 'letterIntro', name: 'Знакомство с буквой', where: 'урок буквы: карточка в начале урока, нажатие повторяет',
+  { level: '2', key: 'letterIntro', name: 'Знакомство с буквой', where: 'урок буквы: карточка в начале урока, свой кружок на дорожке; нажатие повторяет',
     rows: () => ABC.map(li => ({ label: LETTERS[li][0], ask: ask(SAY.letterIntro(V, li)),
       screen: screen(big(LETTERS[li][0], 'solid'), LETTERS[li][1].map(([w, e]) => `<span class="lw">${art(picOf(w, e))}<small><b>${esc(w[0].toUpperCase())}</b>${esc(w.slice(1).toUpperCase())}</small></span>`).join('')) })) },
   { level: '2', key: 'traceLetter', name: 'Обведи букву', where: 'урок буквы, урок повторения', retry: true,
     rows: () => ABC.map(li => { const s = SAY.traceLetter(V, li, false); return { label: LETTERS[li][0], screen: screen(big(LETTERS[li][0]), '', 'tr'), ask: ask(s), after: after(s) }; }) },
   { level: '2', key: 'find', name: 'Найди букву', where: 'урок буквы, урок повторения', retry: true,
     rows: () => ABC.map(li => { const s = SAY.find(V, li); return { label: LETTERS[li][0], screen: screen(SPK, letterCards(li)), ask: ask(s), after: after(s) }; }) },
-  { level: '2', key: 'first', name: 'С какой буквы?', where: 'урок буквы (дважды), урок повторения; слово — одно из слов-примеров буквы, наугад', retry: true,
+  { level: '2', key: 'first', name: 'С какой буквы?', where: 'урок буквы (дважды, с разными словами), урок повторения; слово — одно из слов-примеров буквы, выбрано один раз в плане урока, его картинка — на кружке дорожки', retry: true,
     rows: () => ABC.flatMap(li => LETTERS[li][1].map(([w, e]) => { const s = SAY.first(V, li, w); return { label: `${LETTERS[li][0]} · ${w}`, screen: screen(`${SPK}${art(picOf(w, e))}`, letterCards(li)), ask: ask(s), after: after(s) }; })) },
   // level 3: letter teams
-  { level: '3', key: 'chunkIntro', name: 'Знакомство с сочетанием', where: 'урок сочетания: карточка в начале урока, нажатие повторяет',
+  { level: '3', key: 'chunkIntro', name: 'Знакомство с сочетанием', where: 'урок сочетания: карточка в начале урока, свой кружок на дорожке; нажатие повторяет',
     rows: () => TEAMS.map(ci => ({ label: CHUNKS[ci][0], ask: ask(SAY.chunkIntro(V, ci)),
       screen: screen(big(CHUNKS[ci][0], 'solid'), CHUNKS[ci][2].map(([w, e]) => `<span class="lw">${art(picOf(w, e))}<small>${markWord(w, CHUNKS[ci][0])}</small></span>`).join('')) })) },
   { level: '3', key: 'traceTeam', name: 'Обведи буквы', where: 'урок сочетания, первое задание', retry: true,
@@ -103,7 +113,7 @@ const TYPES = [
   { level: '3', key: 'puzzle3', name: 'Пазл', where: 'последнее задание урока сочетания; после — «Супер!» и слово',
     rows: () => TEAMS.flatMap(ci => teamWords(ci).map(w => { const s = SAY.puzzle(V, w); return { label: `${CHUNKS[ci][0]} · ${w}`, screen: screen(`<span class="pz">${picW(w)}</span>`), ask: ask(s), after: s.after }; })) },
   // the games and the end of a lesson: the same on every level, with a sample word
-  { level: 'g', key: 'pairs', name: 'Парочки', where: 'уровень 1 — после урока слов; уровень 3 — в повторении',
+  { level: 'g', key: 'pairs', name: 'Парочки', where: `${spec('pairs')}; уровень 1 — урок-игра после урока слов; уровень 3 — урок-игра после повторения сочетаний`,
     rows: () => [
       { label: 'Сначала все карточки открыты', screen: game('🃏', 'карточки открыты, потом переворачиваются'), ask: GAME.pairs.preview(V) },
       { label: 'Начало', screen: game('🃏', 'карточки рубашкой вверх'), ask: GAME.pairs.ask(V) },
@@ -112,7 +122,7 @@ const TYPES = [
       { label: 'Три промаха подряд', screen: game('👀', 'пара покачивается'), ask: GAME.pairs.hint(V) },
       { label: 'Все пары найдены', screen: game('🎉', 'конфетти'), ask: done(V, [], P0) },
     ] },
-  { level: 'g', key: 'lines', name: 'Шарики', where: 'уровень 1 — после урока фигуры; уровень 2 — после урока буквы; уровень 3 — после второго урока группы',
+  { level: 'g', key: 'lines', name: 'Шарики', where: `${spec('lines')}; уровень 1 — урок-игра после урока фигуры; уровень 2 — после урока буквы; уровень 3 — после второго урока сочетания темы (не во всех темах)`,
     rows: () => [
       { label: 'Начало', screen: game('🟠', 'шарики на поле, карточки слов слева'), ask: [...GAME.lines.ask(V, false), ...GAME.lines.word(V, 'cat')] },
       { label: 'Начало, буквы по порядку (уровень 2)', screen: game('🔤', 'шарики с буквами'), ask: GAME.lines.ask(V, true) },
@@ -122,7 +132,7 @@ const TYPES = [
       { label: 'Подсказка', screen: game('👀', 'нужный шарик подсвечен'), ask: GAME.lines.hint(V) },
       { label: 'Все слова собраны', screen: game('🎉', 'конфетти'), ask: done(V, [], P0) },
     ] },
-  { level: 'g', key: 'race', name: 'Гонки', where: 'последний кружок темы (уровень 1), группы букв (уровень 2), группы сочетаний (уровень 3)',
+  { level: 'g', key: 'race', name: 'Гонки', where: `${spec('race')}, последнее задание группы; остальные темы — урок-игра в конце темы, на всех уровнях`,
     rows: () => [
       { label: 'Начало и отсчёт', screen: game('🏎️', '3, 2, 1, GO! на экране'), ask: [...GAME.race.ask(V), ...GAME.race.count.map(V.en)] },
       { label: 'Ворота впереди (и мимо)', screen: game('🚧', 'ворота с картинками'), ask: GAME.race.word(V, 'cat') },
@@ -130,22 +140,23 @@ const TYPES = [
       { label: 'Финиш первым', screen: game('🏆', 'кубок'), ask: GAME.race.finish(V, true, P0) },
       { label: 'Финиш не первым', screen: game('🏁', 'флаг'), ask: GAME.race.finish(V, false, P0) },
     ] },
-  { level: 'g', key: 'rain', name: 'Стикерный дождь', where: 'последнее задание урока фигуры (уровень 1) и урока буквы (уровень 2)',
+  { level: 'g', key: 'rain', name: 'Стикерный дождь', where: `${spec('rain')}, последнее задание группы; остальные темы — последнее задание урока фигуры (уровень 1) и урока буквы (уровень 2)`,
     rows: () => [
       { label: 'Начало', screen: game('🌧️', 'карточки падают'), ask: GAME.rain.ask(V) },
       { label: 'Голос называет', screen: game('🐑', 'нужная карточка среди падающих'), ask: GAME.rain.call(V, 'sheep') },
       { label: 'Поймал', screen: game('🧺', 'карточка в корзинке'), ask: GAME.rain.got(V, 'sheep') },
       { label: 'Все пойманы', screen: game('🎉', 'конфетти'), ask: done(V, [], P0) },
     ] },
-  { level: 'g', key: 'end', name: 'Конец группы и урока', where: 'экран награды после каждой группы',
+  { level: 'g', key: 'end', name: 'Экран награды', where: 'после каждой группы урока (урок без групп — одна группа), со звёздами группы; и после каждого 3-го задания группы (3-е, 6-е, 9-е…), если монет хватает на стикер',
     rows: () => [
-      { label: 'Группа пройдена, урок дальше', screen: game('🪙', 'монеты группы'), ask: END.group(V, P0) },
-      { label: 'Урок пройден', screen: game('🪙', 'монеты урока'), ask: END.lesson(V, false) },
-      { label: 'Уровень пройден', screen: game('🎆', 'последний урок уровня'), ask: END.lesson(V, true) },
+      { label: 'Группа пройдена, урок дальше', screen: game('⭐🪙', 'звёзды группы, монеты, Play'), ask: END.group(V, P0) },
+      { label: 'Урок пройден', screen: game('⭐🪙', 'звёзды последней группы, монеты и бонус за урок'), ask: END.lesson(V, false) },
+      { label: 'Уровень пройден', screen: game('🎆', 'кубок уровня, последний урок уровня'), ask: END.lesson(V, true) },
       { label: 'Монет хватает на стикер', screen: game('🪙', 'кнопка Stick'), ask: END.canBuy(V) },
+      { label: '3-е, 6-е, 9-е… задание группы, монет хватает на стикер', screen: game('⭐', 'звёзды задания, монеты, Stick и Play; без конфетти и похвалы'), ask: END.canBuy(V) },
     ] },
 ];
-const LEVELS = [['1', 'Уровень 1 · слова'], ['2', 'Уровень 2 · буквы'], ['3', 'Уровень 3 · сочетания'], ['g', 'Игры и конец урока']];
+const LEVELS = [['1', 'Уровень 1 · слова'], ['2', 'Уровень 2 · буквы'], ['3', 'Уровень 3 · сочетания'], ['g', 'Игры и экран награды']];
 
 /* ---- the page ---- */
 let SHOWN = [];   // the rows on the screen: { id, ask, after }

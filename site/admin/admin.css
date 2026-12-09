@@ -171,6 +171,7 @@
 .grp .gh .dim { display: block; font-size: 13px; }
 .grp.both .gh b { color: #8a3f10; }
 .warn { display: inline-block; margin-top: 2px; padding: 0 7px; border: 1px solid #f1c39a; border-radius: 10px; background: #fff3e6; color: #8a3f10; font-size: 12px; font-weight: 700; white-space: nowrap; }
+.free { display: inline-block; margin-top: 2px; padding: 0 7px; border: 1px solid #a8d8b0; border-radius: 10px; background: #eaf7ec; color: #1f6b30; font-size: 12px; font-weight: 700; white-space: nowrap; }
 .tch i { margin-right: 5px; color: var(--muted); font: 800 12px/1 ui-monospace, Consolas, monospace; font-style: normal; }
 .mi { display: inline-grid; place-items: center; width: 30px; height: 30px; margin-right: 6px; font-size: 20px; font-weight: 900; vertical-align: middle; }
 .mi svg, .mi .ic, .mi .spic { width: 26px; height: 26px; }

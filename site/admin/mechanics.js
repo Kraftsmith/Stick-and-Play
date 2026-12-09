@@ -4,11 +4,13 @@
 // with, for a child who finished every circle before it; paths, teams, ladders and coins are the game's web/js/data.js.
 // Only the explanations in words are written here: when a rule in rules.js changes, change its words here too.
 // The words follow the owner's structure of the game (2026-12-04): a level is several themes, a theme several lessons,
-// a lesson several groups. On the path a theme is an island and a lesson a circle (a lesson with tasks, or a game).
-// Access, as in «Реплики», is the server's answer to /api/admin/lines (admin.md 2).
+// a lesson several groups. On the path a theme is an island and every task of a lesson a circle, a stop (since 0.8.8;
+// a game after a lesson is a lesson of one task). Access, as in «Реплики», is the server's answer to /api/admin/lines
+// (admin.md 2).
 import { planLesson, knownBefore, chunkPool, starsFor, wordsOf, letterWords, teamWords } from '/play/js/rules.js';
 import { TRACKS, LEVELS, SETS, LETTERS, CHUNKS, CHUNK_WORD, SHAPES, STICKERS, ECON, PZ_LEVELS, MEM_LEVELS, RACE, RACE_LEVELS, RAIN, RAIN_LEVELS,
   LINES_LEVELS, picOf, markWord, soundOf } from '/play/js/data.js';
+import { FREE, PAYWALL } from '/play/js/plan.js';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -18,7 +20,7 @@ const uniq = a => [...new Set(a)];
 const list = (ws, n = 10) => ws.length > n ? `${ws.slice(0, n).join(', ')} … (всего ${ws.length})` : ws.join(', ') || '—';
 const count = (n, one, few, many) => `${n} ${n % 10 === 1 && n % 100 !== 11 ? one : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? few : many}`;
 
-const TABS = [['levels', 'Уровни'], ['end', 'Конец урока'], ['teams', 'Сочетания'], ['ladder', 'Сложность и монеты']];
+const TABS = [['levels', 'Уровни'], ['end', 'Конец урока и награда'], ['teams', 'Сочетания'], ['ladder', 'Сложность и монеты']];
 const PATHS = LEVELS.map(([id], i) => [id, i + 1]).filter(([id]) => TRACKS[id]);   // the levels that have lessons
 const WHAT = { main: 'слова', abc: 'буквы', lvl2: 'сочетания' };
 const FILTER_KEY = 'admin-mechanics-filter';   // this browser only: what the page showed last time
@@ -26,6 +28,21 @@ const F = Object.assign({ tab: 'levels', level: 'main' }, JSON.parse(localStorag
 if (!TABS.some(([k]) => k === F.tab)) F.tab = 'levels';
 if (!TRACKS[F.level]) F.level = 'main';
 const saveFilter = () => localStorage.setItem(FILTER_KEY, JSON.stringify(F));
+
+// The plan of a lesson as the game makes it (web/js/lessons.js planOf, since 0.8.8): what rules.js picks by chance is
+// picked with the lesson's own seed, so a lesson is the same each time it is played and its stops on the path show what
+// will be played; the plan changes only when what the child has learned changes. The two functions below are copies of
+// those in lessons.js (which this page cannot import: it runs the game's screens); change them together.
+function seeded(seed, fn) {   // fn with Math.random giving a fixed sequence (mulberry32)
+  const r = Math.random; let a = seed >>> 0;
+  Math.random = () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  try { return fn(); } finally { Math.random = r; }
+}
+const seedOf = s => [...s].reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 16777619), 2166136261);
+// a lesson for a child who finished every lesson before it, in order and without mistakes (knownBefore)
+const planOf = (tr, i) => seeded(seedOf(tr + ':' + i), () => planLesson(tr, i, knownBefore(tr, i)));
+// its stops on the path: every task, and the intro cards of a lesson that is not the spec's as a stop of their own
+const stopsOf = plan => plan.tasks.length + (plan.intro.length ? 1 : 0);
 
 /* ---- names ---- */
 const KIND = { spec: 'Урок по спеке', words: 'Урок слов', shape: 'Урок фигуры', review: 'Повторение темы', letter: 'Урок буквы', letters: 'Повторение букв',
@@ -86,7 +103,7 @@ function taskInfo(t) {
       if (t.text != null) return t.text === CHUNKS[t.ci][0] ? ['Обведи буквы', t.text] : ['Обведи буквы в слове', `${CHUNKS[t.ci][0]} в ${t.text}`];
       return ['Обведи букву', LETTERS[t.li][0]];
     case 'find': return ['Найди букву', LETTERS[t.li][0]];
-    case 'first': return ['С какой буквы?', LETTERS[t.li][0], `Слово — одно из слов-примеров буквы, наугад: ${letterWords([t.li]).join(', ')}. Выбирается заранее, в плане урока, и видно на кружке дорожки; два таких задания в уроке берут разные слова`];
+    case 'first': return ['С какой буквы?', t.w ? `${LETTERS[t.li][0]} · ${t.w}` : LETTERS[t.li][0], `Слово выбрано один раз, в плане урока, из слов-примеров буквы (${letterWords([t.li]).join(', ')}); его картинка — на кружке дорожки. Два таких задания в уроке буквы берут разные слова`];
     case 'chunk': return ['Найди сочетание', CHUNKS[t.ci][0]];
     case 'missing': return ['Каких букв не хватает?', t.w];
     case 'puzzle': { const [c, r] = lvOf(PZ_LEVELS, t.level); return ['Пазл', `${t.w}, ${count(c * r, 'часть', 'части', 'частей')}`]; }
@@ -108,8 +125,9 @@ function linesTip(t) {
   return `Пройденные слова темы «${setOf(t.theme).ru}», потом все пройденные; сначала из 3 букв, из 4 — если не хватает`;
 }
 const INTRO = { w: 'Знакомство: слова урока', li: 'Знакомство с буквой', ci: 'Знакомство с сочетанием' };
-const introChip = intro => `<span class="tch intro"><b>${INTRO[Object.keys(intro[0])[0]]}</b>${intro.length > 1 ? ` ×${intro.length}` : ''}</span>`;
-// a task as a chip; n: its place in the lesson; the last task of a lesson (not of a game) is its finale
+// the intro cards: the first stop of the lesson (lessons.js planOf makes them a task of their own)
+const introChip = intro => `<span class="tch intro"><i>1</i><b>${INTRO[Object.keys(intro[0])[0]]}</b>${intro.length > 1 ? ` ×${intro.length}` : ''}</span>`;
+// a task as a chip; n: its place in the lesson, the number of its stop; the last task of a lesson (not of a game) is its finale
 function chip(t, n, last, game) {
   const [name, what, tip] = taskInfo(t);
   return `<span class="tch ${last && !game ? 'fin' : ''} ${game ? 'gm' : ''}" ${tip ? `title="${esc(tip)}"` : ''}><i>${n}</i><b>${esc(name)}</b>${what ? ' ' + esc(what) : ''}</span>`;
@@ -161,8 +179,9 @@ function specGroups(plan) {
 function groupsOf(ls, plan) {
   if (plan.groups) return specGroups(plan);
   const items = [], game = ls.kind === 'game';
+  const first = plan.intro.length ? 2 : 1;   // the intro cards are stop 1
   if (plan.intro.length) { const c = plan.intro[0]; items.push({ keys: [c.w != null ? 'W' : c.li != null ? LK(c.li) : CK(c.ci)], html: introChip(plan.intro) }); }
-  plan.tasks.forEach((t, i) => items.push({ keys: keysOf(t, ls), t, html: chip(t, i + 1, i === plan.tasks.length - 1, game) }));
+  plan.tasks.forEach((t, i) => items.push({ keys: keysOf(t, ls), t, html: chip(t, i + first, i === plan.tasks.length - 1, game) }));
   const blocks = new Map();
   items.forEach(it => { const k = it.keys.join('+'); if (!blocks.has(k)) blocks.set(k, []); blocks.get(k).push(it); });
   return [...blocks].map(([k, its]) => {
@@ -188,6 +207,18 @@ function structureRows(T, plans) {
 }
 
 /* ================= tab «Уровни» ================= */
+// the free plan (web/js/plan.js FREE, subscription.md 3): any FREE.lessons lessons, counted once and for ever; for a child
+// who goes in order, the first lessons of the path
+function isFree(tr, i) {
+  let left = FREE.lessons;
+  for (const [id] of PATHS) { if (id === tr) return i < left; left = Math.max(0, left - TRACKS[id].lessons.length); }
+  return false;
+}
+function freeRule() {
+  const [tr, n] = PATHS[0], idx = TRACKS[tr].lessons.map((_, i) => i).filter(i => isFree(tr, i));
+  const stops = idx.reduce((a, i) => a + stopsOf(planOf(tr, i)), 0);
+  return `<b>Бесплатный план</b> — ${count(FREE.lessons, 'урок', 'урока', 'уроков')} дорожки (владелец, 2026-12-08: «делаем бесплатный план 2 урока»), ${setOf(FREE.album) ? `один альбом («${setOf(FREE.album).ru}»)` : 'один альбом'}, ${FREE.profiles === 1 ? 'один ребёнок' : count(FREE.profiles, 'ребёнок', 'ребёнка', 'детей')}. Уроки — любые, на любых уровнях, считаются один раз и навсегда; урок — все его кружки. У ребёнка, который идёт по порядку, это ${idx.length > 1 ? 'уроки' : 'урок'} ${idx.map(i => i + 1).join(' и ')} уровня ${n} — ${count(stops, 'кружок', 'кружка', 'кружков')} (в таблице — «бесплатно»); дальше — замок до подписки. ${PAYWALL ? '' : 'Сейчас замки выключены во всей игре, пока подписку нельзя купить в магазинах: ребёнок их не встречает; на одном устройстве их включает Testing.'}`;
+}
 // the themes of a level, grouped by the order of their lessons: "Темы 1–8: Урок слов → Парочки → …"
 function islandPatterns(tr) {
   const out = [];
@@ -209,11 +240,20 @@ function islandLevels(tr) {
 // the themes whose lessons are the spec's, with their circles: "Ферма (уроки 1–3)"
 const specThemes = () => TRACKS.main.islands.filter(is => is.lessons[0].kind === 'spec')
   .map(is => `${setOf(is.set.id).ru} (уроки ${is.idx[0] + 1}–${is.idx[is.idx.length - 1] + 1})`).join(', ') || 'Ни одна тема';
+// the groups of the spec's lessons that trace the theme's shape: "группы 1.3, 2.3, 3.3"
+function specTraces() {
+  const ns = TRACKS.main.lessons.flatMap((ls, i) => {
+    if (ls.kind !== 'spec') return [];
+    const p = planOf('main', i);
+    return p.groups.filter(g => p.tasks.slice(g.from, g.to).some(t => t.t === 'trace')).map(g => g.n);
+  });
+  return ns.length ? `${ns.length > 1 ? 'группы' : 'группа'} ${ns.join(', ')}` : 'обводки нет';
+}
 const islandName = (tr, is) => tr === 'main' ? `${is.icon} ${setOf(is.set.id).ru}` : `${art(picOf(...(tr === 'abc' ? LETTERS[is.lessons[0].li][1][0] : CHUNKS[is.lessons[0].ci][2][0])))} ${esc(is.label)}`;
 const LEVEL_RULES = {
   main: () => `<li>${count(TRACKS.main.islands.length, 'тема', 'темы', 'тем')} в порядке альбомов: ${SETS.map(s => s.ru).join(', ')}.</li>
-    <li>${specThemes()} — по спеке (вкладка «Уровень 1» документа «Stick and Play Spec»): уроки по группам, у группы задания по порядку и слова каждого задания; парочки, шарики, дождь, гонки и пазл — задания внутри групп, своих кружков у игр нет. Слова темы — все 12 стикеров альбома.</li>
-    <li>Остальные темы — как раньше: слова темы — первые 8 стикеров её альбома, по 4 в уроке слов; игры — свои кружки после уроков.</li>
+    <li>${specThemes()} — по спеке (вкладка «Уровень 1» документа «Stick and Play Spec»): уроки по группам, у группы задания по порядку и слова каждого задания; парочки, шарики, дождь, гонки и пазл — задания внутри групп, своих уроков у игр нет. Слова темы — все 12 стикеров альбома. Решения владельца в спеке: на уровне 1 нет «Обведи букву», есть только «Обведи фигуру» (${specTraces()}); задание берёт слова только своей группы; задания, их порядок и слова задаёт спека.</li>
+    <li>Остальные темы — как раньше, пока их уроки не приняты в спеке: слова темы — первые 8 стикеров её альбома, по 4 в уроке слов; в уроке слов третье задание — «Обведи первую букву» нового слова; игры — свои уроки после уроков (урок-игра — один кружок).</li>
     <li>Фигура темы — по номеру темы: ${SHAPES.map(s => s[0]).join(', ')}.</li>
     <li>Сложность пазлов и игр по темам: ${islandLevels('main')}.</li>`,
   abc: () => `<li>${count(LETTERS.length, 'буква', 'буквы', 'букв')} в порядке фоники, по две в теме: ${TRACKS.abc.islands.map(is => is.label).join(', ')}. Только заглавные; голос говорит звук буквы, не её название.</li>
@@ -226,13 +266,13 @@ const LEVEL_RULES = {
 function renderLevels() {
   const tr = F.level, T = TRACKS[tr], n = PATHS.find(([id]) => id === tr)[1];
   const later = LEVELS.filter(([id]) => !TRACKS[id]);
-  const plans = T.lessons.map((_, i) => planLesson(tr, i, knownBefore(tr, i)));
+  const plans = T.lessons.map((_, i) => planOf(tr, i)), stops = plans.reduce((a, p) => a + stopsOf(p), 0);
   let rows = '';
   T.islands.forEach((is, k) => {
     rows += `<tr class="isl"><td colspan="4">${islandName(tr, is)} <span class="dim">· тема ${k + 1} · ${count(is.lessons.length, 'урок', 'урока', 'уроков')} · сложность ${is.lessons[0].level}</span></td></tr>`;
     is.idx.forEach(i => {
       const ls = T.lessons[i], gs = groupsOf(ls, plans[i]);
-      rows += `<tr class="${ls.kind === 'game' ? 'gm' : ''}"><td class="num">${i + 1}</td><td class="cn" title="${esc(whatNew(ls))}"><span class="mi">${art(ls.icon)}</span>${esc(circleName(ls))}${ls.kind === 'spec' ? `<br><span class="dim">${esc(ls.spec.title)}</span>` : ''}<br><span class="dim gc">${count(groupCount(gs), 'группа', 'группы', 'групп')}</span></td>
+      rows += `<tr class="${ls.kind === 'game' ? 'gm' : ''}"><td class="num">${i + 1}</td><td class="cn" title="${esc(whatNew(ls))}"><span class="mi">${art(ls.icon)}</span>${esc(circleName(ls))}${ls.kind === 'spec' ? `<br><span class="dim">${esc(ls.spec.title)}</span>` : ''}<br><span class="dim gc">${count(groupCount(gs), 'группа', 'группы', 'групп')} · ${count(stopsOf(plans[i]), 'кружок', 'кружка', 'кружков')}</span>${isFree(tr, i) ? '<br><span class="free" title="Входит в бесплатный план у ребёнка, который идёт по порядку">бесплатно</span>' : ''}</td>
         <td class="groups">${groupsCell(gs)}</td><td class="num">${ls.level}</td></tr>`;
     });
   });
@@ -241,24 +281,25 @@ function renderLevels() {
     <ul class="rules">
       <li><b>Уровень</b> — несколько тем. Уровней на дорожке ${LEVELS.length}; с уроками — ${PATHS.length}: ${PATHS.map(([id, k]) => `${k} (${WHAT[id] || id}: ${count(TRACKS[id].islands.length, 'тема', 'темы', 'тем')}, ${count(TRACKS[id].lessons.length, 'урок', 'урока', 'уроков')})`).join(', ')}. ${later.length ? `Уровни ${later.map(([id]) => LEVELS.findIndex(l => l[0] === id) + 1).join(', ')} — заглушки без уроков, всегда закрыты.` : ''}</li>
       <li><b>Тема</b> — несколько уроков; на дорожке это остров. Уровень 1 — темы альбомов (${SETS.slice(0, 3).map(s => s.ru).join(', ')}…), уровень 2 — пары букв (${TRACKS.abc.islands.slice(0, 2).map(is => is.label).join(', ')}…), уровень 3 — пары сочетаний (${TRACKS.lvl2.islands.slice(0, 2).map(is => is.label).join(', ')}…).</li>
-      <li><b>Урок</b> — несколько групп. На дорожке у каждого задания урока свой кружок — остановка (владелец, 2026-12-08); номер группы на дорожке не показывается, группа начинается после длинной линии (владелец, 2026-12-09: «этого не должно быть в релизной версии»). Урок с заданиями или урок-игра (парочки, шарики, гонки): игра стоит сразу после урока, к которому относится, и берёт его слова.</li>
+      <li><b>Урок</b> — несколько групп. На дорожке у каждого задания урока свой кружок — остановка (владелец, 2026-12-08: «каждое задание - один кружок, остановка»); карточки знакомства в начале урока — тоже кружок. Номер группы на дорожке не показывается, группа начинается после длинной линии (владелец, 2026-12-09: «этого не должно быть в релизной версии»); здесь номера групп остаются. Урок с заданиями или урок-игра (парочки, шарики, гонки) — один кружок: игра стоит сразу после урока, к которому относится, и берёт его слова.</li>
       <li><b>Группа</b> — часть урока про одно: одну букву или одно сочетание (на уровне 1 — слова урока или фигура темы); в уроках букв своя группа и у повтора слова уровня 1. У группы — её задания; число на задании — его место в уроке. Задание, которое берёт слова сразу нескольких групп, показано отдельно и помечено <span class="warn">одно задание на 2 группы</span>.</li>
       <li>Следующий уровень открывается, когда предыдущий пройден целиком; родитель может открыть уровень раньше (Settings → Levels).</li>
       <li>Прогресс ребёнка хранится по номеру урока на дорожке (№ в таблице), поэтому новый урок в середину дорожки ставится только с переносом прогресса. Внутри начатого урока — сколько его заданий пройдено: ребёнок, который вышел, продолжает со следующего задания.</li>
-      <li>Задания урока собирает <code>web/js/rules.js</code>: состав — по виду урока, слова, буквы и сочетания — из того, что ребёнок уже прошёл. Таблица собрана как для ребёнка, который прошёл всё до урока по порядку и без ошибок. Что игра выбирает наугад, здесь — один расклад; «Перемешать» — другой.</li>
+      <li>${freeRule()}</li>
+      <li>Задания урока собирает <code>web/js/rules.js</code>: состав — по виду урока, слова, буквы и сочетания — из того, что ребёнок уже прошёл. Таблица собрана как для ребёнка, который прошёл всё до урока по порядку и без ошибок.</li>
+      <li>Что <code>rules.js</code> выбирает по случаю (какое из новых слов идёт в пазл, какое пройденное слово возвращается в повторе, с каким словом «С какой буквы?»), игра выбирает один раз: у каждого урока своё зерно, и урок тот же при каждом запуске, пока ребёнок не выучит нового (с 0.8.8). Поэтому кружок на дорожке показывает то, что будет сыграно. Таблица — тот же расклад, что сыграет ребёнок, прошедший всё по порядку без ошибок; ошибки в плане урока меняют только повтор слова уровня 1. Во время задания по-прежнему наугад — неверные карточки из разрешённых и места карточек.</li>
       <li>Уроки по спеке (${specThemes()}) не собираются: задания, их порядок и слова — как в спеке, задание за заданием (<code>web/js/level1.js</code>). Наугад только две неверные картинки из слов, которые называют правила группы, и места карточек. Число на задании — его место в группе.</li>
     </ul>
     <section class="tools"><div class="trow" id="lvchips">
-      ${PATHS.map(([id, k]) => `<button class="chip ${id === tr ? 'on' : ''}" data-level="${id}">Уровень ${k} · ${WHAT[id] || id}</button>`).join('')}
-      <span class="sp"></span><button class="abtn" id="reroll">Перемешать</button></div></section>
-    <h3 class="mh3">Уровень ${n}: ${count(T.islands.length, 'тема', 'темы', 'тем')}, ${count(T.lessons.length, 'урок', 'урока', 'уроков')}</h3>
+      ${PATHS.map(([id, k]) => `<button class="chip ${id === tr ? 'on' : ''}" data-level="${id}">Уровень ${k} · ${WHAT[id] || id}</button>`).join('')}</div></section>
+    <h3 class="mh3">Уровень ${n}: ${count(T.islands.length, 'тема', 'темы', 'тем')}, ${count(T.lessons.length, 'урок', 'урока', 'уроков')}, ${count(stops, 'кружок', 'кружка', 'кружков')} на дорожке</h3>
     <ul class="rules">${islandPatterns(tr)}${LEVEL_RULES[tr] ? LEVEL_RULES[tr]() : ''}</ul>
     <h3 class="mh3">Группы в уроках уровня ${n}</h3>
     <div class="tw"><table class="mt">
       <thead><tr><th>Урок</th><th>Сколько на уровне</th><th>Групп в уроке</th><th>Какие группы</th><th>С заданием на несколько групп</th></tr></thead>
       <tbody>${structureRows(T, plans)}</tbody></table></div>
     <h3 class="mh3">Уровень ${n} по темам и урокам</h3>
-    <p class="hint">Обведённое зелёным — последнее задание урока (вкладка «Конец урока»). У заданий с пунктиром — подсказка при наведении: откуда слова. Наведите на название урока — что в нём нового.</p>
+    <p class="hint">Число на задании — номер его кружка в уроке (в уроках по спеке — место в группе). Обведённое зелёным — последнее задание урока (вкладка «Конец урока и награда»). У заданий с пунктиром — подсказка при наведении: откуда слова. Наведите на название урока — что в нём нового.</p>
     <div class="tw"><table class="mt lv">
       <thead><tr><th>№</th><th>Урок</th><th>Группы и их задания</th><th title="Сложность пазла и игр, 1–3">Сл.</th></tr></thead>
       <tbody>${rows}</tbody></table></div>
@@ -267,9 +308,9 @@ function renderLevels() {
       <li><b>Уроки по спеке</b> (${specThemes()}): слово каждого задания — из спеки; неверные картинки — две из слов, которые называют правила группы (например, «только из слов группы»), наугад; «Что лишнее?» — четыре картинки из спеки; парочки, шарики, дождь и гонки — ровно слова из спеки. Ниже — правила остальных тем.</li>
       <li><b>Найди картинку, Перетащи к тени</b>: верная картинка — слово задания; две другие — слова той же темы, наугад.</li>
       <li><b>Что лишнее?</b>: три картинки темы и одна из темы другого раздела (животные ↔ вещи), наугад.</li>
-      <li><b>Обведи первую букву</b> (уровень 1): первая буква нового слова поверх его картинки; букву не называют, звучит слово.</li>
+      <li><b>Обведи первую букву</b> (уровень 1, кроме уроков по спеке — там обводят только фигуру): первая буква нового слова поверх его картинки; букву не называют, звучит слово.</li>
       <li><b>Повтор слова уровня 1</b> («Найди картинку» в уроках букв): пройденное слово; если у ребёнка были ошибки — в 7 случаях из 10 слово с ошибкой.</li>
-      <li><b>Найди букву, С какой буквы?</b>: эта буква и две из пройденных; пока пройденных меньше двух — следующие по порядку. Слово в «С какой буквы?» — одно из слов-примеров буквы, наугад.</li>
+      <li><b>Найди букву, С какой буквы?</b>: эта буква и две из пройденных; пока пройденных меньше двух — следующие по порядку. Слово в «С какой буквы?» — одно из слов-примеров буквы, выбрано один раз в плане урока; в уроке буквы два таких задания берут разные слова.</li>
       <li><b>Найди сочетание, Каких букв не хватает?</b>: так же, из сочетаний.</li>
       <li><b>Дождь, парочки, гонки</b>: сначала свои слова урока, недостающие — из добора; сколько слов, решает сложность (вкладка «Сложность и монеты»). Дождь и гонки ставят первыми слова, в которых ребёнок ошибался.</li>
       <li><b>Шарики</b>: слова из 3–4 букв. Уровень 1 — пройденные слова темы, потом все пройденные; уровень 2 — слова-примеры буквы, потом пройденных букв; уровень 3 — слова темы, потом пройденных сочетаний, из 5 букв — только если не хватает. На каждом шарике одна буква, на уровне 3 буквы сочетания тоже.</li>
@@ -279,9 +320,9 @@ function renderLevels() {
 /* ================= tab «Конец урока» ================= */
 const END_RULE = {
   spec: 'Как в спеке: группы кончаются дождём и гонками по очереди, урок — гонками.',
-  words: 'Пазл из одного из четырёх новых слов, наугад.',
+  words: 'Пазл из одного из четырёх новых слов, выбранного один раз в плане урока.',
   shape: 'Стикерный дождь: урок без пазла кончается дождём. Свои слова — слова урока: в первый раз слова 1–4 темы, во второй — все 8; обманки — пройденные слова.',
-  review: 'Своего финала нет: последнее — обычное задание. Финал темы — следующий кружок, гонки.',
+  review: 'Своего финала нет: последнее — обычное задание. Финал темы — следующий урок, урок-игра «Гонки».',
   letter: 'Стикерный дождь на картинках, не на буквах: голос называет слова этой буквы, потом слова пройденных букв; обманки — слова уровня 1.',
   letters: 'Своего финала нет: последнее — повтор слова уровня 1 (если пройденных слов нет — «С какой буквы?»). Финал темы — гонки.',
   chunk: 'Пазл из второго слова-примера — того, что было во втором «Каких букв не хватает?».',
@@ -298,7 +339,7 @@ function renderEnd() {
   const kinds = new Map();
   PATHS.forEach(([tr, n]) => TRACKS[tr].lessons.forEach((ls, i) => {
     if (ls.kind === 'game') return;
-    const plan = planLesson(tr, i, knownBefore(tr, i)), last = plan.tasks[plan.tasks.length - 1], nx = TRACKS[tr].lessons[i + 1];
+    const plan = planOf(tr, i), last = plan.tasks[plan.tasks.length - 1], nx = TRACKS[tr].lessons[i + 1];
     const k = kinds.get(ls.kind) || { lv: new Set(), n: 0, last: new Map(), next: new Map() };
     const inc = (m, x) => m.set(x, (m.get(x) || 0) + 1);
     k.lv.add(n); k.n++; inc(k.last, taskInfo(last)[0]); inc(k.next, nx ? circleName(nx) : 'конец уровня → дорожка');
@@ -327,7 +368,7 @@ function renderEnd() {
         <li><b>Каждое 3-е задание</b> группы (3-е, 6-е, 9-е… от её начала; с 0.9.0): тот же экран, если монет хватает на стикер, — звёзды последнего задания по той же шкале, монеты с прошлого экрана, Stick и Play (следующее задание); без конфетти и похвалы. Не хватает — экрана нет, игра идёт дальше.</li>
         <li><b>Play</b> — следующая группа урока; после последней группы — следующий урок дорожки; после последнего урока — дорожка.</li>
         <li><b>Уровень пройден</b> (урок, которым уровень пройден впервые): кубок с номером уровня, лучи, фейерверк, своя реплика.</li>
-        <li>Что говорит голос — <a href="/admin/tasks/">«Задания»</a> → «Игры и конец урока».</li>
+        <li>Что говорит голос — <a href="/admin/tasks/">«Задания»</a> → «Игры и экран награды».</li>
       </ul>
     </div>`;
 }
@@ -433,8 +474,7 @@ function start(data) {
   $('#tabs').onclick = e => { const b = e.target.closest('[data-tab]'); if (!b) return; F.tab = b.dataset.tab; saveFilter(); render(); };
   $('#tab').onclick = e => {
     const b = e.target.closest('[data-level]');
-    if (b) { F.level = b.dataset.level; saveFilter(); render(); return; }
-    if (e.target.closest('#reroll')) render();
+    if (b) { F.level = b.dataset.level; saveFilter(); render(); }
   };
   render();
 }
