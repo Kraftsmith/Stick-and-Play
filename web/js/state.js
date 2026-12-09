@@ -7,7 +7,7 @@ import { Profiles } from './profiles.js';
 import { LANGS, deviceLang } from './langs.js';
 import { AVATARS, avatarOf } from './avatars.js';
 import { fresh } from './newgame.js';
-import { starsOf, moveFarm } from './doc.js';
+import { starsOf, moveFarm, moveForest, moveStep } from './doc.js';
 import { seal } from './vault.js';
 
 /* ================= state ================= */
@@ -65,6 +65,9 @@ export function useProfile(id, played = true) {
   // progV 4: the farm of the spec (0.8.3, 2026-12-06): its 10 circles became 3 lessons, the later ones moved 7 back
   // (doc.js moveFarm, the same move as the document's format 3)
   if (S.progV < 4) { S.prog.main = moveFarm(S.prog.main); S.progV = 4; }
+  // progV 5: the forest of the spec (0.9.1, 2026-12-09): its 10 circles, 3 to 12, became lessons 4–6, the later ones
+  // moved 7 back; the place inside a lesson moves with them (doc.js moveForest, moveStep, the document's format 4)
+  if (S.progV < 5) { S.prog.main = moveForest(S.prog.main); S.step = moveStep(S.step); S.progV = 5; }
   S.stats.err = S.stats.err || {};   // word / letter -> mistakes
   // drop stickers that no longer exist (renamed words), so old saves keep working
   ['inv', 'bought'].forEach(b => Object.keys(S[b]).forEach(k => { if (!STICKERS[k]) delete S[b][k]; }));

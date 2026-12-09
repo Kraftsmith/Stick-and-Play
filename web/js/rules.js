@@ -4,7 +4,7 @@
 // words, level 2 letters and level 3 letter teams, mistakes by word). The game passes the playing child's (state.js
 // known); the admin's section «Механика» (site/admin/mechanics.js) builds every circle of every path with this same
 // code, for a child who finished every circle before it. The admin also explains these rules in words: when a rule here
-// changes, change its words there. A level 1 theme the spec has laid out task by task (level1.js: the farm) is not
+// changes, change its words there. A level 1 theme the spec has laid out task by task (level1.js: the farm, the forest) is not
 // built by rules: its lessons are taken as the spec has them (planSpec).
 import { TRACKS, LEVELS, THEMES, LETTERS, CHUNKS, CHUNK_WORD, WORD_INFO } from './data.js';
 import { shuffle, one } from './util.js';
@@ -25,7 +25,7 @@ export function learnedBy(done) {
     chunks: TRACKS.lvl2.lessons.filter((ls, i) => done('lvl2', i) && ls.kind === 'chunk').map(ls => ls.ci),
   };
 }
-// every word level 1 teaches, in the order of the path (the parent's report: "12 of 68 words")
+// every word level 1 teaches, in the order of the path (the parent's report: "12 of 72 words")
 export const LEVEL1_WORDS = [...new Set(TRACKS.main.lessons.flatMap(wordsTaught))];
 // a child who finished every circle before circle idx of track tr, the levels in order, without mistakes (the admin)
 export function knownBefore(tr, idx) {

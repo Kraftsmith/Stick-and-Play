@@ -5,9 +5,10 @@
 //   mergeDoc(a, b)         two documents that grew apart on two devices -> one, field by field
 //   migrateDoc(doc)        a document of an older format -> the format this app writes
 //   moveFarm(main)         level 1 progress numbered as in 0.8.2 -> as in 0.8.3 (the farm of the spec)
+//   moveForest(main)       level 1 progress numbered as in 0.9.0 -> as in 0.9.1 (the forest of the spec); moveStep the same for the place in a lesson
 // The name of the child is not in the document: in the account it is beside it (account.md 4.2).
 
-export const SCHEMA = 3;   // the format this app reads and writes. 2: prog.abc, the letters path (2026-11-13); 3: the farm of the spec (2026-12-06)
+export const SCHEMA = 4;   // the format this app reads and writes. 2: prog.abc, the letters path (2026-11-13); 3: the farm of the spec (2026-12-06); 4: the forest of the spec (2026-12-09)
 
 // a lesson's mark in prog: anything set means done, 0: not done. A lesson has no stars of its own since 0.8.3 (stars were
 // a task's, since 0.8.7 they are a group's, shown at its end) and a new mark is 1; from 2026-11-18 the mark was the lesson's stars, 1..3, and
@@ -27,20 +28,37 @@ const steps = v => { const out = {}; Object.entries(obj(v)).forEach(([tr, s]) =>
 // was; lessons 2 (dog, cat, tractor, unicorn: new) and 3 (the review) if the old review or race was, so that a child who
 // finished the farm, or level 1, keeps it finished. The mark is the first such circle's. A child in the middle of the
 // old farm plays lesson 1 from its start.
-export function moveFarm(main) {
-  const m = obj(main), out = {}, first = ks => { const k = ks.find(x => m[x]); return k == null ? null : m[k]; };
+export const moveFarm = main => moveTheme(main, 0);
+// The same for the forest in 0.9.1 (the owner, 2026-12-09: «разбивай тему леса на уроки как ферму»): its 10 circles of
+// 0.9.0, 3 to 12, became the 3 lessons 4–6 of the spec, and every later circle of level 1 is 7 places nearer. Lesson 4
+// (the eight words) is done if the old words 5–8 or any circle after it in the forest was; lessons 5 (beaver, raccoon,
+// butterfly, dragon: new) and 6 (the review) if the old review or race was. A child in the middle of the old forest
+// plays lesson 4 from its start.
+export const moveForest = main => moveTheme(main, 3);
+// a theme of 10 circles from circle `at` on (words 1–4, pairs, shape, lines, words 5–8, pairs, shape, lines, review,
+// race) -> the 3 lessons of the spec; the circles before it stay, the ones after it come 7 nearer
+function moveTheme(main, at) {
+  const m = obj(main), out = {}, first = ks => { const k = ks.map(x => at + x).find(x => m[x]); return k == null ? null : m[k]; };
+  Object.keys(m).forEach(k => { if (/^\d+$/.test(k) && +k < at) out[+k] = m[k]; });
   const l1 = first([4, 5, 6, 7, 8, 9]), l23 = first([8, 9]);
-  if (l1) out[0] = l1;
-  if (l23) { out[1] = l23; out[2] = l23; }
-  Object.keys(m).forEach(k => { if (/^\d+$/.test(k) && +k >= 10) out[+k - 7] = m[k]; });
+  if (l1) out[at] = l1;
+  if (l23) { out[at + 1] = l23; out[at + 2] = l23; }
+  Object.keys(m).forEach(k => { if (/^\d+$/.test(k) && +k >= at + 10) out[+k - 7] = m[k]; });
+  return out;
+}
+// the place inside a lesson (step, see steps) after the forest's move: a lesson after the forest is 7 nearer; a lesson
+// begun in the old forest is gone, and the new lesson starts from its first task
+export function moveStep(step) {
+  const out = steps(step), s = out.main;
+  if (s && s.l >= 13) s.l -= 7; else if (s && s.l >= 3) delete out.main;
   return out;
 }
 
 export function toDoc(g) {
   g = obj(g);
-  // a saved game is numbered as in 0.8.3 once state.js has loaded it (progV 4); one that has not been loaded since (a
-  // child who has not played on this device) is still numbered the old way, and goes out moved
-  const prog = obj(g.prog), main = num(g.progV) >= 4 ? obj(prog.main) : moveFarm(prog.main), stats = Object.assign({ tasks: 0, correct: 0, wrong: 0, puzzles: 0, pairs: 0, words: {}, letters: {}, err: {} }, obj(g.stats));
+  // a saved game is numbered as in 0.9.1 once state.js has loaded it (progV 5); one that has not been loaded since (a
+  // child who has not played on this device) is still numbered an old way, and goes out moved
+  const v = num(g.progV), prog = obj(g.prog), main = v >= 5 ? obj(prog.main) : moveForest(v >= 4 ? prog.main : moveFarm(prog.main)), stats = Object.assign({ tasks: 0, correct: 0, wrong: 0, puzzles: 0, pairs: 0, words: {}, letters: {}, err: {} }, obj(g.stats));
   return copy({
     schema: SCHEMA,
     coins: num(g.coins),
@@ -48,7 +66,7 @@ export function toDoc(g) {
     scenes: obj(g.scenes),
     rewarded: arr(g.rewarded),
     prog: { main, abc: obj(prog.abc), lvl2: obj(prog.lvl2) },
-    step: num(g.progV) >= 4 ? steps(g.step) : {},
+    step: v >= 5 ? steps(g.step) : v >= 4 ? moveStep(g.step) : {},
     lvl2open: !!g.lvl2open,
     lastTrack: g.lastTrack || 'main',
     stats,
@@ -77,7 +95,7 @@ export function fromDoc(doc, local) {
     unlocked: [], rewarded: arr(d.rewarded),
     stats: obj(d.stats),
     limit: num(s.limit), limitSet: true, day: t.day || '', usedMs: num(t.usedMs),
-    prog: { main: obj(obj(d.prog).main), abc: obj(obj(d.prog).abc), lvl2: obj(obj(d.prog).lvl2) }, progV: 4, step: steps(d.step),
+    prog: { main: obj(obj(d.prog).main), abc: obj(obj(d.prog).abc), lvl2: obj(obj(d.prog).lvl2) }, progV: 5, step: steps(d.step),
     lvl2open: !!d.lvl2open, lastTrack: d.lastTrack || 'main',
     stickHint: !!a.hint, lastScene: a.last || null,
     lang: s.lang || '', musicVol: num(s.musicVol, 50), music: num(s.musicVol, 50) > 0, voiceVol: num(s.voiceVol, 100), sfxVol: num(s.sfxVol, 100),
@@ -107,6 +125,13 @@ const MIGRATIONS = [
   d => {
     const p = obj(d.prog);
     d.prog = { main: moveFarm(p.main), abc: obj(p.abc), lvl2: obj(p.lvl2) };
+    return d;
+  },
+  // 3 -> 4: the forest of the spec, 3 lessons instead of 10 circles (moveForest, moveStep). The same move as state.js progV 5.
+  d => {
+    const p = obj(d.prog);
+    d.prog = { main: moveForest(p.main), abc: obj(p.abc), lvl2: obj(p.lvl2) };
+    d.step = moveStep(d.step);
     return d;
   },
 ];
