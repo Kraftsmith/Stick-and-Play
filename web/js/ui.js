@@ -43,7 +43,7 @@ export const starsHtml = n =>
   `<span class="stars" aria-label="${n} of 3 stars">${[0, 1, 2].map(i => `<span class="s ${i < n ? 'on' : 'off'}" style="--n:${i}">${I.star}</span>`).join('')}</span>`;
 // a group's stars, at its end (the owner, 2026-12-08: stars come at the end of a group, not after each task; a lesson has
 // none of its own), on the group's reward screen above the coins («звезды должны показываеться на этом скрине», of the
-// reward screen; till 0.8.9 they had a card of their own before it): lit one by one with a pop each, the dim ones are
+// reward screen; till 0.9.0 they had a card of their own before it): lit one by one with a pop each, the dim ones are
 // what fewer mistakes give (rules.js starsFor). `el` the stars on the card; the timing is the css one (.endstars)
 const STAR_POP0 = 200, STAR_STEP = 280;
 export function popStars(el, n) {
