@@ -128,8 +128,10 @@ export function planLesson(tr, idx, K) {
   } else if (ls.kind === 'letter') {
     // level 2: one capital letter per lesson
     intro = [{ li: ls.li }];
-    tasks = [{ t: 'trace', li: ls.li }, { t: 'find', li: ls.li }, { t: 'first', li: ls.li }, { t: 'first', li: ls.li }];
-    const r = reviewWord(K, []); if (r) tasks.splice(3, 0, { t: 'pick', w: r });
+    // each «Первая буква» names its word here, so that its stop on the path shows that word and the two differ
+    const [f1, f2 = f1] = shuffle(LETTERS[ls.li][1]);
+    tasks = [{ t: 'trace', li: ls.li }, { t: 'find', li: ls.li }, { t: 'first', li: ls.li, w: f1[0], e: f1[1] }, { t: 'first', li: ls.li, w: f2[0], e: f2[1] }];
+    const r = reviewWord(K, [f1[0], f2[0]]); if (r) tasks.splice(3, 0, { t: 'pick', w: r });
     // ends with the sticker rain on pictures, not letters (rain.md 6): this letter's words, then those of the letters
     // learned before; the other cards are level 1 words
     const before = shuffle(letterWords(K.letters.filter(li => li !== ls.li)));
@@ -137,8 +139,9 @@ export function planLesson(tr, idx, K) {
   } else if (ls.kind === 'letters') {
     // level 2 review: both letters of the group and one learned before
     const [a, b] = shuffle(ls.lis), old = K.letters.filter(li => !ls.lis.includes(li));
-    tasks = [{ t: 'find', li: a }, { t: 'first', li: b }, { t: 'trace', li: a }, { t: 'first', li: old.length ? one(old) : a }];
-    const r = reviewWord(K, []); if (r) tasks.push({ t: 'pick', w: r });
+    const first = li => { const [w, e] = one(LETTERS[li][1]); return { t: 'first', li, w, e }; };
+    tasks = [{ t: 'find', li: a }, first(b), { t: 'trace', li: a }, first(old.length ? one(old) : a)];
+    const r = reviewWord(K, [tasks[3].w]); if (r) tasks.push({ t: 'pick', w: r });
   } else if (ls.kind === 'chunk') {
     // level 3: one letter team per lesson; tracing grows from two letters to a whole word
     const [w1, w2] = shuffle(teamWords(ls.ci));

@@ -8,7 +8,7 @@ import { planLesson, letterPool as poolOfLetters, starsFor } from './rules.js';
 import { I } from './icons.js';
 import { say, V, sfx } from './audio.js';
 import { SAY, END } from './says.js';
-import { overlay, closeOverlay, addCoins, confetti, firework, groupStars, GROUP_STARS_MS } from './ui.js';
+import { overlay, closeOverlay, addCoins, confetti, firework, starsHtml, popStars } from './ui.js';
 import { go } from './nav.js';
 import { lessonLocked, stickerLocked } from './premium.js';
 
@@ -88,17 +88,27 @@ export function onTask(t, fn) { starters[t] = fn; }
 export function runTask() {
   if (L.i >= L.tasks.length) return endGroup();
   const task = L.tasks[L.i];
+  L.missAt = L.miss;   // the group's mistakes before this task: the task's own are the rest (nextTask, the screen of every 3rd task)
   starters[task.t](task);
 }
-// the next task. The one just finished becomes a done stop (passTask). After the last task of a group come the group's
-// stars (the owner, 2026-12-08: stars at the end of a group), then the reward screen («после каждой группы»), and Play
-// there goes on with the next group. A lesson without groups is one group
+// the next task. The one just finished becomes a done stop (passTask). After the last task of a group comes the reward
+// screen («после каждой группы»), with the group's stars on it (the owner, 2026-12-08: stars at the end of a group, on
+// that screen), and Play there goes on with the next group. A lesson without groups is one group.
+// Inside a group, after every 3rd task of it (3rd, 6th, … counted from the group's first), the same screen comes when
+// the coins are enough for a sticker (the owner, 2026-12-08: «скрин должен показываться после каждого 3его задания,
+// если есть монеты на стикеры»), with the stars of the task just played, on the same scale (the owner: «Звёзды за
+// последнее задание. тут ничего не меняется»); the group's stars at its end still count the whole group
+const EVERY = 3;
 export function nextTask() {
   const was = L.tasks[L.i]; passTask(); L.i++;
   const now = L.tasks[L.i];
-  if (now && now.g === was.g) { runTask(); return; }
-  groupStars(starsFor(L.miss)); L.miss = 0;
-  later(endGroup, GROUP_STARS_MS);
+  if (now && now.g === was.g) {
+    const k = L.i - L.tasks.findIndex(t => t.g === was.g);
+    if (k % EVERY === 0 && canBuyNow()) midReward(starsFor(L.miss - L.missAt)); else runTask();
+    return;
+  }
+  L.stars = starsFor(L.miss); L.miss = 0;
+  endGroup();
 }
 // the task just finished is done on the path if it is the one the path waits for, the next task of the lesson being
 // played; a child who leaves comes back to the task after it. A task played again, or one Testing opened, moves nothing
@@ -136,7 +146,7 @@ function rewardAlbum(theme) {
 // the cheapest sticker there is: the coins needed for Stick on the reward screen
 const CHEAPEST = Math.min(...Object.values(STICKERS).map(st => st.price));
 // the reward screen, after every group (the owner, 2026-12-08). After the last group it is the lesson's end too: the
-// lesson is done (it has no stars of its own; its groups have, at their ends: nextTask, ui.js groupStars), and a first time gives the lesson's bonus (a game
+// lesson is done (it has no stars of its own; its groups have, on their reward screens), and a first time gives the lesson's bonus (a game
 // circle has none: its coins are the game's own)
 export function endGroup() {
   const lessonEnd = L.i >= L.tasks.length;
@@ -156,37 +166,57 @@ export function endGroup() {
   confetti(); sfx.ok();
   say(...(lessonEnd ? END.lesson(V, lvDone) : END.group(V, praise())));
   if (first) { L.earned += ECON.lessonFirst; addCoins(ECON.lessonFirst, { x: 620, y: 360 }); }   // first-time lesson bonus
+  // the group's stars above the coins (nextTask counted them); none when the screen comes without a group just played
+  const stars = L.stars, hasNext = L.idx + 1 < TRACKS[L.tr].lessons.length; L.stars = null;
+  // only two choices: a sticker in the album, or on: the next group, the next lesson (the path, after the last one)
+  rewardCard({ stars, lvDone, lvNo, delay: 1700,
+    play: () => { if (!lessonEnd) runTask(); else if (hasNext) startLesson(L.tr, L.idx + 1, stepOf(L.tr).l === L.idx + 1 ? stepOf(L.tr).i : 0); else go('path'); } });
+}
+// coins enough for a sticker, in an album the child may buy in: Stick on the reward screen, the screen of every 3rd task
+const canBuyNow = () => S.coins >= CHEAPEST && SETS.some(s => affordableIn(s.id));
+// the screen of every 3rd task of a group (nextTask), shown only when a sticker can be bought: the same card as at the
+// end of a group, with the stars of the task just played, the coins since the last card, Stick and Play; no confetti
+// and no praise (the task's own came with its answer), only «Можно выбрать стикер!» when Stick comes in. Play goes on
+// with the next task; Stick leaves for the album, and the path comes back to that task (passTask moved the stop)
+function midReward(stars) {
+  sfx.ok();
+  rewardCard({ stars, delay: 400, play: runTask });
+}
+// the reward card (the overlay): the stars, the balance with the coins since the last card dropping into it, Play, and
+// Stick when the coins are enough for a sticker
+function rewardCard({ stars, lvDone = false, lvNo = 0, delay, play }) {
   const me = L;
   setTimeout(() => {
     if (L !== me) return;
-    const canBuy = S.coins >= CHEAPEST && SETS.some(s => affordableIn(s.id)), hasNext = L.idx + 1 < TRACKS[L.tr].lessons.length;
+    const canBuy = canBuyNow();
     // one number, the whole balance (the top-bar counter, which the overlay hides). The lesson's coins are shown as an
     // addition: "+N" drops into it and the number runs up to the new total, so the child sees them join what was saved.
     // Stick shows up after that, when the total is enough for a sticker: no text, the voice says it.
     const to = S.coins, from = Math.max(0, to - L.earned); L.earned = 0;
     overlay(`${lvDone ? `<div class="lvwin"><div class="rays"></div><div class="lvcup">${I.trophy}<b>${lvNo}</b></div>
       <div class="lvname">${LEVELS[lvNo - 1][1]}</div></div>` : ''}
+      ${stars ? `<div class="endstars" id="endstars">${starsHtml(stars)}</div>` : ''}
       <div class="total" id="total" title="Coins"><span class="c">${I.coin}</span><span id="totalN">${from}</span>
         ${to > from ? `<span class="plus">+${to - from}</span>` : ''}</div>
       <div class="row endrow">
         ${canBuy ? `<button class="btn to-stick later" id="tostick">${I.stick} Stick</button>` : ''}
         <button class="btn to-play" id="nextl">${I.play} Play</button>
       </div>`);
-    // only two choices: a sticker in the album, or on: the next group, the next lesson (the path, after the last one)
-    $('nextl').onclick = () => { closeOverlay(); if (!lessonEnd) runTask(); else if (hasNext) startLesson(L.tr, L.idx + 1, stepOf(L.tr).l === L.idx + 1 ? stepOf(L.tr).i : 0); else go('path'); };
+    $('nextl').onclick = () => { closeOverlay(); play(); };
     const ts = $('tostick'); if (ts) ts.onclick = () => { U.sceneId = rewardAlbum(L.ls.theme); go('album'); };
+    if (stars) popStars($('endstars'), stars);
     // fireworks on both sides of the card, where the backdrop is empty
     if (lvDone) [[180, 220], [1100, 200], [230, 560], [1050, 540], [140, 390], [1140, 380], [300, 90], [980, 80]].forEach(([x, y], k) =>
       setTimeout(() => { if (L === me && $('overlay').classList.contains('on')) firework(x, y, $('overlay')); }, 300 + k * 330));
     countUp($('totalN'), from, to, () => {
       if (L !== me || !ts || !ts.isConnected) return;
       // Play stays centred while the number runs; when Stick comes in, Play slides aside instead of jumping
-      const play = $('nextl'), x0 = play.offsetLeft;
+      const playBtn = $('nextl'), x0 = playBtn.offsetLeft;
       ts.classList.remove('later'); ts.classList.add('appear');
-      play.animate([{ transform: `translateX(${x0 - play.offsetLeft}px)` }, { transform: 'none' }], { duration: 300, easing: 'ease-out' });
+      playBtn.animate([{ transform: `translateX(${x0 - playBtn.offsetLeft}px)` }, { transform: 'none' }], { duration: 300, easing: 'ease-out' });
       say(...END.canBuy(V));
     });
-  }, 1700);
+  }, delay);
 }
 // the reward screen's timing, the same as in css (.total .plus): "+N" drops into the balance and the balance runs from
 // the old total to the new one

@@ -20,6 +20,7 @@ const GLIDE = 1040;                             // lane change: 260 px in a quar
 let GATE_TOP = 14;   // a gate far ahead waits here; lower with the artwork gate, whose beam and flags stand above the signs
 const COIN_TOP = 130;            // a gate or a coin still far ahead waits here, at the top of the screen
 const TRAIL = 3, TRAIL_GAP = 170, TRAIL_AFTER = 560;   // the free coins after a gate: how many, how far apart, how far past the gate
+const GATE_PAUSE = 1;            // seconds after a gate is passed (or after "Go!") before the next one comes up with its word
 const GATE_GAP = 2500;           // the shortest road between two gates, past the trail of coins after the first
 const ICON_GAS = '<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 16 L84 54 H63 V84 H37 V54 H16 Z" fill="#fff" stroke="#fff" stroke-width="8" stroke-linejoin="round"/></svg>';
 const car = (body, dark, glass) => `<svg viewBox="0 0 120 200" aria-hidden="true">
@@ -91,7 +92,7 @@ function startRace(task) {
   const top = RACE.top * boost;
   R = { lv, think, top, rest: RACE.rest, len, items, phase: 'wait', t: 0, last: performance.now(),
     d: 0, v: 0, kick: 0, lane: 1, x: LANE_X[1], taps: 0, got: 0, missRun: 0, cur: null,
-    rd: 0, rlane: 0, rx: LANE_X[0], rnext: 3, won: null, doneAt: 0 };
+    rd: 0, rlane: 0, rx: LANE_X[0], rnext: 3, won: null, doneAt: 0, free: GATE_PAUSE };
 
   $('rspk').innerHTML = I.speaker; $('rgas').innerHTML = ICON_GAS;
   $('rdots').innerHTML = dotsHtml();
@@ -213,6 +214,11 @@ function step(it) {
     // shown early enough to choose a lane even if the child speeds up right after
     it.lead = (it.kind === 'gate' ? R.think : 2.4) * (R.v + R.top) / 2;
     if (dist > it.lead) return;
+    // A gate comes up together with its word: never while the gate before is still ahead, nor while its "Sheep!" or "Go!"
+    // is being said (the owner, 2026-12-09: «ворота, должны появляться одновременно с тем, как голос говорит, что нужно
+    // выбрать. сейчас ворота появляются слишком рано»; on a fast car the next gate came up before the last one was passed,
+    // and the last one's "Sheep!" cut the new word). It waits at the top of the road meanwhile, out of sight
+    if (it.kind === 'gate' && (R.cur || R.t < R.free)) return;
     it.state = 'on'; it.el.classList.add('on');
     if (it.kind === 'gate') {
       R.cur = it; say(...GAME.race.word(V, it.w));
@@ -224,7 +230,7 @@ function step(it) {
   if (it.kind === 'gate') {
     if (!it.again && R.lv < 3 && dist <= it.lead / 2) { it.again = true; say(...GAME.race.word(V, it.w)); }   // the word once more on the way
     if (dist > 0) return;
-    it.state = 'past'; if (R.cur === it) R.cur = null;
+    it.state = 'past'; if (R.cur === it) R.cur = null; R.free = R.t + GATE_PAUSE;
     const sign = it.el.children[it.lane];
     if (carLane() === it.lane) { R.missRun = 0; sign.classList.add('ok'); it.el.classList.remove('hint'); collect(it.lane); say(...GAME.race.got(V, it.w)); }
     // the other picture: not a mistake, the coin just stays behind; the right picture lights up and the word sounds again

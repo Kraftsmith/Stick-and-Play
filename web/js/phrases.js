@@ -34,7 +34,7 @@ export const PHRASES = {
   stars3:         { en: 'Three stars! Amazing!', ru: 'Три звезды! Отлично!', uk: 'Три зірки! Чудово!', de: 'Drei Sterne! Super!', fr: 'Trois étoiles ! Bravo !', es: '¡Tres estrellas! ¡Fantástico!', it: 'Tre stelle! Ottimo lavoro!' },
   lessonDone:     { en: 'Lesson complete!', ru: 'Урок пройден!', uk: 'Урок пройдено!', de: 'Lektion geschafft!', fr: 'Leçon terminée !', es: '¡Lección terminada!', it: 'Lezione finita!' },
   levelDone:      { en: 'Level complete! Hooray!', ru: 'Уровень пройден! Ура!', uk: 'Рівень пройдено! Ура!', de: 'Level geschafft! Hurra!', fr: 'Niveau terminé ! Hourra !', es: '¡Nivel terminado! ¡Hurra!', it: 'Livello completato! Evviva!' },
-  canBuy:        { en: 'You can choose a new sticker!', ru: 'Можно выбрать новый стикер!', uk: 'Можна вибрати новий стікер!', de: 'Du kannst einen neuen Sticker aussuchen!', fr: 'Tu peux choisir un nouveau sticker !', es: '¡Puedes elegir un sticker nuevo!', it: 'Puoi scegliere un nuovo sticker!' },
+  canBuy:        { en: 'You can choose a sticker!', ru: 'Можно выбрать стикер!', uk: 'Можна вибрати стікер!', de: 'Du kannst einen Sticker aussuchen!', fr: 'Tu peux choisir un sticker !', es: '¡Puedes elegir un sticker!', it: 'Puoi scegliere uno sticker!' },   // «фраза должна быть - можно выбрать стикер» (the owner, 2026-12-08; till 0.9.0 «…новый стикер»)
   // praise: PRAISE, one at random (state.js praise())
   bravo:          { en: 'Well done!', ru: 'Браво!', uk: 'Браво!', de: 'Bravo!', fr: 'Bravo !', es: '¡Bravo!', it: 'Fantastico!' },
   right:          { en: 'That’s right!', ru: 'Правильно!', uk: 'Правильно!', de: 'Richtig!', fr: 'C’est ça !', es: '¡Correcto!', it: 'Giusto!' },

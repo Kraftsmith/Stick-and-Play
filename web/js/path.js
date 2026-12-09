@@ -3,7 +3,7 @@
 import { $, scale, rectIn } from './stage.js';
 import { U } from './session.js';
 import { S, save, nextIdx, stepOf, levelOpen } from './state.js';
-import { TRACKS, LEVELS, LETTERS, CHUNKS, iconOf, picOf, shapeIcon } from './data.js';
+import { TRACKS, LEVELS, LETTERS, CHUNKS, iconOf, picOf } from './data.js';
 import { I } from './icons.js';
 import { sfx } from './audio.js';
 import { go, onEnter } from './nav.js';
@@ -25,18 +25,54 @@ function showLevel(tr, slide) {
   if (slide) $('islands').querySelector('.pline').classList.add('slidein');
 }
 // What a stop shows: the picture of its word, its letter or letter team, its shape, or the game it is.
-// «Перетащи к тени» shows the picture as a shadow; «Знакомство» the first word's picture with a sparkle
+// «Перетащи к тени» shows the picture as a shadow; «Знакомство» of words the first word's picture with a sparkle. Two stops in a
+// row on one word must not look the same (the owner, 2026-12-08, of «Пропущенные буквы» king then «Пазл» king: «сечас
+// это выглядит как 2 одинаковых задания»): «Первая буква» its letter on its word's picture
+// «Пазл»: one icon for every puzzle, whatever its picture — coloured pieces, three in place and the last one not yet
+// (the owner chose it of two, 2026-12-09, of «Каких букв не хватает?» shell and «Пазл» shell side by side: «давай изменим
+// иконки тут, они сейчас одинаковые»; before, the word's picture with a puzzle piece on its corner). A piece is a square
+// with knobs; each is drawn twice, outline then fill, so that the knobs join the square
+const pc = (cls, x, y, knobs = []) => ['o', 'f'].map(k => `<g class="${k} ${cls}"><rect x="${x}" y="${y}" width="31" height="31" rx="4"/>`
+  + knobs.map(([cx, cy]) => `<circle cx="${cx}" cy="${cy}" r="6.5"/>`).join('') + '</g>').join('');
+const PUZZLE = '<svg class="pz" viewBox="0 0 100 100" aria-hidden="true">' + pc('y', 51, 18, [[66.5, 52]]) + pc('b', 18, 51)
+  + '<rect class="gap" x="51" y="51" width="31" height="31" rx="4"/>' + pc('v', 18, 18, [[52, 33.5], [33.5, 52]])
+  + '<g transform="rotate(16 74 74) translate(9 7)">' + pc('p', 51, 51, [[82, 66.5], [66.5, 82]]) + '</g></svg>';
+const badge = (s, cls = '') => `<span class="bd ${cls}">${s}</span>`;
 const RAIN = '<svg class="ic" viewBox="0 0 48 48" aria-hidden="true"><path d="M14 31a8 8 0 0 1 1-16 11 11 0 0 1 21 3 7 7 0 0 1-1 13z" fill="#8fb6dd"/><path d="M14 29a8 8 0 0 1 1-16 11 11 0 0 1 21 3 7 7 0 0 1-1 13z" fill="#dcefff"/><path d="M17 35l-2 6M25 35l-2 6M33 35l-2 6" stroke="#4f97dc" stroke-width="3.5" stroke-linecap="round"/></svg>';
-const txt = (s, cls = '') => `<span class="tx${s.length > 2 ? ' sm' : ''} ${cls}">${s}</span>`;   // a tracing stop: the letters hollow
+const txt = (s, cls = '') => `<span class="tx${s.length > 2 ? ' sm' : ''} ${cls}">${s}</span>`;
+// «Обведи»: one icon for every tracing task, whatever it traces — the stop shows the kind of task, not its letter (the
+// owner, 2026-12-09: «неважно кака буква в задании, это просто тип упражнения. давай сделаем 1у иконку на все упражнения
+// на обведение»): a wavy dotted line, its first half already drawn in orange, and a pencil at the end of the orange part
+// («как будто это карандаш обводит линию»). Before: the letters half traced; before that hollow, and a thin I read as an empty box
+const TRACE = '<svg class="trx" viewBox="0 0 100 100" aria-hidden="true">'
+  + '<path class="d" d="M48 52C58 72 72 74 86 40"/><path class="o" d="M14 64C24 30 38 30 48 52"/>'
+  + '<g transform="translate(48 52) rotate(-42) scale(1.25)"><path d="M0 0l11-4.6v9.2z" fill="#f3d2a2"/><path d="M0 0l4-1.7v3.4z" fill="#3a3a3a"/>'
+  + '<rect x="11" y="-4.6" width="21" height="9.2" fill="#ffc83d"/><rect x="11" y="-4.6" width="21" height="3" fill="#ffdb73"/>'
+  + '<rect x="11" y="1.8" width="21" height="2.8" fill="#e8a91f"/><rect x="32" y="-4.8" width="4" height="9.6" fill="#b9bcc2"/>'
+  + '<rect x="36" y="-4.6" width="5.5" height="9.2" rx="2" fill="#f39aab"/></g></svg>';
+// «Знакомство» with a letter or a letter team: the letter on a new white card in an orange frame, with sparkles (the owner
+// chose it of two, 2026-12-09, after S with a sparkle and S with a speaker side by side: «сейчас давай сделаем разные
+// иконки для этих заданий»)
+const newCard = s => `<svg class="nc" viewBox="0 0 100 100" aria-hidden="true"><rect class="cdr" x="22" y="18" width="56" height="64" rx="11"/>`
+  + `<text x="50" y="52" font-size="${s.length > 1 ? 34 : 48}">${s}</text>`
+  + '<path class="sp" d="M80 10l3.4 7.6 7.6 3.4-7.6 3.4L80 32l-3.4-7.6-7.6-3.4 7.6-3.4z"/><path class="sp" d="M17 66l2.4 5.2 5.2 2.4-5.2 2.4L17 81.2l-2.4-5.2-5.2-2.4 5.2-2.4z"/></svg>';
+// «Найди букву» / «Найди сочетание»: one icon for both, whatever is found — three cards with a question mark, the middle
+// one framed in orange, and a speaker under them: listen and choose (the owner chose it of two, 2026-12-09)
+const FIND = '<svg class="fd" viewBox="0 0 100 100" aria-hidden="true"><rect class="c" x="10" y="28" width="23" height="30" rx="6"/>'
+  + '<rect class="c on" x="38" y="23" width="25" height="35" rx="6"/><rect class="c" x="67" y="28" width="23" height="30" rx="6"/>'
+  + '<text class="q" x="21.5" y="43.5" font-size="18">?</text><text class="q on" x="50.5" y="41" font-size="21">?</text><text class="q" x="78.5" y="43.5" font-size="18">?</text>'
+  + '<path class="spk" d="M38 70h6l8-7v20l-8-7h-6z"/><path class="wv" d="M57 67a8 8 0 0 1 0 12M62 63a14 14 0 0 1 0 20"/></svg>';
 const GAMES = { pairs: I.pairs, lines: I.lines, race: I.race, rain: RAIN, odd: I.think };
 function stopIcon(tk) {
   if (GAMES[tk.t]) return GAMES[tk.t];
-  if (tk.t === 'intro') return (tk.words ? picOf(tk.words[0]) : txt(tk.li != null ? LETTERS[tk.li][0] : CHUNKS[tk.ci][0])) + `<span class="bd">${I.sparkle}</span>`;
+  if (tk.t === 'intro') return tk.words ? picOf(tk.words[0]) + badge(I.sparkle) : newCard(tk.li != null ? LETTERS[tk.li][0] : CHUNKS[tk.ci][0]);
   if (tk.t === 'pair') return `<span class="shd">${picOf(tk.w)}</span>`;
-  if (tk.t === 'trace') return tk.shape != null ? shapeIcon(tk.shape) : txt(tk.text || (tk.li != null ? LETTERS[tk.li][0] : tk.w[0].toUpperCase()), 'tr');
-  if (tk.t === 'find' || tk.t === 'first') return txt(LETTERS[tk.li][0]);
-  if (tk.t === 'chunk') return txt(CHUNKS[tk.ci][0]);
-  return picOf(tk.w, tk.e);   // pick, missing, puzzle
+  if (tk.t === 'trace') return TRACE;
+  if (tk.t === 'first' && tk.w) return picOf(tk.w, tk.e) + badge(LETTERS[tk.li][0], 'lt');
+  if (tk.t === 'find' || tk.t === 'chunk') return FIND;
+  if (tk.t === 'first') return txt(LETTERS[tk.li][0]);
+  if (tk.t === 'puzzle') return PUZZLE;
+  return picOf(tk.w, tk.e);   // pick, missing
 }
 function renderPath() {
   const T = TRACKS[U.pathTr], cur = nextIdx(U.pathTr), step = stepOf(U.pathTr), plans = T.lessons.map((_, l) => planOf(U.pathTr, l));
@@ -49,7 +85,8 @@ function renderPath() {
   });
   fitTabs();
   // a single line of stops joined by connectors, short inside a group, longer between groups; a small theme tag sits
-  // above the first stop of each theme, the group's number (L.N) under the first stop of each group. A lesson without
+  // above the first stop of each theme. The group's number (L.N) is not shown: the owner, 2026-12-09, of 65.1 and 66.1 under
+  // the stops: «зачем эти номера? это для отладки? этого не должно быть в релизной версии» (shown since 0.8.8). A lesson without
   // groups is one group. The last stop of a theme is its finish: bigger, in a chequered ring, with a cup that lights up
   // when its lesson is done, and a dotted gap leads from it to the next theme (feedback 2026-11-17)
   const firstOf = {}; T.islands.forEach(is => firstOf[is.idx[0]] = is);
@@ -63,17 +100,17 @@ function renderPath() {
       <div class="ttag">${toNext.set ? iconOf(toNext.set) : toNext.icon}<small>${nx[1]}</small></div>
       <button class="ln nextlv" id="nextlv" aria-label="${nx[1]}"><b>${lv + 2}</b></button></div>` : '';
   let html = '';
-  plans.forEach(({ tasks, groups }, l) => {
+  plans.forEach(({ tasks }, l) => {
     const st = S.prog[U.pathTr][l], last = tasks.length - 1, is = firstOf[l], fin = finish.has(l);
     // the stop the path waits for, past the free plan, waits for a grown-up: a lock, not the orange circle (subscription.md 3)
     const pay = !st && l === cur && lessonLocked(U.pathTr, l);
     tasks.forEach((tk, k) => {
       const done = st || (l === cur && k < step.i), here = !st && l === cur && k === step.i;
       const cls = done ? 'done' : here ? (pay ? 'pay' : 'cur') : 'locked', end = fin && k === last;
-      const G = k === 0 || tk.g !== tasks[k - 1].g ? (groups ? groups[tk.g].n : `${l + 1}.1`) : '';
+      const G = k === 0 || tk.g !== tasks[k - 1].g;   // the first stop of a group
       if (l || k) html += `<div class="conn ${!k && finish.has(l - 1) ? 'gap' : G ? '' : 'in'} ${done ? 'done' : ''}"></div>`;
       html += `<div class="lwrap ${end ? 'fin ' + cls : ''}">${is && !k ? `<div class="ttag">${is.set ? iconOf(is.set) : is.icon}<small>${is.label}</small></div>` : ''}
-        ${end ? `<div class="cup">${I.trophy}</div>` : ''}${G ? `<div class="gtag">${G}</div>` : ''}
+        ${end ? `<div class="cup">${I.trophy}</div>` : ''}
         <button class="ln ${cls} ${end ? 'fin' : ''}${tk.t === 'pair' ? ' shadow' : ''}" data-l="${l}" data-k="${k}">${stopIcon(tk).replace('<img ', '<img loading="lazy" ')}${here && pay ? `<span class="mk">${I.lock}</span>` : ''}</button></div>`;
     });
   });
