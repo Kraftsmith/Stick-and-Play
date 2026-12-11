@@ -78,6 +78,9 @@ function planSpec(ls) {
       else if (x.t === 'odd') tasks.push({ t: 'odd', w: x.w, with: x.with, g });
       else if (x.t === 'intro') tasks.push({ t: 'intro', words: x.words, g });
       else tasks.push({ t: x.t, words: x.words, more: [], far: [], theme: ls.theme, level: ls.level, exact: true, g });
+      // the magic hats in every group, right before its last game, on the group's own words (the owner, 2026-12-11:
+      // «добавляй шляпы в каждую группу на дорожке»; Specs/features/hats.md 2). Not in the spec's tables: the game adds them
+      if (k === G.tasks.length - 2) tasks.push({ t: 'hats', words: G.wrong, more: [], level: ls.level, g });
     });
     groups.push({ n: G.n, title: G.title, from, to: tasks.length });
   });
@@ -142,6 +145,9 @@ export function planLesson(tr, idx, K) {
     const first = li => { const [w, e] = one(LETTERS[li][1]); return { t: 'first', li, w, e }; };
     tasks = [{ t: 'find', li: a }, first(b), { t: 'trace', li: a }, first(old.length ? one(old) : a)];
     const r = reviewWord(K, [tasks[3].w]); if (r) tasks.push({ t: 'pick', w: r });
+    // the magic hats last (hats.md 2): the group's two letters under the hats, the voice says their sounds; the other
+    // hats hide letters learned before
+    tasks.push({ t: 'hats', lis: ls.lis, more: K.letters.filter(li => !ls.lis.includes(li)), level: ls.level });
   } else if (ls.kind === 'chunk') {
     // level 3: one letter team per lesson; tracing grows from two letters to a whole word
     const [w1, w2] = shuffle(teamWords(ls.ci));
@@ -153,10 +159,14 @@ export function planLesson(tr, idx, K) {
     const old = K.chunks.filter(c => !ls.cis.includes(c));
     tasks = [{ t: 'chunk', ci: a }, { t: 'missing', w: wb[0] }, { t: 'trace', text: wa[0], ci: a },
              { t: 'chunk', ci: old.length ? one(old) : b }];
+    // the magic hats last (hats.md 2): the group's two teams, the other hats teams learned before
+    tasks.push({ t: 'hats', cis: ls.cis, more: old, level: ls.level });
   } else {
     // level 1 review: the theme's eight words and its shape
     const ws = shuffle(THEMES[ls.theme].map(x => x[0]));
-    tasks = [{ t: 'pick', w: ws[0] }, { t: 'odd', theme: ls.theme }, { t: 'trace', shape: ls.ti }, { t: 'pair', w: ws[1] }, { t: 'pick', w: ws[2] }];
+    tasks = [{ t: 'pick', w: ws[0] }, { t: 'odd', theme: ls.theme }, { t: 'trace', shape: ls.ti }, { t: 'pair', w: ws[1] }, { t: 'pick', w: ws[2] },
+             // the magic hats last, before the race circle (hats.md 2), on the theme's words
+             { t: 'hats', words: ws, more: [], level: ls.level }];
   }
   return { ls, intro, tasks };
 }

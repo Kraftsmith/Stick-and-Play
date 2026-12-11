@@ -341,6 +341,7 @@
   background: radial-gradient(circle at 50% 40%, #fff, #fff8e9); box-shadow: 0 6px 0 #d8c7a8; }
 .hst .pic { font-size: 92px; line-height: 1; }
 .hst .pic .spic { display: block; width: 104px; height: 104px; }
+.hst .hlt { font: 900 110px/1 Nunito, Arial, sans-serif; color: #3b2f5c; }
 .hst b { font: 900 24px/1 Nunito, Arial, sans-serif; color: #4f4a5e; margin-top: 6px; letter-spacing: 1px; }
 .hst.ok { background: #dbf0c8; border-color: #72af75; box-shadow: 0 6px 0 #629469; }
 .hst.hop { animation: hhop .45s; }

@@ -2,7 +2,7 @@
 import { $, rectIn } from './stage.js';
 import { U } from './session.js';
 import { S, save, praise } from './state.js';
-import { HATS, HATS_LEVELS, ECON, picOf, emojiOf } from './data.js';
+import { HATS, HATS_LEVELS, ECON, LETTERS, CHUNKS, picOf, emojiOf, letterSound, sndOf } from './data.js';
 import { I } from './icons.js';
 import { shuffle } from './util.js';
 import { say, V, sfx } from './audio.js';
@@ -50,9 +50,15 @@ function startHats(task) {
   if (U.current !== 'hats') return;
   stopHats();
   const lv = HATS_LEVELS[Math.min(Math.max(task.level, 1), HATS_LEVELS.length) - 1];
-  // the stickers: the words with mistakes first, then the lesson's own, then the fallback list; no repeats (hats.md 6)
-  const err = S.stats.err || {}, own = shuffle([...new Set(task.words)]), weak = own.filter(w => err[w] > 0);
-  const words = [...new Set([...weak, ...own, ...shuffle(task.more || [])])].slice(0, lv.hats);
+  // what lies under the hats (hats.md 6): words (level 1), letters (level 2: task.lis, the voice says the sound) or letter
+  // teams (level 3: task.cis). A sticker is known by its id, the key of the statistics: the word, the letter, the team.
+  const kind = task.lis ? 'letter' : task.cis ? 'chunk' : 'word';
+  const ids = kind === 'letter' ? x => x.map(li => LETTERS[li][0]) : kind === 'chunk' ? x => x.map(ci => CHUNKS[ci][0]) : x => x;
+  const src = kind === 'letter' ? task.lis : kind === 'chunk' ? task.cis : task.words, more = task.more || [];
+  const index = Object.fromEntries((kind === 'word' ? [] : [...src, ...more]).map(i => [ids([i])[0], i]));
+  // the stickers: the lesson's own with mistakes first, then the rest of its own, then the fallback list; no repeats
+  const err = S.stats.err || {}, own = shuffle([...new Set(ids(src))]), weak = own.filter(w => err[w] > 0);
+  const words = [...new Set([...weak, ...own, ...shuffle(ids(more))])].slice(0, lv.hats);
   // what is asked: those with mistakes first; never the same word twice in a row; on level 3 each sticker once, since a
   // found one leaves the table
   const order = [...words.filter(w => err[w] > 0), ...shuffle(words.filter(w => !(err[w] > 0)))];
@@ -61,7 +67,9 @@ function startHats(task) {
     const w = order[k % order.length];
     if (asks[asks.length - 1] !== w || order.length < 2) asks.push(w);
   }
-  G = { lv, asks, qi: 0, target: null, miss: 0, phase: 'show', idle: 0, coins: 0, first: !S.stats.hats };
+  G = { lv, asks, qi: 0, target: null, miss: 0, phase: 'show', idle: 0, coins: 0, first: !S.stats.hats, kind,
+    // what the voice says for a sticker: the word; the sound of a letter, never its name (phonics.md, rule 1); a team's sound
+    sound: id => kind === 'letter' ? letterSound(index[id]) : kind === 'chunk' ? sndOf(index[id]) + '.' : id };
   $('hspk').innerHTML = I.speaker;
   $('hdots').innerHTML = dotsHtml();
   $('hqdots').innerHTML = asks.map(() => '<div class="hq"></div>').join('');
@@ -69,7 +77,9 @@ function startHats(task) {
   G.cups = words.map((w, pos) => {
     const el = document.createElement('div');
     el.className = 'hcup';
-    el.innerHTML = `<div class="hst"><div class="pic">${picOf(w, emojiOf(w))}</div><b>${w.toUpperCase()}</b></div><div class="hhat">${HAT}</div>`;
+    el.dataset.id = w;
+    el.innerHTML = `<div class="hst">${kind === 'word' ? `<div class="pic">${picOf(w, emojiOf(w))}</div><b>${w.toUpperCase()}</b>`
+      : `<div class="hlt">${w}</div>`}</div><div class="hhat">${HAT}</div>`;
     const cup = { w, el, pos, hat: el.querySelector('.hhat'), st: el.querySelector('.hst') };
     el.addEventListener('pointerdown', ev => { ev.preventDefault(); tap(cup); });
     table.appendChild(el);
@@ -79,7 +89,7 @@ function startHats(task) {
   // the first game of the child: the hats stand on the table and lift, so that the child sees a sticker under each
   // (hats.md 4.5); later games start with the hats up
   G.cups.forEach(c => lift(c, !G.first));
-  $('hspk').onclick = () => { if (G && G.phase === 'ask') say(...GAME.hats.ask(V, G.target)); };
+  $('hspk').onclick = () => { if (G && G.phase === 'ask') say(...GAME.hats.ask(V, G.sound(G.target))); };
   run(G.first ? 500 : 0);
 }
 // every cup at its place on the table, without animation
@@ -112,14 +122,14 @@ async function showAll() {
   const me = G;
   for (const c of [...live()].sort((a, b) => a.pos - b.pos)) {
     hop(c.st);
-    await speak(GAME.hats.show(V, c.w), 650, 1800);
+    await speak(GAME.hats.show(V, G.sound(c.w)), 650, 1800);
     if (G !== me) return;
   }
 }
 // levels 1–2: the question's word before the shuffle («Следи за frog!»); its hat lifts for a moment and the sticker hops
 async function follow() {
   const me = G, c = live().find(x => x.w === G.asks[G.qi]);
-  await speak(GAME.hats.follow(V, c.w), 500, 2600);
+  await speak(GAME.hats.follow(V, G.sound(c.w)), 500, 2600);
   if (G !== me) return;
   lift(c, true); hop(c.st); await wait(700); if (G !== me) return;
   lift(c, false); sfx.plop(); await wait(500);
@@ -164,7 +174,7 @@ function swap(ca, cb, n) {
 function ask() {
   G.target = G.asks[G.qi]; G.miss = 0; G.phase = 'ask';
   $('hats').dataset.word = G.target;   // the word asked: a check in the browser finds the right hat by it (as the rain does)
-  say(...GAME.hats.ask(V, G.target));
+  say(...GAME.hats.ask(V, G.sound(G.target)));
   idle(0);
 }
 // no tap for HATS.again seconds: the question once more; as long again: the right hat wobbles (not a mistake)
@@ -173,7 +183,7 @@ function idle(step) {
   const me = G;
   G.idle = setTimeout(() => {
     if (G !== me || G.phase !== 'ask' || U.current !== 'hats') return;
-    if (step === 0) { say(...GAME.hats.ask(V, G.target)); idle(1); } else wobble(true);
+    if (step === 0) { say(...GAME.hats.ask(V, G.sound(G.target))); idle(1); } else wobble(true);
   }, HATS.again * 1000);
 }
 function wobble(on) { const c = live().find(x => x.w === G.target); if (c) c.hat.classList.toggle('wob', on); }
@@ -188,7 +198,7 @@ async function tap(c) {
   G.phase = 'peek'; G.miss++;
   S.stats.wrong++; S.stats.err[G.target] = (S.stats.err[G.target] || 0) + 1; save();
   sfx.no(); lift(c, true); hop(c.st);
-  await speak(GAME.hats.other(V, c.w), 1200, 2200);
+  await speak(GAME.hats.other(V, G.sound(c.w)), 1200, 2200);
   if (G !== me) return;
   lift(c, false); sfx.plop();
   await wait(350); if (G !== me) return;
@@ -200,12 +210,13 @@ async function found(c) {
   G.phase = 'found'; wobble(false); delete $('hats').dataset.word;
   lift(c, true); c.st.classList.add('ok'); hop(c.st); sfx.ok();
   if (firstTry) {
-    S.stats.words[c.w] = (S.stats.words[c.w] || 0) + 1;
+    const bucket = G.kind === 'word' ? S.stats.words : S.stats.letters;   // letters and teams count as letters, as in quiz.js
+    bucket[c.w] = (bucket[c.w] || 0) + 1;
     G.coins += ECON.hats.firstTry; L.earned += ECON.hats.firstTry;
     const r = rectIn(c.el); addCoins(ECON.hats.firstTry, { x: r.x + r.w / 2 - 25, y: TABLE_Y - 260 });
   }
   save();
-  await speak(GAME.hats.got(V, c.w), 700, 1800);
+  await speak(GAME.hats.got(V, G.sound(c.w), G.kind === 'word'), 700, 1800);
   if (G !== me) return;
   flyToDot(c, G.qi);
   G.qi++;
@@ -230,7 +241,7 @@ async function found(c) {
   rest.forEach(x => { x.el.style.transition = ''; });
   if (last) {
     // the last hat lifts by itself and its sticker is named: every word of the game is heard
-    for (const x of rest) { lift(x, true); hop(x.st); await speak(GAME.hats.show(V, x.w), 600, 1600); if (G !== me) return; }
+    for (const x of rest) { lift(x, true); hop(x.st); await speak(GAME.hats.show(V, G.sound(x.w)), 600, 1600); if (G !== me) return; }
     return finish();
   }
   await shuffleHats(between(G.lv.next));
