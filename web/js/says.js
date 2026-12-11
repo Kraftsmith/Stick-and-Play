@@ -50,6 +50,11 @@ export const GAME = {
     got: (V, w) => [V.en(w + '!')], finish: (V, won, praiseId) => [V.cheer('finish'), V.cheer(won ? 'firstPlace' : praiseId)] },
   rain: {    // rain.js: the voice names the word alone ("sheep"); the request at the start already says what to do
     ask: V => [V.ph('rainGo')], call: (V, w) => [V.en(w)], got: (V, w) => [V.en(w + '!')] },
+  hats: {    // hats.js; w is what is said for a sticker: a word, a letter's sound, a team's sound. The stickers named as they are shown; «Следи за frog!» before the shuffle (levels 1–2) or «Смотри
+             // внимательно!» (level 3); «Где frog?»; under a wrong hat the voice names what is there, then the hint
+    show: (V, w) => [V.en(w)], follow: (V, w) => [V.ph('followIt'), V.en(w)], watch: V => [V.ph('watchClose')],
+    ask: (V, w) => [V.ph('whereIs'), V.en(w)], got: (V, w, word) => [V.en(word ? w + '!' : w)], other: (V, w) => [V.en(w)],
+    hint: V => [V.ph('tryAgain'), V.ph('lookHere')] },
 };
 // the end of a lesson (lessons.js): the level done or the lesson done (a lesson has no stars since 0.8.3, so no "Three
 // stars!"); then, when the coins are enough

@@ -8,6 +8,7 @@ import './pairs.js';
 import './lines.js';
 import './race.js';
 import './rain.js';
+import './hats.js';
 import './album.js';
 import './collection.js';
 import './parent.js';

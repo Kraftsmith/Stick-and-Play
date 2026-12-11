@@ -62,7 +62,12 @@ const FIND = '<svg class="fd" viewBox="0 0 100 100" aria-hidden="true"><rect cla
   + '<rect class="c on" x="38" y="23" width="25" height="35" rx="6"/><rect class="c" x="67" y="28" width="23" height="30" rx="6"/>'
   + '<text class="q" x="21.5" y="43.5" font-size="18">?</text><text class="q on" x="50.5" y="41" font-size="21">?</text><text class="q" x="78.5" y="43.5" font-size="18">?</text>'
   + '<path class="spk" d="M38 70h6l8-7v20l-8-7h-6z"/><path class="wv" d="M57 67a8 8 0 0 1 0 12M62 63a14 14 0 0 1 0 20"/></svg>';
-const GAMES = { pairs: I.pairs, lines: I.lines, race: I.race, rain: RAIN, odd: I.think };
+// «Волшебные шляпы» (Specs/features/hats.md): a magician's top hat with a question mark over it
+const HATS = '<svg class="ic" viewBox="0 0 48 48" aria-hidden="true"><ellipse cx="24" cy="42" rx="20" ry="4" fill="#2c2440"/>'
+  + '<path d="M10 41V20q0-3 3-3h22q3 0 3 3v21z" fill="#3b2f5c"/><path d="M10 41V20q0-3 3-3h8v24z" fill="#4d3f73"/>'
+  + '<rect x="10" y="32" width="28" height="5" fill="#e0567f"/><ellipse cx="24" cy="41" rx="20" ry="3.5" fill="#4d3f73"/>'
+  + '<text x="24" y="14" text-anchor="middle" font-family="Nunito,Arial,sans-serif" font-weight="900" font-size="15" fill="#f28743">?</text></svg>';
+const GAMES = { pairs: I.pairs, lines: I.lines, race: I.race, rain: RAIN, odd: I.think, hats: HATS };
 function stopIcon(tk) {
   if (GAMES[tk.t]) return GAMES[tk.t];
   if (tk.t === 'intro') return tk.words ? picOf(tk.words[0]) + badge(I.sparkle) : newCard(tk.li != null ? LETTERS[tk.li][0] : CHUNKS[tk.ci][0]);

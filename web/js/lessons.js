@@ -82,7 +82,7 @@ export function startLesson(tr, idx, at = 0) {
   L = buildLesson(tr, idx, Math.max(0, Math.min(at, planOf(tr, idx).tasks.length - 1)));
   runTask();
 }
-// the quiz, trace, puzzle, pairs, lines, race and rain modules register how each task type starts
+// the quiz, trace, puzzle, pairs, lines, race, rain and hats modules register how each task type starts
 const starters = {};
 export function onTask(t, fn) { starters[t] = fn; }
 export function runTask() {
@@ -127,7 +127,7 @@ export function startAt(tr, idx, t, extra) {
   runTask();
 }
 // continue only if the child is still in this lesson
-export function later(fn, ms) { const me = L; setTimeout(() => { if (L === me && ['quiz', 'trace', 'puzzle', 'pairs', 'lines', 'race', 'rain'].includes(U.current)) fn(); }, ms); }
+export function later(fn, ms) { const me = L; setTimeout(() => { if (L === me && ['quiz', 'trace', 'puzzle', 'pairs', 'lines', 'race', 'rain', 'hats'].includes(U.current)) fn(); }, ms); }
 // a dot per task; in a lesson of the spec (its tasks know their group) a dot per task of the group the child is in
 export function dotsHtml() {
   const g = L.tasks[L.i] ? L.tasks[L.i].g : null;

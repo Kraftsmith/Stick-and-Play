@@ -11,7 +11,7 @@
 // (admin.md 2).
 import { planLesson, knownBefore, chunkPool, starsFor, wordsOf, letterWords, teamWords } from '/play/js/rules.js';
 import { TRACKS, LEVELS, SETS, LETTERS, CHUNKS, CHUNK_WORD, SHAPES, STICKERS, ECON, PZ_LEVELS, MEM_LEVELS, RACE, RACE_LEVELS, RAIN, RAIN_LEVELS,
-  LINES_LEVELS, picOf, markWord, soundOf } from '/play/js/data.js';
+  LINES_LEVELS, HATS_LEVELS, picOf, markWord, soundOf } from '/play/js/data.js';
 import { FREE, PAYWALL } from '/play/js/plan.js';
 import { VERSION } from '/play/js/version.js';
 
@@ -96,6 +96,7 @@ function specGame(t) {
     case 'race': return ['Гонки', ws, `${count(n, 'ворота', 'ворот', 'ворот')}, по порядку спеки; на воротах неверная картинка — одно из этих же слов`];
     case 'lines': return ['Шарики', ws, 'Слова из спеки; поле шире, если слово длиннее поля'];
   }
+  return null;
 }
 function taskInfo(t) {
   if (t.exact) return specGame(t);
@@ -118,6 +119,8 @@ function taskInfo(t) {
     case 'pairs': { const [c, r] = lvOf(MEM_LEVELS, t.level); return ['Парочки', `${count(c * r / 2, 'пара', 'пары', 'пар')}`, `${ownAndMore(t)}\nПар: ${c * r / 2}, свои слова первыми`]; }
     case 'race': { const [g, , far] = lvOf(RACE_LEVELS, t.level); return ['Гонки', `${count(g, 'ворота', 'ворот', 'ворот')}`, `${ownAndMore(t)}\nОбманки на воротах: ${far && t.far.length ? `слова других тем (${list(uniq(t.far), 6)})` : 'свои слова и добор, не того же сочетания'}`]; }
     case 'lines': return ['Шарики', `${count(lvOf(LINES_LEVELS, t.level).words, 'слово', 'слова', 'слов')}`, linesTip(t)];
+    case 'hats': { const H = lvOf(HATS_LEVELS, t.level), what = t.lis ? t.lis.map(li => LETTERS[li][0]) : t.cis ? t.cis.map(ci => CHUNKS[ci][0]) : uniq(t.words);
+      return ['Волшебные шляпы', `${count(H.hats, 'шляпа', 'шляпы', 'шляп')}`, `Под шляпами: ${what.join(', ')}${t.lis || t.cis ? ' (голос говорит звук)' : ''}; недостающие — из пройденных\nВопросов: ${H.asks}, вопрос ${H.before ? 'до' : 'после'} перемешивания. Добавлено игрой, в таблицах спеки этого задания нет`]; }
   }
   return [t.t, ''];
 }
@@ -160,6 +163,7 @@ function keysOf(t, ls) {
     case 'rain': return o.kind === 'letter' ? [LK(o.li)] : ['W'];
     case 'lines': return t.li != null ? [LK(t.li)] : t.ci != null ? t.cis.map(CK) : ['W'];
     case 'race': case 'pairs': return o.lis ? o.lis.map(LK) : o.cis ? o.cis.map(CK) : ['W'];
+    case 'hats': return t.lis ? t.lis.map(LK) : t.cis ? t.cis.map(CK) : ['W'];
   }
   return ['?'];
 }
@@ -298,6 +302,8 @@ const TYPES = [
     from: 'Это сочетание и два из пройденных; пока пройденных меньше двух — следующие по порядку.' },
   { n: 16, name: 'Каких букв не хватает?', keys: [['missing']], shots: [['missing']], what: 'Картинка и слово с пропуском; ребёнок выбирает недостающие буквы из трёх вариантов.',
     from: 'Слово — пример сочетания урока; варианты — как в «Найди сочетание».' },
+  { n: 17, name: 'Волшебные шляпы', keys: [['hats']], shots: [], what: 'Мини-игра: стикеры прячутся под шляпы, шляпы перемешиваются, голос спрашивает «Где …?», ребёнок нажимает на шляпу. Добавлено игрой (владелец, 2026-12-11), в таблицах спеки его нет.',
+    from: 'В уроках по спеке — перед последней игрой каждой группы, на словах группы. В остальных — последнее задание урока повторения: слова темы, буквы группы (голос говорит звук), сочетания группы; недостающие — из пройденных. Сколько шляп и когда вопрос, решает сложность (hats.md 5).' },
 ];
 // how many stops of each kind of task the paths have: { key: { track: n } }
 function typeCounts() {
@@ -541,6 +547,7 @@ function renderLadder() {
     row('Гонки', RACE_LEVELS.map(([g, t, f, b]) => `${count(g, 'ворота', 'ворот', 'ворот')}, ${t} с на выбор полосы, обманка ${f ? 'из другой темы' : 'из своих слов и добора'}${b !== 1 ? `, скорость ×${b}` : ''}`), 'после каждого повторения'),
     row('Стикерный дождь', RAIN_LEVELS.map(R => `до ${R.cards} карточек на экране, ${count(R.kinds, 'разное слово', 'разных слова', 'разных слов')}, падает ${R.fall} с, ${count(R.hold, 'поимка', 'поимки', 'поимок')} одного слова подряд`), 'урок фигуры, урок буквы'),
     row('Шарики', LINES_LEVELS.map(V => `поле ${V.cols}×${V.rows}, ${count(V.words, 'слово', 'слова', 'слов')} (${V.start} на поле сразу), до ${V.maxLen} букв, ${V.spawn ? `+${count(V.spawn, 'шарик', 'шарика', 'шариков')} после хода без слова` : 'новых шариков нет'}, подсказка через ${count(V.hint, 'ход', 'хода', 'ходов')}, ${V.letters ? 'буквы на шариках' : 'только цвета'}`), 'после урока фигуры, буквы, сочетаний'),
+    row('Волшебные шляпы', HATS_LEVELS.map(H => `${count(H.hats, 'шляпа', 'шляпы', 'шляп')}, ${count(H.asks, 'вопрос', 'вопроса', 'вопросов')}, вопрос ${H.before ? 'до' : 'после'} перемешивания, ${H.swaps.join('–')} перестановок по ${H.swapMs / 1000} с`), 'в каждой группе: перед последней игрой группы по спеке, в конце повторения'),
   ].join('');
   const where = PATHS.map(([tr, n]) => `<li>Уровень ${n} (${WHAT[tr] || tr}), по темам: ${islandLevels(tr)}.</li>`).join('');
   const byRarity = r => uniq(Object.values(STICKERS).filter(st => st.rarity === r).map(st => st.price)).join(' / ');
@@ -551,6 +558,7 @@ function renderLadder() {
     ['Пазл', ECON.puzzle.join(' / '), 'по сложности 1 / 2 / 3'],
     ['Парочки', ECON.pairs.join(' / '), 'по сложности 1 / 2 / 3'],
     ['Шарики', ECON.lines.join(' / '), 'по сложности 1 / 2 / 3'],
+    ['Волшебные шляпы', `${ECON.hats.firstTry} за ответ + ${ECON.hats.finish}`, `монета за стикер, найденный с первой попытки, и ${ECON.hats.finish} за финиш`],
     ['Гонки', `до ${ECON.race.max.join(' / ')}`, `по монете за каждую подобранную на дороге; на финише не меньше ${ECON.race.min}`],
     ['Стикерный дождь', `${ECON.rain.catch} за карточку`, `+${ECON.rain.bonus} за ${ECON.rain.series} подряд без промаха; если время вышло — не меньше ${ECON.rain.min}`],
     ['Первое прохождение урока', `${ECON.lessonFirst}`, 'не у урока-игры'],
