@@ -202,6 +202,7 @@
 .ty .shots { display: grid; gap: 6px; }
 .ty .shots.n3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .ty .shots.n3 a:first-child { grid-column: span 2; }
+.ty .shots.n4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .ty .shots a { display: block; color: var(--muted); font-size: 12px; font-weight: 700; text-align: center; text-decoration: none; }
 .ty .shots img { display: block; width: 100%; height: auto; margin-bottom: 2px; border: 1px solid #ece4d4; border-radius: 8px; background: var(--soft); }
 .ty h4 { margin: 10px 0 2px; font-size: 18px; }

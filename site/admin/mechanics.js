@@ -11,7 +11,7 @@
 // (admin.md 2).
 import { planLesson, knownBefore, chunkPool, starsFor, wordsOf, letterWords, teamWords } from '/play/js/rules.js';
 import { TRACKS, LEVELS, SETS, LETTERS, CHUNKS, CHUNK_WORD, SHAPES, STICKERS, ECON, PZ_LEVELS, MEM_LEVELS, RACE, RACE_LEVELS, RAIN, RAIN_LEVELS,
-  LINES_LEVELS, HATS_LEVELS, picOf, markWord, soundOf } from '/play/js/data.js';
+  LINES_LEVELS, HATS, HATS_LEVELS, picOf, markWord, soundOf } from '/play/js/data.js';
 import { FREE, PAYWALL } from '/play/js/plan.js';
 import { VERSION } from '/play/js/version.js';
 
@@ -256,14 +256,15 @@ const multiGroup = () => PATHS.reduce((a, [tr]) => a + TRACKS[tr].lessons.filter
 const levelsSpan = ns => ns.length > 2 && ns[ns.length - 1] - ns[0] === ns.length - 1 ? `${ns[0]}–${ns[ns.length - 1]}` : ns.join(', ');
 
 /* ---- the task types ----
-   The spec's list (tab «Механика»), in its order: the first nine are the owner's list on tab 1, 10–16 are not in it.
+   The spec's list (tab «Механика»), in its order: the first nine are the owner's list on tab 1, the rest are not in it (17, the hats, the game added).
    Screenshots in img/: the game on a phone held sideways (760×360), each task opened with the game's Testing entry
    (lessons.js startAt) on a new child, game SHOTS_TAKEN, 2026-12-09. SHOTS_OF is the last game version whose task screens
-   were checked to be the same (0.9.1 changed only the forest's lessons and words, 0.9.2 one voice clip). When a task's screen changes, take its
+   were checked to be the same (0.9.1 changed only the forest's lessons and words, 0.9.2 one voice clip, 0.9.3 added the hats). The hats' pictures (hats-*.webp) are
+   of 0.9.3, 2026-12-12, theme 3 (difficulty 2) and the first letter group of level 2. When a task's screen changes, take its
    picture again and set both.
    keys: [the kind of task (typeKey), its name when a type has several, what differs from the spec]. */
 const SHOTS_TAKEN = '0.9.0';
-const SHOTS_OF = '0.9.2';
+const SHOTS_OF = '0.9.3';
 const typeKey = t => t.t === 'intro' ? (t.words || t.w != null ? 'intro-words' : t.li != null ? 'intro-letter' : 'intro-chunk')
   : t.t !== 'trace' ? t.t : t.shape != null ? 'trace-shape' : t.w ? 'trace-first'
   : t.text != null ? (t.text === CHUNKS[t.ci][0] ? 'trace-chunk' : 'trace-word') : 'trace-letter';
@@ -302,8 +303,21 @@ const TYPES = [
     from: 'Это сочетание и два из пройденных; пока пройденных меньше двух — следующие по порядку.' },
   { n: 16, name: 'Каких букв не хватает?', keys: [['missing']], shots: [['missing']], what: 'Картинка и слово с пропуском; ребёнок выбирает недостающие буквы из трёх вариантов.',
     from: 'Слово — пример сочетания урока; варианты — как в «Найди сочетание».' },
-  { n: 17, name: 'Волшебные шляпы', keys: [['hats']], shots: [], what: 'Мини-игра: стикеры прячутся под шляпы, шляпы перемешиваются, голос спрашивает «Где …?», ребёнок нажимает на шляпу. Добавлено игрой (владелец, 2026-12-11), в таблицах спеки его нет.',
-    from: 'В уроках по спеке — перед последней игрой каждой группы, на словах группы. В остальных — последнее задание урока повторения: слова темы, буквы группы (голос говорит звук), сочетания группы; недостающие — из пройденных. Сколько шляп и когда вопрос, решает сложность (hats.md 5).' },
+  { n: 17, name: 'Волшебные шляпы', keys: [['hats']],
+    shots: [['hats-show', 'показ: голос называет стикеры'], ['hats-ask', '«Где …?»: шляпы перемешаны'], ['hats-wrong', 'ошибка: под шляпой другой стикер'], ['hats-letters', 'уровень 2: буквы, голос говорит звук']],
+    what: 'Мини-игра на слух и внимание: на столе стикеры, голос называет каждый, сверху опускаются шляпы и меняются местами. Голос спрашивает «Где …?», ребёнок нажимает на шляпу. Что искать, на экране не написано: найти можно, только поняв слово на слух. Добавлено игрой (владелец, 2026-12-11), в таблицах спеки его нет; спека игры — features/hats.md.',
+    how: () => {
+      const [a, b, c] = HATS_LEVELS;
+      return [
+        `Сложности 1–2 (${a.hats} и ${count(b.hats, 'шляпа', 'шляпы', 'шляп')}): вопрос до перемешивания. Голос говорит «Следи за …!», нужная шляпа на миг приподнимается, потом шляпы меняются местами и звучит «Где …?». После ответа шляпы поднимаются, стикеры называются снова, загадывается другое слово (одно слово два раза подряд не загадывается).`,
+        `Сложность 3 (${count(c.hats, 'шляпа', 'шляпы', 'шляп')}): вопрос после перемешивания, честная игра на память. Голос говорит «Смотри внимательно!», шляпы меняются местами, и только потом «Где …?». Найденный стикер уходит со стола, оставшиеся шляпы перемешиваются снова, короче. Последнюю шляпу игра поднимает сама и называет стикер: за партию звучат все слова.`,
+        'Неверная шляпа поднимается, голос называет стикер под ней, шляпа опускается на то же место. Подсказка — сразу после первой ошибки: «Попробуй ещё! Посмотри, вот здесь!», и верная шляпа качается, пока на неё не нажмут. Застрять нельзя.',
+        `Нет нажатия ${HATS.again} с — вопрос звучит ещё раз; ещё ${HATS.again} с — верная шляпа качается. Это не ошибка.`,
+        `Монеты: +${ECON.hats.firstTry} за стикер, найденный с первой попытки, +${ECON.hats.finish} за финиш. Ответ после подсказки — ошибка в статистике слова: оно чаще попадает в повторение. Слова с ошибками загадываются первыми.`,
+        'Числа по сложностям (шляпы, вопросы, перестановки, скорость) — вкладка «Сложность и монеты». Реплики «Следи за…», «Смотри внимательно!», «Где…?» — на языке инструкций, слово после них — по-английски.',
+      ];
+    },
+    from: 'В уроках по спеке (Ферма, Лес) — в каждой группе, перед её последней игрой (дождём или гонками), на словах группы. В остальных — последнее задание урока повторения: уровень 1 — слова темы; уровень 2 — буквы группы и пройденные, на стикере крупная буква; уровень 3 — сочетания группы и пройденные. Недостающие — из пройденных; где пройденных мало, шляп столько, сколько есть (в первой группе уровня 2 — две).' },
 ];
 // how many stops of each kind of task the paths have: { key: { track: n } }
 function typeCounts() {
@@ -323,6 +337,7 @@ function typeCard(ty, C) {
   }).join('');
   return `<article class="ty"><div class="shots n${ty.shots.length}">${shots}</div>
     <h4><span class="dim">${ty.n}.</span> ${esc(ty.name)}</h4><p>${esc(ty.what)}</p>
+    ${ty.how ? `<div class="small"><b>Как идёт партия</b><ul>${ty.how().map(s => `<li>${esc(s)}</li>`).join('')}</ul></div>` : ''}
     <p class="small"><b>Слова и карточки.</b> ${esc(ty.from)}</p>
     <div class="small"><b>Кружков на дорожке</b><ul>${use}</ul></div></article>`;
 }
@@ -350,7 +365,7 @@ function renderGame() {
       <li>${freeRule()}</li>
     </ul>
     <h2 class="mh2">Типы заданий</h2>
-    <p class="hint">Все ${TYPES.length}, в порядке списка спеки: первые девять — список владельца (вкладка Tab 1), 10–16 в нём нет. Снимки — игра ${SHOTS_TAKEN} на телефоне (2026-12-09)${SHOTS_OF !== SHOTS_TAKEN ? `, в ${SHOTS_OF} экраны заданий те же` : ''}; нажмите на снимок — откроется крупно. «Кружков на дорожке» — сколько таких заданий во всех уроках уровня. Что говорит голос — раздел <a href="/admin/tasks/">«Задания»</a>.</p>
+    <p class="hint">Все ${TYPES.length}, в порядке списка спеки: первые девять — список владельца (вкладка Tab 1), 10–${TYPES.length} в нём нет. Снимки — игра ${SHOTS_TAKEN} на телефоне (2026-12-09)${SHOTS_OF !== SHOTS_TAKEN ? `, в ${SHOTS_OF} экраны заданий те же` : ''}, шляпы — 0.9.3 (2026-12-12); нажмите на снимок — откроется крупно. «Кружков на дорожке» — сколько таких заданий во всех уроках уровня. Что говорит голос — раздел <a href="/admin/tasks/">«Задания»</a>.</p>
     ${VERSION !== SHOTS_OF ? `<p class="hint err">Игра уже ${VERSION}, а снимки сверены с ${SHOTS_OF}: если экран задания поменялся, снимок надо переснять.</p>` : ''}
     <div class="types">${TYPES.map(ty => typeCard(ty, C)).join('')}</div>`;
 }
