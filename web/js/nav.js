@@ -9,7 +9,7 @@ import { turn } from './platform.js';
 
 /* ================= navigation ================= */
 // the screen a Back press returns to
-const parentOf = { path:'home', intro:'path', quiz:'path', trace:'path', puzzle:'path', pairs:'path', lines:'path', race:'path', rain:'path', album:'home', parent:'home', collection:'home' };
+const parentOf = { path:'home', intro:'path', quiz:'path', trace:'path', puzzle:'path', pairs:'path', lines:'path', race:'path', rain:'path', hats:'path', album:'home', parent:'home', collection:'home' };
 // a screen registers what to draw when it opens; what must close whenever the screen changes registers with onLeave
 const enter = {}, leave = [];
 // screens without a Back button: the home screen and the two that can come before it
@@ -20,7 +20,7 @@ export const onEnter = (id, fn) => { enter[id] = fn; };
 export const onLeave = fn => { leave.push(fn); };
 export function go(id) {
   stopVoice();
-  if (timeUp() && ['path', 'intro', 'quiz', 'trace', 'puzzle', 'pairs', 'lines', 'race', 'rain', 'collection'].includes(id)) id = 'album';
+  if (timeUp() && ['path', 'intro', 'quiz', 'trace', 'puzzle', 'pairs', 'lines', 'race', 'rain', 'hats', 'collection'].includes(id)) id = 'album';
   document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === id));
   U.current = id; stage.dataset.screen = id;
   if (id !== 'parent' && id !== 'who') U.backTo = null;

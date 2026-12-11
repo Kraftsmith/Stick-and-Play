@@ -40,7 +40,7 @@ export const PHRASES = {
   right:          { en: 'That’s right!', ru: 'Правильно!', uk: 'Правильно!', de: 'Richtig!', fr: 'C’est ça !', es: '¡Correcto!', it: 'Giusto!' },
   great:          { en: 'Great job!', ru: 'Отлично!', uk: 'Чудово!', de: 'Toll!', fr: 'Génial !', es: '¡Genial!', it: 'Ottimo!' },
   super:          { en: 'Super!', ru: 'Супер!', uk: 'Супер!', de: 'Super!', fr: 'Super !', es: '¡Súper!', it: 'Super!' },
-  // games (pairs.js, race.js, lines.js, rain.js)
+  // games (pairs.js, race.js, lines.js, rain.js, hats.js)
   remember:       { en: 'Try to remember!', ru: 'Запомни!', uk: 'Запам’ятай!', de: 'Merk dir das!', fr: 'Retiens bien !', es: '¡Fíjate bien!', it: 'Guarda bene e ricorda!' },
   findPairs:      { en: 'Find the pairs!', ru: 'Найди парочки!', uk: 'Знайди пари!', de: 'Finde die Paare!', fr: 'Trouve les paires !', es: '¡Encuentra las parejas!', it: 'Trova le coppie!' },
   raceTap:        { en: 'Tap the button to go faster!', ru: 'Жми на кнопку, чтобы ехать быстрее!', uk: 'Тисни на кнопку, щоб їхати швидше!', de: 'Drück auf den Knopf, dann fährst du schneller!', fr: 'Appuie sur le bouton pour aller plus vite !', es: '¡Toca el botón para ir más rápido!', it: 'Premi il pulsante per andare più veloce!' },
@@ -52,6 +52,10 @@ export const PHRASES = {
   tapBall:        { en: 'Tap a ball!', ru: 'Нажми на шарик!', uk: 'Натисни на кульку!', de: 'Tipp auf eine Kugel!', fr: 'Touche une boule !', es: '¡Toca una bola!', it: 'Tocca una pallina!' },
   whereTo:        { en: 'Now, where does it go?', ru: 'А теперь — куда его поставить!', uk: 'А тепер — куди її поставити!', de: 'Und jetzt: Wohin damit?', fr: 'Et maintenant, où la mettre ?', es: 'Y ahora, ¿dónde la pones?', it: 'E adesso, dove la mettiamo?' },
   rainGo:         { en: 'Tap the picture I name!', ru: 'Нажимай на картинку, которую я назову!', uk: 'Натискай на картинку, яку я назву!', de: 'Tipp auf das Bild, das ich sage!', fr: 'Touche l’image que je vais nommer !', es: '¡Toca el dibujo que yo diga!', it: 'Tocca l’immagine che dico io!' },
+  // the magic hats (hats.js, Specs/features/hats.md): the English word comes right after the last two, so they are said as if going on
+  watchClose:     { en: 'Watch closely!', ru: 'Смотри внимательно!', uk: 'Дивись уважно!', de: 'Schau genau hin!', fr: 'Regarde bien !', es: '¡Mira con atención!', it: 'Guarda bene!' },
+  followIt:       { en: 'Keep your eye on the', ru: 'Следи за', uk: 'Стеж за', de: 'Behalte im Auge:', fr: 'Ne quitte pas des yeux :', es: 'No pierdas de vista:', it: 'Non perdere di vista:' },
+  whereIs:        { en: 'Where is the', ru: 'Где', uk: 'Де', de: 'Wo ist', fr: 'Où est', es: '¿Dónde está', it: 'Dov’è' },
   // album and stickers (album.js)
   moreCoins:      { en: 'Just a few more coins! Shall we play?', ru: 'Ещё немного монет! Пойдём играть?', uk: 'Ще трохи монеток! Ходімо грати?', de: 'Noch ein paar Münzen! Spielen wir?', fr: 'Encore quelques pièces ! On va jouer ?', es: '¡Unas monedas más! ¿Vamos a jugar?', it: 'Ancora qualche moneta! Andiamo a giocare?' },
   setDone:        { en: 'The whole set is complete!', ru: 'Весь набор собран!', uk: 'Увесь набір зібрано!', de: 'Das ganze Set ist komplett!', fr: 'Toute la collection est complète !', es: '¡La colección está completa!', it: 'La collezione è completa!' },

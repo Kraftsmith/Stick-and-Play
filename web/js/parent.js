@@ -496,6 +496,7 @@ function showStats() {
     <button id="lv2">${S.lvl2open ? 'All levels open' : 'Open all levels'}</button>
     <button id="tryrace">Race</button>
     <button id="train1">Rain ★</button><button id="train2">Rain ★★</button><button id="train3">Rain ★★★</button><button id="train4">Rain letter</button>
+    <button id="thats1">Hats ★</button><button id="thats2">Hats ★★</button><button id="thats3">Hats ★★★</button>
     <button id="tlines1">Lines ★</button><button id="tlines2">Lines ★★</button><button id="tlines3">Lines ★★★</button><button id="tlines4">Lines sh·ch</button><button id="tlines5">Lines ai·oa</button><button id="tlines6">Lines in order</button>
     <button id="tup">Time is up</button>
     <button id="treset">Reset time</button>
@@ -551,6 +552,9 @@ function showStats() {
     // the sticker rain: theme 1, 3 and 6 (level 1, 2 and 3), a letter
     [[1, 0], [2, 2], [3, 5]].forEach(([n, t]) => { $('train' + n).onclick = () => startAt('main', circleWith('main', t, 'rain'), 'rain'); });
     $('train4').onclick = () => startAt('abc', circleWith('abc', 1, 'rain'), 'rain');
+    // the magic hats (Specs/features/hats.md; not on a path yet): the race circle of theme 1, 3 and 6 played as hats, on
+    // the words of the whole theme (one of the places the spec weighs: after the review)
+    [[1, 0], [2, 2], [3, 5]].forEach(([n, t]) => { $('thats' + n).onclick = () => startAt('main', circleWith('main', t, 'race'), 'race', { t: 'hats' }); });
     // the first lines of theme 1, 3 and 6: level 1, 2 and 3
     [[1, 0], [2, 2], [3, 5]].forEach(([n, t]) => { $('tlines' + n).onclick = () => startAt('main', circleWith('main', t, 'lines'), 'lines'); });
     // letter teams (level 3): group 1 and 4, a team on one ball; reading (not on a path yet): letters in order

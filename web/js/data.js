@@ -106,6 +106,15 @@ export const RACE_LEVELS = [[4, 4, true, 1], [5, 3.5, false, 1], [6, 3, false, 1
 // seconds a card takes to fall through the screen, catches of one word before the voice names another
 export const RAIN = { catches: 10, maxTime: 75, again: 4, hint: 7, gap: 2 };   // catches in a game; seconds: time cap, the word once more, the hint, longest without a right card
 export const RAIN_LEVELS = [{ cards: 4, kinds: 3, fall: 8, hold: 3 }, { cards: 5, kinds: 4, fall: 6.5, hold: 3 }, { cards: 6, kinds: 5, fall: 5, hold: 2 }];
+// the magic hats (Specs/features/hats.md), the same ladder: hats on the table, the question before the shuffle (the child
+// follows one hat) or after it, swaps of the first shuffle [min, max] and of the next ones (after: the found sticker leaves
+// the table), ms a swap takes, questions in a game
+export const HATS = { again: 5 };   // seconds without a tap before the question is said again; as long again, the right hat wobbles
+export const HATS_LEVELS = [
+  { hats: 2, before: true, swaps: [2, 3], next: [2, 3], swapMs: 900, asks: 3 },
+  { hats: 3, before: true, swaps: [4, 5], next: [4, 5], swapMs: 700, asks: 4 },
+  { hats: 4, before: false, swaps: [5, 6], next: [3, 4], swapMs: 500, asks: 3 },
+];
 // lines (Specs/features/Lines.md), the same ladder: the board, words in a game and on the board at the start, the longest
 // word, new balls after a move that made no word, moves before a hint, letters on the balls (none on level 1: colours only)
 export const LINES_LEVELS = [
@@ -276,7 +285,8 @@ export const ECON = {
   pairs: [4, 4, 5],   // memory game finished, by level 1..3
   race: { max: [17, 17, 21], min: 3 },   // one per coin picked up on the road (gates + the trails after them), by level 1..3; never fewer than min at the finish
   lines: [4, 4, 5],   // lines game finished, by level 1..3
-  rain: { catch: 1, series: 5, bonus: 2, min: 3 },   // the sticker rain: one per card caught, +bonus for `series` in a row with no stray tap; min when the time runs out
+  rain: { catch: 1, series: 5, bonus: 2, min: 3 },
+  hats: { firstTry: 1, finish: 3 },   // the magic hats: one per sticker found with the first tap, and the finish (hats.md 7)   // the sticker rain: one per card caught, +bonus for `series` in a row with no stray tap; min when the time runs out
   lessonFirst: 5,     // + first time a lesson is finished
   daily: 5,           // first visit of the day
 };

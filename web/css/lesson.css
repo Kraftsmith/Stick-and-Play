@@ -327,3 +327,30 @@
 .rnslot.lit { box-shadow: 0 0 0 5px #ffd34d, 0 0 18px 5px #ffcf3f; }
 .rnslot.burst { animation: rnburst .8s; }
 @keyframes rnburst { 30% { transform: scale(1.4); filter: brightness(1.25); } 60% { transform: scale(.95); } }
+
+/* the magic hats (Specs/features/hats.md): a table, a cup per sticker (the sticker and its hat over it), a dot per question */
+#hats { background: radial-gradient(ellipse at 50% 0, #efe6fb, transparent 60%), radial-gradient(#b39bd626 1.4px, transparent 1.8px), #f8f3ec; background-size: auto, 26px 26px, auto; touch-action: none; }
+#hats .mspk { z-index: 9; }
+.htable { position: absolute; left: 60px; right: 60px; top: 600px; height: 70px; border-radius: 22px; background: linear-gradient(#c9895a, #b0703f); box-shadow: 0 10px 0 #8a5530, inset 0 6px 0 #dca173; }
+#hcups { position: absolute; inset: 0; }
+.hcup { position: absolute; left: 0; top: 0; width: 230px; height: 360px; z-index: 2; cursor: pointer; -webkit-tap-highlight-color: transparent; will-change: transform; }
+.hcup.gone { transition: opacity .4s; opacity: 0; pointer-events: none; }
+.hcup.bye { animation: hbye .9s forwards; }
+@keyframes hbye { 30% { translate: 0 -40px; } 100% { translate: 0 -40px; opacity: 0; } }
+.hst { position: absolute; left: 28px; bottom: 8px; width: 174px; height: 164px; border-radius: 20px; border: 4px solid #fff; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  background: radial-gradient(circle at 50% 40%, #fff, #fff8e9); box-shadow: 0 6px 0 #d8c7a8; }
+.hst .pic { font-size: 92px; line-height: 1; }
+.hst .pic .spic { display: block; width: 104px; height: 104px; }
+.hst b { font: 900 24px/1 Nunito, Arial, sans-serif; color: #4f4a5e; margin-top: 6px; letter-spacing: 1px; }
+.hst.ok { background: #dbf0c8; border-color: #72af75; box-shadow: 0 6px 0 #629469; }
+.hst.hop { animation: hhop .45s; }
+@keyframes hhop { 40% { transform: translateY(-34px) scale(1.06); } }
+.hhat { position: absolute; left: 0; bottom: -6px; width: 230px; height: 230px; z-index: 2; transition: transform .38s cubic-bezier(.3, 1.4, .5, 1); filter: drop-shadow(0 8px 6px #0003); }
+.hhat svg { width: 100%; height: 100%; display: block; }
+.hhat.up { transform: translateY(-210px) rotate(-6deg); }
+.hhat.wob { animation: hwob .55s infinite; }
+@keyframes hwob { 25% { transform: rotate(-7deg) scale(1.05); } 75% { transform: rotate(7deg) scale(1.05); } }
+.hqdots { position: absolute; bottom: 92px; left: 0; right: 0; display: flex; justify-content: center; gap: 18px; }
+.hq { width: 26px; height: 26px; border-radius: 50%; background: #e4dbef; border: 3px solid #fff; box-shadow: 0 3px 0 #cdbfe0; transition: background .3s; }
+.hq.on { background: #8fd27a; box-shadow: 0 3px 0 #5aa86a; }
+.hghost { position: absolute; z-index: 10; pointer-events: none; margin: 0; }
