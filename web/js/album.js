@@ -6,7 +6,7 @@ import { U } from './session.js';
 import { S, save, timeUp } from './state.js';
 import { stickerLocked, albumOpen } from './premium.js';
 import { openParent, labelSleep } from './parent.js';
-import { SCENES, SETS, STICKERS, STICKER_FX, MAX_MOVING, CAROUSEL_ART, pic, iconOf } from './data.js';
+import { SCENES, SETS, STICKERS, STICKER_FX, MAX_MOVING, CAROUSEL_ART, CAKE_ART, CAKE_FLAMES, pic, iconOf } from './data.js';
 import { BG } from './gen/art.js';
 import { I } from './icons.js';
 import { say, ph, en, sfx, sayThenSound } from './audio.js';
@@ -133,8 +133,9 @@ function handHint() {
 function placedEl(it) {
   const st = STICKERS[it.k], el = document.createElement('div');
   const fx = STICKER_FX[it.k];
-  el.className = 'placed ' + st.rarity + (fx && fx.move ? ' mv-' + fx.move : '');
-  el.innerHTML = pic(st) + (fx && fx.move === 'turn' ? carouselRig() : '') + (fx && fx.lights ? lightsOf(fx.lights) : ''); el._it = it;
+  el.className = 'placed ' + st.rarity + (fx && fx.move ? ' mv-' + fx.move : '') + (fx && fx.flames ? ' flames' : '');
+  el.innerHTML = pic(st) + (fx && fx.move === 'turn' ? carouselRig() : '') + (fx && fx.lights ? lightsOf(fx.lights) : '')
+    + (fx && fx.flames ? cakeRig() : ''); el._it = it;
   applyT(el); dragPlaced(el); return el;
 }
 // lamps that blink on a sticker (the Christmas tree's balls), each at its own moment
@@ -149,6 +150,40 @@ function carouselRig() {
   const img = (cls, f) => `<img class="${cls}" src="${CAROUSEL_ART[f]}" alt="" draggable="false">`;
   const horses = [0, 1, 2, 3, 4].map(i => `<i class="cr-r" style="--i:${i}">${img('cr-pole', 'pole')}<b>${img('', 'horse')}</b></i>`).join('');
   return `<div class="crig">${img('cr-base', 'base')}${img('cr-col', 'column')}${horses}${img('cr-top', 'canopy')}</div>`;
+}
+// The cake with burning candles: the cake, its five flames, and the wicks over them (css/album.css .ckrig; the pictures
+// are cut by app/cake-parts.py). Each flame flickers at its own pace from its wick's tip. The sticker's own picture stays
+// underneath for when it stands still.
+const FLICKER = [[1.1, .3], [.9, .7], [1.25, .1], [.95, .5], [1.05, .9]];   // seconds a flicker takes, where it starts
+function cakeRig() {
+  const img = (f, style = '') => `<img src="${CAKE_ART[f]}" alt="" draggable="false"${style && ` style="${style}"`}>`;
+  const em = u => (u / 100) + 'em';
+  const flames = CAKE_FLAMES.map(([x, y, l, t, w, h], i) => `<i class="ck-f" style="left:${em(x)};top:${em(y)};--i:${i}">`
+    + img('flame' + (i + 1), `left:${em(l)};top:${em(t)};width:${em(w)};height:${em(h)};transform-origin:${em(-l)} ${em(-t)};`
+      + `animation-duration:${FLICKER[i][0]}s;animation-delay:-${FLICKER[i][1]}s`) + '</i>').join('');
+  return `<div class="ckrig">${img('base')}${flames}${img('wicks')}</div>`;
+}
+// the cake's scene: the candles are blown out one after another, a wisp of smoke rises from each wick, and a few
+// seconds later they light again by themselves, so the cake can be blown out once more
+function blowOut(el) {
+  const rig = el.querySelector('.ckrig');
+  if (!rig) return;
+  clearTimeout(el._relight); clearTimeout(el._lit);
+  el.classList.remove('ck-lit', 'ck-out'); void el.offsetWidth; el.classList.add('ck-out');
+  CAKE_FLAMES.forEach(([x, y], i) => {
+    for (let k = 0; k < 3; k++) {
+      const s = document.createElement('span'); s.className = 'ck-smoke';
+      s.style.left = (x / 100) + 'em'; s.style.top = (y / 100) + 'em';
+      s.style.setProperty('--dx', ((k % 2 ? 1 : -1) * (6 + Math.random() * 10) / 100) + 'em');
+      const delay = 300 + i * 90 + k * 180;
+      s.style.animationDelay = delay + 'ms';
+      rig.appendChild(s); setTimeout(() => s.remove(), delay + 1600);
+    }
+  });
+  el._relight = setTimeout(() => {
+    el.classList.remove('ck-out'); el.classList.add('ck-lit');
+    el._lit = setTimeout(() => el.classList.remove('ck-lit'), 1200);
+  }, 3500);
 }
 // the carousel's scene: it speeds up to five times and slows down again. Only the speed of its animations changes, so
 // the horses do not jump.
@@ -193,6 +228,7 @@ function act(el) {
   el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls);
   setTimeout(() => el.classList.remove(cls), 1300);
   if (fx.act === 'whirl') whirl(el);
+  if (fx.act === 'blow') blowOut(el);
   if (!fx.burst) return;
   for (let i = 0; i < 6; i++) {
     const p = document.createElement('span'); p.className = 'fxp ' + fx.burst;
