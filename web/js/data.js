@@ -233,7 +233,8 @@ export const SCENES = [
    move:  how a special sticker moves on the page all the time (CSS animation .mv-<move> in album.css)
    act:   the short scene when a special sticker is tapped (.act-<act>); burst: what flies out of it (smoke, bubbles, stars, confetti)
    lights: lamps that blink on the sticker while it is on the page: [x, y, colour] in its 360-unit picture (the
-           Christmas tree's balls); colour r red, y yellow, b blue, p pink (.slights in album.css) */
+           Christmas tree's balls); colour r red, y yellow, b blue, p pink (.slights in album.css)
+   flames: the cake's candles burn and flicker; its scene 'blow' blows them out (CAKE_FLAMES, .ckrig in album.css) */
 export const STICKER_FX = {
   'farm:dog':            { snd: 'a small friendly dog barks twice' },
   'farm:cat':            { snd: 'a cute cat meows once' },
@@ -263,7 +264,7 @@ export const STICKER_FX = {
   'kitchen:pizza':       { snd: 'a short hot sizzle' },
   'kitchen:ice cream':   { snd: 'a cartoon slurp and a happy mmm' },
   'kitchen:donut':       { snd: 'a cartoon crunchy bite and a pop' },
-  'kitchen:cake':        { snd: 'a party horn toot and a little cheer', move: 'jiggle', act: 'party', burst: 'confetti' },
+  'kitchen:cake':        { snd: 'a party horn toot and a little cheer', move: 'jiggle', act: 'blow', burst: 'confetti', flames: true },
   'space:comet':         { snd: 'a short sparkling whoosh flying past' },
   'space:satellite':     { snd: 'three short friendly satellite beeps' },
   'space:rover':         { snd: 'a small robot rover motor whirring and a happy beep' },
@@ -273,6 +274,12 @@ export const STICKER_FX = {
 export const sfxFile = key => 'audio/sfx/' + key.toLowerCase().replace(/[^a-z0-9]+/g, '-') + '.mp3';
 // the turning carousel's layers (move 'turn', app/carousel-parts.py); the offline cache keeps them with the artwork
 export const CAROUSEL_ART = Object.fromEntries(['base', 'column', 'pole', 'horse', 'canopy'].map(p => [p, `img/stickers/toys/carousel/${p}.png`]));
+// the cake's layers (flames, app/cake-parts.py): the cake, its five flames, the wicks over them; cached like the carousel's
+export const CAKE_ART = Object.fromEntries(['base', 'flame1', 'flame2', 'flame3', 'flame4', 'flame5', 'wicks'].map(p => [p, `img/stickers/kitchen/cake/${p}.png`]));
+// where each flame stands, as app/cake-parts.py prints it: [wick tip x, y in the 360-unit picture; the flame picture's
+// left, top from the tip; its width, height], from the left candle to the right one
+export const CAKE_FLAMES = [[90.2, 94.4, -28.2, -51.4, 53, 63], [132.0, 82.4, -26.0, -50.4, 53, 61], [177.5, 65.2, -28.5, -56.2, 58, 67],
+  [225.5, 82.4, -26.5, -51.4, 53, 62], [266.8, 95.6, -24.8, -50.6, 53, 62]];
 // special stickers move on the page; more than this many at once and the page flickers, the rest stand still
 export const MAX_MOVING = 4;
 
