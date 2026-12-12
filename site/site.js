@@ -76,6 +76,7 @@ const ALBUMS = [
   ['Home', 'home', ['sofa', 'clock'], ['chair', 'bed', 'TV', 'window', 'Christmas tree']],
   ['Kitchen', 'kitchen', ['apple', 'pizza'], ['banana', 'cheese', 'milk', 'egg', 'cake']],
   ['Space', 'space', ['rocket', 'planet'], ['sun', 'moon', 'astronaut', 'comet', 'UFO']],
+  ['City', 'city', ['firefighter', 'school'], ['police officer', 'shop', 'fire truck', 'ambulance', 'bus']],
 ];
 const DEFAULT_ALBUM = 'toys';
 const SPOTS = [[20, 68], [80, 64]];   // where the two stickers lie: x %, y % of the page
@@ -201,10 +202,11 @@ async function demo() {
   if (run === demoRun) finger.style.opacity = 0;
 }
 
-/* ---- the Stick panel: four albums as they look in the game: the tabs of all eight, stickers on the page, the shelf ---- */
+/* ---- the Stick panel: four albums as they look in the game: the tabs of all nine, stickers on the page, the shelf ---- */
 {
   const TABS = { farm: ['cow', '#9fdc7c'], forest: ['fox', '#5f9e6e'], sea: ['whale', '#3aa4d8'], savanna: ['lion', '#e8b85a'],
-    toys: ['teddy bear', '#ffd0e0'], home: ['sofa', '#c9b3e6'], kitchen: ['apple', '#ffe08a'], space: ['rocket', '#5a5fb0'] };
+    toys: ['teddy bear', '#ffd0e0'], home: ['sofa', '#c9b3e6'], kitchen: ['apple', '#ffe08a'], space: ['rocket', '#5a5fb0'],
+    city: ['fire truck', '#8fb8d8'] };
   const AT = [[20, 62, 17], [66, 58, 19], [44, 74, 15], [86, 76, 14]];   // the stickers on the page: x %, y %, width in cqw
   const pic = (set, w) => `<img src="${img(set, w)}" alt="">`;
   const DRIFT = [.05, -.04, -.06, .04];   // parallax: how far each album drifts as the page scrolls
@@ -221,7 +223,7 @@ async function demo() {
   }).join('');
 }
 
-/* ---- the row of eight albums: a tap on a card opens it in the tablet ---- */
+/* ---- the row of nine albums: a tap on a card opens it in the tablet ---- */
 for (const [name, set, onPage, inTray] of ALBUMS) {
   const pic = document.createElement('div');
   pic.className = 'pic';

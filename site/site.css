@@ -164,7 +164,7 @@ h3 { font-size: 21px; line-height: 1.25; font-weight: 800; }
 .path .g em { font-style: normal; }
 
 /* four albums laid out two by two, each a little askew: there are many of them. Each is the album as it is in the game
-   (web/css/album.css), small: the page with stickers on it, the tabs of the eight albums, the shelf with the set
+   (web/css/album.css), small: the page with stickers on it, the tabs of the nine albums, the shelf with the set
    (js/site.js builds them). Sizes inside are in cqw of the mini screen itself. */
 .fan { display: grid; grid-template-columns: 1fr 1fr; gap: 3.5cqw; margin-top: auto; padding: 2cqw 1cqw 1cqw; text-decoration: none; }
 .mini { container-type: inline-size; display: block; border-radius: 16px; border: 4px solid #fff; overflow: hidden;

@@ -86,14 +86,13 @@
   - ambulance — a cheerful white ambulance with a red cross and a siren light, side view, a happy face
   - bus — a cheerful yellow city bus, side view, a happy face
   - фон `city` — the same style as the other album backgrounds: a sunny city street, houses and shops at the sides and far away, a road at the bottom, an empty open middle for stickers, no people, no cars, no text; 3:2
-- Пробный пожарный сгенерирован 2026-12-12 в Canva (тот же промпт, зелёный фон) и в стиле совпал с набором; в проект не взят: из этой сессии Canva отдаёт только превью 200×200.
-- Пока картинок нет, стикер показывается эмодзи, а страница — нарисованной в CSS улицей (`.scene.city` в `web/css/album.css`).
-- На сайте «City» не добавлен: лента альбомов и цифры (96 стикеров, 8 альбомов) показывают только нарисованные стикеры. Добавить вместе с картинками.
+- **Нарисовано 2026-12-12** через Codex CLI (`gpt-6-astra`, эталон `Art/style-ref-horse.png`, фон — по образцу `Art/backgrounds/forest.png`): 12 стикеров в `Art/stickers/city/` (файлы слов из двух слов — через дефис: `police-officer.png`, `fire-truck.png`, `police-car.png`) и фон `Art/backgrounds/city.png`. `node app/art.js` сделал из них `web/img/stickers/city/` и `web/img/bg/city.jpg`. Нарисованная в CSS улица (`.scene.city`) осталась запасным фоном.
+- На сайте «City» добавлен в ленту альбомов и во вкладки мини-альбомов; цифры — 108 стикеров, 9 альбомов, 72 слова, девять тем.
 
 ## 7. Открытые вопросы
 
 1. **Слова.** `police officer`, `firefighter`, `pharmacy` длиннее и труднее остальных слов уровня 1. Запасные варианты: `police`, `cook`, `hospital`, `bank`, `park`. Проверить с ребёнком.
-2. **Эмодзи вместо картинки.** 💊 для аптеки и 🎬 для кинотеатра — не здания; до графики ребёнок увидит таблетку и хлопушку.
+2. ~~**Эмодзи вместо картинки.**~~ Снято 2026-12-12: у всех 12 стикеров есть картинки.
 3. **Подписка.** «Город» попадает в платные альбомы (features/stick.md, раздел 7) — подтвердить.
 4. **Уроки в документе.** Уроки Города собраны по образцу Леса и в Google Doc «Stick and Play Spec» их нет; занести туда или сверить, если документ распишет Город иначе.
 5. **Британский / американский** — раздел 4.
