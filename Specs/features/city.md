@@ -75,7 +75,7 @@
 - **Промпты для Codex CLI** (2026-12-12). Общая часть, как у остальных наборов, с эталоном `Art/style-ref-horse.png`: «A single cute children's sticker of {что}. Flat vector cartoon illustration for kids aged 4–6, soft gentle shading, rounded shapes, warm pastel colors, big friendly eyes, rosy cheeks, clean dark-brown outlines, thick white die-cut sticker border, transparent background, centered, fills about 85% of the square, no text.» Здания и машины — с лицом, как часы и паровоз в других наборах. {что}:
   - firefighter — a smiling young firefighter in a red helmet and a tan suit with yellow reflective stripes, full body, waving
   - police officer — a smiling young police officer in a dark blue uniform and cap with a gold badge, full body, waving
-  - doctor — a smiling young doctor in a white coat with a stethoscope, full body, waving
+  - doctor — a smiling young woman doctor, a girl with a brown ponytail, in a white coat with a stethoscope, full body, waving (владелец 2026-12-12: «сделай врача девочкой»)
   - builder — a smiling young builder in a yellow hard hat and an orange safety vest, holding a hammer, full body
   - shop — a small friendly shop building with a striped awning, a big shop window with fruit and toys, a happy face on the front
   - pharmacy — a small friendly pharmacy building with a big green cross sign, a happy face on the front
