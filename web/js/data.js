@@ -34,7 +34,7 @@ export const SETS = [
     ['☄️','comet',50,'rare'],['🛰️','satellite',50,'rare'],['🚙','rover',50,'rare'],['🛸','UFO',100,'special'] ]},
   // the city (Specs/features/city.md): four people at work, then four buildings; the rare ones are the three cars with a siren
   { id:'city', name:'City', ru:'Город', icon:'🚒', group:'things', items:[
-    ['🧑‍🚒','firefighter',20],['👮','police officer',20],['🧑‍⚕️','doctor',20],['👷','builder',20],['🏪','shop',20],['💊','pharmacy',20],['🎬','cinema',20],['🏫','school',20],
+    ['🧑‍🚒','firefighter',20],['👮','police officer',20],['🧑‍⚕️','doctor',20],['👷','builder',20],['🏪','shop',20],['🏥','hospital',20],['🎬','cinema',20],['🏫','school',20],
     ['🚒','fire truck',50,'rare'],['🚓','police car',50,'rare'],['🚑','ambulance',50,'rare'],['🚌','bus',100,'special'] ]},
 ];
 export const slug = w => w.toLowerCase().replace(/[^a-z]+/g, "-");   // "teddy bear" -> teddy-bear.png

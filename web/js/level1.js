@@ -12,7 +12,7 @@ const F8 = [...G11, ...G12], F12 = [...F8, ...G21];
 const L41 = ['fox', 'bear', 'owl', 'deer'], L42 = ['hedgehog', 'wolf', 'mushroom', 'frog'], L51 = ['beaver', 'raccoon', 'butterfly', 'dragon'];
 const L8 = [...L41, ...L42], L12 = [...L8, ...L51];
 // the words of the city in the groups that bring them in: Г1.1 the people, Г1.2 the buildings, Г2.1 the cars
-const C1 = ['firefighter', 'police officer', 'doctor', 'builder'], C2 = ['shop', 'pharmacy', 'cinema', 'school'];
+const C1 = ['firefighter', 'police officer', 'doctor', 'builder'], C2 = ['shop', 'hospital', 'cinema', 'school'];
 const C3 = ['fire truck', 'police car', 'ambulance', 'bus'];
 const C8 = [...C1, ...C2], C12 = [...C8, ...C3];
 
@@ -153,18 +153,18 @@ export const SPEC_LESSONS = {
         intro(...C1), pick('firefighter'), pair('police officer'), pick('doctor'), pair('builder'), puzzle('police officer'), pick('builder'), pair('firefighter'),
         pick('police officer'), pair('doctor'), pick('firefighter'), puzzle('builder'), pick('doctor'), pairs(...C1), lines('doctor', 'builder'), rain(...C1)] },
       // the second round, after the puzzle, brings back the people (Г1.1) among the wrong pictures
-      { n: 'Г1.2', title: 'shop, pharmacy, cinema, school', wrong: C2, then: { from: 7, wrong: [...C2, ...C1] }, tasks: [
-        intro(...C2), pick('pharmacy'), pair('shop'), pick('school'), pair('cinema'), puzzle('shop'), pick('cinema'),
-        pair('pharmacy'), pick('shop'), pair('school'), pick('pharmacy'), puzzle('cinema'), pick('school'),
+      { n: 'Г1.2', title: 'shop, hospital, cinema, school', wrong: C2, then: { from: 7, wrong: [...C2, ...C1] }, tasks: [
+        intro(...C2), pick('hospital'), pair('shop'), pick('school'), pair('cinema'), puzzle('shop'), pick('cinema'),
+        pair('hospital'), pick('shop'), pair('school'), pick('hospital'), puzzle('cinema'), pick('school'),
         pairs('cinema', 'school', 'firefighter', 'police officer'), lines('shop', 'school'), race(...C2)] },
       { n: 'Г1.3', title: 'фигура темы, люди и здания', wrong: C8, tasks: [
-        shape, pick('firefighter'), pair('shop'), pick('police officer'), pair('pharmacy'), pick('doctor'), puzzle('cinema'), pair('builder'),
-        pick('school'), shape, pair('firefighter'), pick('shop'), puzzle('police officer'), pick('pharmacy'), pair('doctor'), pick('builder'), pair('school'),
-        pick('cinema'), pairs('firefighter', 'doctor', 'pharmacy', 'cinema'), lines('shop', 'doctor'), rain(...C8)] },
+        shape, pick('firefighter'), pair('shop'), pick('police officer'), pair('hospital'), pick('doctor'), puzzle('cinema'), pair('builder'),
+        pick('school'), shape, pair('firefighter'), pick('shop'), puzzle('police officer'), pick('hospital'), pair('doctor'), pick('builder'), pair('school'),
+        pick('cinema'), pairs('firefighter', 'doctor', 'hospital', 'cinema'), lines('shop', 'doctor'), rain(...C8)] },
       { n: 'Г1.4', title: 'люди и здания и гонки', wrong: C8, tasks: [
-        pick('police officer'), pair('doctor'), pick('shop'), pair('firefighter'), pick('school'), pair('builder'), puzzle('pharmacy'), pick('doctor'),
+        pick('police officer'), pair('doctor'), pick('shop'), pair('firefighter'), pick('school'), pair('builder'), puzzle('hospital'), pick('doctor'),
         odd('cinema', 'firefighter', 'police officer', 'builder'), pair('shop'), pick('firefighter'), pair('school'), pick('builder'), puzzle('cinema'),
-        pair('police officer'), pick('pharmacy'), pairs('police officer', 'builder', 'shop', 'pharmacy'), lines('cinema', 'doctor'), race(...C8)] },
+        pair('police officer'), pick('hospital'), pairs('police officer', 'builder', 'shop', 'hospital'), lines('cinema', 'doctor'), race(...C8)] },
     ] },
     { title: 'машины города', groups: [
       { n: 'Г2.1', title: 'fire truck, police car, ambulance, bus', wrong: C3, tasks: [
@@ -175,29 +175,29 @@ export const SPEC_LESSONS = {
         pick('fire truck'), pair('firefighter'), pick('ambulance'), pair('police officer'), pick('doctor'), pair('police car'), pick('builder'), puzzle('bus'),
         pair('fire truck'), pick('firefighter'), pair('ambulance'), pick('police officer'), puzzle('doctor'), pick('police car'), pair('builder'), pick('bus'),
         pairs('police car', 'bus', 'firefighter', 'doctor'), lines('bus', 'doctor'), race(...C3, ...C1)] },
-      { n: 'Г2.3', title: 'фигура темы, fire truck, police car, ambulance, bus и shop, pharmacy, cinema, school', wrong: [...C3, ...C2], tasks: [
-        shape, pick('police car'), pair('shop'), pick('bus'), pair('pharmacy'), pick('cinema'), pair('fire truck'), pick('school'),
-        puzzle('ambulance'), pair('police car'), pick('shop'), pair('bus'), pick('pharmacy'), puzzle('cinema'), pick('fire truck'),
+      { n: 'Г2.3', title: 'фигура темы, fire truck, police car, ambulance, bus и shop, hospital, cinema, school', wrong: [...C3, ...C2], tasks: [
+        shape, pick('police car'), pair('shop'), pick('bus'), pair('hospital'), pick('cinema'), pair('fire truck'), pick('school'),
+        puzzle('ambulance'), pair('police car'), pick('shop'), pair('bus'), pick('hospital'), puzzle('cinema'), pick('fire truck'),
         pair('school'), pick('ambulance'), pairs('shop', 'cinema', 'fire truck', 'ambulance'), lines('bus', 'shop'), rain(...C3, ...C2)] },
       { n: 'Г2.4', title: 'все двенадцать слов города и гонки', wrong: C12, tasks: [
-        pick('firefighter'), pair('police car'), pick('shop'), pair('doctor'), pick('bus'), pair('pharmacy'), pick('police officer'), pair('ambulance'),
-        puzzle('builder'), pick('school'), pair('fire truck'), pick('police car'), odd('ambulance', 'shop', 'pharmacy', 'school'), pair('firefighter'),
-        pick('ambulance'), pair('shop'), pick('pharmacy'), puzzle('bus'), pick('doctor'), pair('builder'), pick('fire truck'), pair('school'),
+        pick('firefighter'), pair('police car'), pick('shop'), pair('doctor'), pick('bus'), pair('hospital'), pick('police officer'), pair('ambulance'),
+        puzzle('builder'), pick('school'), pair('fire truck'), pick('police car'), odd('ambulance', 'shop', 'hospital', 'school'), pair('firefighter'),
+        pick('ambulance'), pair('shop'), pick('hospital'), puzzle('bus'), pick('doctor'), pair('builder'), pick('fire truck'), pair('school'),
         pick('cinema'), pair('police officer'), pairs('police officer', 'school', 'police car', 'bus'), lines('school', 'builder'), race(...C12)] },
     ] },
     { title: 'повторение города', groups: [
       { n: 'Г3.1', title: 'firefighter, police officer, doctor, builder', wrong: C12, tasks: [
         pick('firefighter'), pair('police officer'), pick('doctor'), puzzle('builder'), pick('police officer'), pair('doctor'), pick('builder'), puzzle('firefighter'),
         pairs(...C1), lines('doctor', 'builder'), rain(...C1)] },
-      { n: 'Г3.2', title: 'shop, pharmacy, cinema, school', wrong: C12, tasks: [
-        pick('pharmacy'), pair('shop'), pick('school'), puzzle('cinema'), pick('shop'), puzzle('pharmacy'), pick('cinema'),
+      { n: 'Г3.2', title: 'shop, hospital, cinema, school', wrong: C12, tasks: [
+        pick('hospital'), pair('shop'), pick('school'), puzzle('cinema'), pick('shop'), puzzle('hospital'), pick('cinema'),
         pair('school'), pairs(...C2), lines('shop', 'cinema'), race(...C2)] },
       { n: 'Г3.3', title: 'фигура темы и fire truck, police car, ambulance, bus', wrong: C12, tasks: [
         shape, pick('fire truck'), puzzle('bus'), pick('police car'), pair('ambulance'), pick('bus'), pair('fire truck'), pick('ambulance'),
         puzzle('police car'), pairs(...C3), lines('bus', 'ambulance'), rain(...C3)] },
       { n: 'Г3.4', title: 'все двенадцать слов города и гонки', wrong: C12, tasks: [
-        pick('doctor'), pair('bus'), pick('pharmacy'), pair('firefighter'), pick('ambulance'), pair('builder'), pick('shop'), pair('police car'),
-        pick('police officer'), pair('school'), odd('doctor', 'fire truck', 'police car', 'bus'), puzzle('fire truck'), pick('firefighter'), pair('pharmacy'),
+        pick('doctor'), pair('bus'), pick('hospital'), pair('firefighter'), pick('ambulance'), pair('builder'), pick('shop'), pair('police car'),
+        pick('police officer'), pair('school'), odd('doctor', 'fire truck', 'police car', 'bus'), puzzle('fire truck'), pick('firefighter'), pair('hospital'),
         pick('police car'), pair('ambulance'), pick('school'), pair('doctor'), pick('builder'), puzzle('cinema'), pick('bus'),
         pair('shop'), pick('fire truck'), pair('police officer'), pairs('firefighter', 'shop', 'ambulance', 'bus'), lines('bus', 'school'),
         race(...C12)] },

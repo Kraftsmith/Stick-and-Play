@@ -21,7 +21,7 @@
 | 🧑‍⚕️ | doctor | 20 | обычный | — |
 | 👷 | builder | 20 | обычный | — |
 | 🏪 | shop | 20 | обычный | — |
-| 💊 | pharmacy | 20 | обычный | — |
+| 🏥 | hospital | 20 | обычный | — |
 | 🎬 | cinema | 20 | обычный | — |
 | 🏫 | school | 20 | обычный | — |
 | 🚒 | fire truck | 50 | редкий | короткая сирена пожарной машины |
@@ -39,7 +39,7 @@
 
 | Урок | Группы | Заданий | Новые слова |
 |---|---|---|---|
-| люди и здания города | Г1.1–Г1.4 | 76 | firefighter, police officer, doctor, builder; shop, pharmacy, cinema, school |
+| люди и здания города | Г1.1–Г1.4 | 76 | firefighter, police officer, doctor, builder; shop, hospital, cinema, school |
 | машины города | Г2.1–Г2.4 | 86 | fire truck, police car, ambulance, bus |
 | повторение города | Г3.1–Г3.4 | 65 | — |
 
@@ -59,7 +59,7 @@
 
 ## 4. Британский и американский английский
 
-Слова различаются: shop / store, cinema / movie theater, pharmacy / drugstore (брит. ещё chemist's), fire truck / fire engine. Сейчас в наборе стоят shop, cinema, pharmacy и fire truck. Голос — Matilda (американский). Владелец хочет переключатель британского и американского английского в приложении (решено 2026-12-12, задача TASKS 8и.3); до него слова остаются как в таблице.
+Слова различаются: shop / store, cinema / movie theater, fire truck / fire engine. Сейчас в наборе стоят shop, cinema и fire truck. Hospital одинаков в обоих вариантах. Голос — Matilda (американский). Владелец хочет переключатель британского и американского английского в приложении (решено 2026-12-12, задача TASKS 8и.3); до него слова остаются как в таблице.
 
 ## 5. Озвучка
 
@@ -70,7 +70,7 @@
 
 ## 6. Графика
 
-- 12 стикеров: `Art/stickers/city/<слово>.png`, шаблон и эталон стиля как у остальных (SPEC 6). Люди — целиком, в форме своей профессии, дружелюбные; здания — фасадом, с понятным признаком (крест у аптеки, касса у кинотеатра).
+- 12 стикеров: `Art/stickers/city/<слово>.png`, шаблон и эталон стиля как у остальных (SPEC 6). Люди — целиком, в форме своей профессии, дружелюбные; здания — фасадом, с понятным признаком (крест и буква H у больницы, касса у кинотеатра).
 - Фон: `Art/backgrounds/city.png`. В середине пусто, чтобы было куда клеить.
 - **Промпты для Codex CLI** (2026-12-12). Общая часть, как у остальных наборов, с эталоном `Art/style-ref-horse.png`: «A single cute children's sticker of {что}. Flat vector cartoon illustration for kids aged 4–6, soft gentle shading, rounded shapes, warm pastel colors, big friendly eyes, rosy cheeks, clean dark-brown outlines, thick white die-cut sticker border, transparent background, centered, fills about 85% of the square, no text.» Здания и машины — с лицом, как часы и паровоз в других наборах. {что}:
   - firefighter — a smiling young firefighter in a red helmet and a tan suit with yellow reflective stripes, full body, waving
@@ -78,7 +78,7 @@
   - doctor — a smiling young woman doctor, a girl with a brown ponytail, in a white coat with a stethoscope, full body, waving (владелец 2026-12-12: «сделай врача девочкой»)
   - builder — a smiling young builder in a yellow hard hat and an orange safety vest, holding a hammer, full body
   - shop — a small friendly shop building with a striped awning, a big shop window with fruit and toys, a happy face on the front
-  - pharmacy — a small friendly pharmacy building with a big green cross sign, a happy face on the front
+  - hospital — a small friendly hospital building with a big red cross sign on the roof and an H sign over the door, a happy face on the front
   - cinema — a small friendly cinema building with a marquee of light bulbs, a film reel and a popcorn box by the door, a happy face
   - school — a small friendly school building with a clock and a bell on the roof, a happy face on the front
   - fire truck — a cheerful red fire truck with a ladder and a siren light, side view, a happy face
@@ -91,7 +91,7 @@
 
 ## 7. Открытые вопросы
 
-1. **Слова.** `police officer`, `firefighter`, `pharmacy` длиннее и труднее остальных слов уровня 1. Запасные варианты: `police`, `cook`, `hospital`, `bank`, `park`. Проверить с ребёнком.
+1. **Слова.** `police officer` и `firefighter` длиннее и труднее остальных слов уровня 1. Запасные варианты: `police`, `cook`, `bank`, `park`. Проверить с ребёнком. Аптеку (`pharmacy`) заменили на больницу (`hospital`), владелец 2026-12-12: «заменяем pharmacy на hospital».
 2. ~~**Эмодзи вместо картинки.**~~ Снято 2026-12-12: у всех 12 стикеров есть картинки.
 3. **Подписка.** «Город» попадает в платные альбомы (features/stick.md, раздел 7) — подтвердить.
 4. **Уроки в документе.** Уроки Города собраны по образцу Леса и в Google Doc «Stick and Play Spec» их нет; занести туда или сверить, если документ распишет Город иначе.

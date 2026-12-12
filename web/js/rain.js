@@ -13,7 +13,9 @@ import { L, later, nextTask, dotsHtml, onTask } from './lessons.js';
 
 /* ---- the picture, in stage pixels ---- */
 const W = 176, H = 164, PAD = 20;         // a card, and how far around it a tap still counts
-const COLS = 6, COL_W = 200, COL_X = 40;  // the screen is cut into columns: one card at a time at the top of each
+// the middle of the screen is cut into columns, one card at a time at the top of each: 4 of 190 from x 260 to 1020, clear of the
+// speaker on the left and the coins on the right (owner 2026-12-12: «картинки должны падать ближе к центру»)
+const COLS = 4, COL_W = 190, COL_X = 640 - COLS * COL_W / 2;
 const SHELF = 640;                        // the shelf with the row of catches: the cards go behind it and are not caught there
 // the row of catches, centred: as many slots as the game has catches (G.catches)
 const SLOT = 60, SLOT_GAP = 10, SLOT_Y = 662;
