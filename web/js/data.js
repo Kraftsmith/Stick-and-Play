@@ -5,7 +5,8 @@ import { I } from './icons.js';
 import { SPEC_LESSONS, specTeaches } from './level1.js';
 
 // Albums = sticker sets = vocabulary themes. Every sticker is an English word.
-// The first 8 items of a set are the theme's lesson words; then 3 rare and 1 special sticker.
+// The first 8 items of a set are the theme's lesson words; then 3 rare and 1 special sticker. The city has 5 more common
+// stickers after its 8 (man, woman, boy, girl, car; the owner, 2026-12-12): album stickers, not taught in its lessons.
 // group: odd-one-out never mixes two animal themes (a fox is not "odd" among farm animals).
 export const SETS = [
   { id:'farm', name:'Farm', ru:'Ферма', icon:'🐄', group:'animals', items:[
@@ -32,9 +33,10 @@ export const SETS = [
   { id:'space', name:'Space', ru:'Космос', icon:'🚀', group:'things', items:[
     ['☀️','sun',20],['🌙','moon',20],['⭐','star',20],['🪐','planet',20],['🌍','Earth',20],['🚀','rocket',20],['🧑‍🚀','astronaut',20],['👽','alien',20],
     ['☄️','comet',50,'rare'],['🛰️','satellite',50,'rare'],['🚙','rover',50,'rare'],['🛸','UFO',100,'special'] ]},
-  // the city (Specs/features/city.md): four people at work, then four buildings; the rare ones are the three cars with a siren
+  // the city (Specs/features/city.md): four people at work, then four buildings, then (album only) five townspeople and an ordinary car; the rare ones are the three cars with a siren
   { id:'city', name:'City', ru:'Город', icon:'🚒', group:'things', items:[
     ['🧑‍🚒','firefighter',20],['👮','police officer',20],['🧑‍⚕️','doctor',20],['👷','builder',20],['🏪','shop',20],['🏥','hospital',20],['🎬','cinema',20],['🏫','school',20],
+    ['👨','man',20],['👩','woman',20],['👦','boy',20],['👧','girl',20],['🚗','car',20],
     ['🚒','fire truck',50,'rare'],['🚓','police car',50,'rare'],['🚑','ambulance',50,'rare'],['🚌','bus',100,'special'] ]},
 ];
 export const slug = w => w.toLowerCase().replace(/[^a-z]+/g, "-");   // "teddy bear" -> teddy-bear.png

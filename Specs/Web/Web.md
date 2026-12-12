@@ -63,7 +63,7 @@
 |---|---|---|
 | A (рекомендую) | English that sticks. | Kids play short lessons, earn coins and fill sticker albums. Every sticker is an English word. |
 | B | Stick it. Say it. Know it. | A sticker game that teaches English words and letters to kids aged 4–6. |
-| C | They play for the stickers. The English stays. | 5-minute lessons, 108 stickers, 9 albums. No ads. |
+| C | They play for the stickers. The English stays. | 5-minute lessons, 113 stickers, 9 albums. No ads. |
 
 Тон: тёплый, простой, без восклицаний через слово и без обещаний результата. Нельзя писать:
 - «ребёнок заговорит по-английски», «научится читать за месяц» — мы этого не обещаем и не измеряем (SPEC 9);
@@ -132,7 +132,7 @@
 ### 6.5. Альбомы и стикеры
 - 8 альбомов: Ферма, Лес, Море, Саванна, Детская, Дом, Кухня, Космос. Лента обложек, по 3–4 стикера из каждого набора.
 - Одна строка про редкость: редкие стикеры издают свой звук, особые двигаются. Нажатие на стикер прямо на сайте проигрывает слово и звук.
-- Цифры: 108 стикеров, 9 альбомов.
+- Цифры: 113 стикеров, 9 альбомов.
 
 ### 6.6. Что учим
 Четыре карточки, как у Duolingo ABC:

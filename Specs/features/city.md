@@ -4,11 +4,11 @@
 
 ## 1. Что это
 
-Новый набор из 12 стикеров про город. Как и остальные наборы (SPEC 3.6), он одновременно:
+Новый набор из 17 стикеров про город (было 12; 5 горожан и машина добавлены 2026-12-12). Как и остальные наборы (SPEC 3.6), он одновременно:
 
 - **альбом** со своим фоном: улица с домами и дорогой;
 - **тема словаря**: 8 слов, 5 уроков в конце дорожки уровня 1;
-- **набор в коллекции** с кубком за все 12 стикеров.
+- **набор в коллекции** с кубком за все 17 стикеров.
 
 ## 2. Стикеры
 
@@ -27,9 +27,14 @@
 | 🚒 | fire truck | 50 | редкий | короткая сирена пожарной машины |
 | 🚓 | police car | 50 | редкий | «уи-у» полицейской сирены |
 | 🚑 | ambulance | 50 | редкий | «ни-на» скорой |
+| 👨 | man | 20 | обычный | — |
+| 👩 | woman | 20 | обычный | — |
+| 👦 | boy | 20 | обычный | — |
+| 👧 | girl | 20 | обычный | — |
+| 🚗 | car | 20 | обычный | — |
 | 🚌 | bus | 100 | особый | подпрыгивает на странице (`trot`), по нажатию прыгает (`jump`), из-под него пыхает дымок, гудит «бип-бип» |
 
-Первые 8 — слова уроков. Значок набора — пожарная машина. Группа — «вещи» (для задания «Что лишнее?» лишняя картинка берётся из тем-животных).
+Первые 8 — слова уроков. За ними ещё 5 обычных: горожане man, woman, boy, girl и обычная машина car (владелец 2026-12-12: «добавь еще обычных людей(горожан) / добавь ещё обычную машину»). Это стикеры только для альбома: в уроках Города их нет, на полке они стоят после 8 слов уроков и перед редкими. `boy` и `car` уже были словами заданий на буквосочетания («oy», «ar», уровень 3): там теперь показываются эти стикеры вместо картинок из набора `words`. Значок набора — пожарная машина. Группа — «вещи» (для задания «Что лишнее?» лишняя картинка берётся из тем-животных).
 
 Особый стикер использует готовые движения других наборов, новых анимаций нет.
 
@@ -53,7 +58,7 @@
 
 **Фигура темы** — прямоугольник (`rectangle`): дом, окно, дверь. Девятая фигура в `SHAPES`.
 
-Итого на уровне 1: 9 тем, 72 слова (уроки по спеке учат и редкие стикеры: всего 84 слова), 108 стикеров; на дорожке уровня 1 — 69 кружков.
+Итого на уровне 1: 9 тем, 72 слова (уроки по спеке учат и редкие стикеры: всего 84 слова), 113 стикеров; на дорожке уровня 1 — 69 кружков.
 
 Тема добавлена в конец дорожки, поэтому сохранённый прогресс не сдвигается: у тех, кто прошёл уровень 1, в его конце появляются новые уроки. Чтобы при этом не закрылся уровень 2, правило открытия уровня дополнено: уровень, в котором ребёнок уже прошёл хотя бы один кружок, остаётся открытым (`levelEarned` в `web/js/state.js`). Побочное следствие: уровень, открытый родителем раньше времени, после первого пройденного в нём кружка закрыть уже нельзя.
 
@@ -85,9 +90,14 @@
   - police car — a cheerful blue and white police car with a red and blue siren light, side view, a happy face
   - ambulance — a cheerful white ambulance with a red cross and a siren light, side view, a happy face
   - bus — a cheerful yellow city bus, side view, a happy face
+  - man — a smiling young man, an ordinary city dweller in a casual sweater, jeans and sneakers, carrying a shopping bag, full body, waving
+  - woman — a smiling young woman, an ordinary city dweller in a casual coat and a scarf, holding a handbag, full body, waving
+  - boy — a smiling little boy, an ordinary city kid in a t-shirt, shorts and sneakers, wearing a small school backpack, full body, waving
+  - girl — a smiling little girl, an ordinary city kid with two pigtails, in a dress and sneakers, holding a balloon, full body, waving
+  - car — a cheerful ordinary family car, small and rounded, green, side view, a happy face
   - фон `city` — the same style as the other album backgrounds: a sunny city street, houses and shops at the sides and far away, a road at the bottom, an empty open middle for stickers, no people, no cars, no text; 3:2
 - **Нарисовано 2026-12-12** через Codex CLI (`gpt-6-astra`, эталон `Art/style-ref-horse.png`, фон — по образцу `Art/backgrounds/forest.png`): 12 стикеров в `Art/stickers/city/` (файлы слов из двух слов — через дефис: `police-officer.png`, `fire-truck.png`, `police-car.png`) и фон `Art/backgrounds/city.png`. `node app/art.js` сделал из них `web/img/stickers/city/` и `web/img/bg/city.jpg`. Нарисованная в CSS улица (`.scene.city`) осталась запасным фоном.
-- На сайте «City» добавлен в ленту альбомов и во вкладки мини-альбомов; цифры — 108 стикеров, 9 альбомов, 72 слова, девять тем.
+- На сайте «City» добавлен в ленту альбомов и во вкладки мини-альбомов; цифры — 113 стикеров (было 108, до горожан и машины), 9 альбомов, 72 слова, девять тем.
 
 ## 7. Открытые вопросы
 

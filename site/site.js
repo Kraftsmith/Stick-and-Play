@@ -231,7 +231,7 @@ for (const [name, set, onPage, inTray] of ALBUMS) {
   for (const w of [...onPage, inTray[inTray.length - 1]]) pic.appendChild(sticker(set, w));
   const fig = document.createElement('figure');
   fig.appendChild(pic);
-  fig.insertAdjacentHTML('beforeend', `<figcaption>${name}<span>12 stickers</span></figcaption>`);
+  fig.insertAdjacentHTML('beforeend', `<figcaption>${name}<span>${Object.keys(STICKERS).filter(k => k.startsWith(set + ':')).length} stickers</span></figcaption>`);
   const card = document.createElement('div');
   card.className = 'album'; card.dataset.set = set;
   card.appendChild(fig);

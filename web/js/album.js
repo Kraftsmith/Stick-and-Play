@@ -43,7 +43,7 @@ export function checkSetComplete(setId) {
   save();
   setTimeout(() => {
     confetti(); say(ph('setDone'), en(set.name + '!'), ph('cup'), ph('showParent'));
-    overlay(`<div class="bigpic">${iconOf(set)}${I.trophy}</div><div class="gain">${set.name}: 12/12</div>
+    overlay(`<div class="bigpic">${iconOf(set)}${I.trophy}</div><div class="gain">${set.name}: ${set.items.length}/${set.items.length}</div>
       <div class="row"><button class="btn to-stick" id="tostick">${I.stick} Stick</button><button class="btn gray" id="cl">${I.close}</button></div>`);
     // already in this album: the button just closes the window
     $('tostick').onclick = () => { if (U.current === 'album' && U.sceneId === setId) { closeOverlay(); renderAlbum(); return; } U.sceneId = setId; go('album'); };
@@ -54,7 +54,7 @@ export function checkSetComplete(setId) {
 /* ================= album ================= */
 // features/stick.md: every album page can be opened, and looks open, with stickers or without; only an album outside the
 // free plan without a sticker of the child's is dimmed (premium.js albumOpen).
-// Its shelf holds all 12 stickers of the set; a sticker not bought (or with every piece on the page) is bought by
+// Its shelf holds all the stickers of the set (12; the city's 17); a sticker not bought (or with every piece on the page) is bought by
 // dragging it onto the page, if the coins are enough.
 let selected = null;   // the tapped sticker (its toolbar is open)
 function sceneData() { return S.scenes[U.sceneId] = S.scenes[U.sceneId] || []; }
