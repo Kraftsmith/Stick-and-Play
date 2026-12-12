@@ -3,6 +3,7 @@ import { VOICE } from '../web/js/gen/voice.js';
 import { SFX } from '../web/js/gen/sfx.js';
 import { I } from '../web/js/icons.js';
 import { STICKERS } from '../web/js/data.js';
+import { ICON_ART } from '../web/js/gen/art.js';
 
 const WEB = '../web/';
 // the header: the family's page for a browser that is signed in (Specs/features/account.md 3.7). No request is made: the
@@ -204,6 +205,7 @@ async function demo() {
 
 /* ---- the Stick panel: four albums as they look in the game: the tabs of all nine, stickers on the page, the shelf ---- */
 {
+  // a tab shows the set's own icon when it has one (img/icons/<set>.png, the city), else the sticker named here
   const TABS = { farm: ['cow', '#9fdc7c'], forest: ['fox', '#5f9e6e'], sea: ['whale', '#3aa4d8'], savanna: ['lion', '#e8b85a'],
     toys: ['teddy bear', '#ffd0e0'], home: ['sofa', '#c9b3e6'], kitchen: ['apple', '#ffe08a'], space: ['rocket', '#5a5fb0'],
     city: ['fire truck', '#8fb8d8'] };
@@ -213,7 +215,7 @@ async function demo() {
   $('#fan').innerHTML = ['farm', 'sea', 'forest', 'toys'].map((set, n) => {
     const [, , onPage, inTray] = ALBUMS.find(a => a[1] === set);
     const stuck = [...onPage, inTray[0], inTray[1]];
-    const tabs = ALBUMS.map(([, id]) => `<i${id === set ? ' class="on"' : ''} style="background:${TABS[id][1]}">${pic(id, TABS[id][0])}</i>`).join('');
+    const tabs = ALBUMS.map(([, id]) => `<i${id === set ? ' class="on"' : ''} style="background:${TABS[id][1]}">${(ICON_ART || []).includes(id) ? `<img src="${WEB}img/icons/${id}.png" alt="">` : pic(id, TABS[id][0])}</i>`).join('');
     const placed = stuck.map((w, i) => `<img class="mst" src="${img(set, w)}" alt="" style="left:${AT[i][0]}%;top:${AT[i][1]}%;width:${AT[i][2]}cqw">`).join('');
     // the shelf: a sticker on the page has a tick, one not bought yet is pale and has its price
     const shelf = [onPage[0], inTray[0], inTray[1], inTray[2], onPage[1], inTray[3], inTray[4]].map(w => stuck.includes(w)

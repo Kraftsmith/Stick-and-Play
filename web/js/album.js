@@ -92,6 +92,7 @@ function renderAlbum() {
   hideTools();
   renderShelf();
   $('shelf').scrollLeft = 0;
+  shelfArrows();
   if (timeUp()) { say(ph('sleep')); return; }
   hopAffordable();
   if (!S.stickHint) handHint();
@@ -110,6 +111,18 @@ function renderShelf() {
   }).join('');
   shelf.querySelectorAll('.tk').forEach(t => dragFromShelf(t));
 }
+// the arrows at the shelf's ends (the owner, 2026-12-12: «надо добавить контроллы чтобы листать стикеры и это будет объяснять игроку что там еще есть стикеры»): each shows while there
+// are more stickers its way; a tap pages the shelf by three quarters of what is in sight
+function shelfArrows() {
+  const sh = $('shelf'), max = sh.scrollWidth - sh.clientWidth;
+  $('shelfL').classList.toggle('off', sh.scrollLeft <= 4);
+  $('shelfR').classList.toggle('off', sh.scrollLeft >= max - 4);
+}
+$('shelf').addEventListener('scroll', shelfArrows, { passive: true });
+addEventListener('resize', () => { if (U.current === 'album') shelfArrows(); });
+[['shelfL', -1], ['shelfR', 1]].forEach(([id, d]) => $(id).onclick = () => {
+  const sh = $('shelf'); sfx.pop(); sh.scrollBy({ left: d * sh.clientWidth * .75, behavior: 'smooth' });
+});
 // on entering: the stickers the coins are enough for hop once, one after another (features/stick.md 4)
 function hopAffordable() {
   [...$('shelf').querySelectorAll('.tk.can:not(.have)')]

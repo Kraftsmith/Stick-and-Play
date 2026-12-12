@@ -4,3 +4,5 @@ export const ART = {"city":["ambulance","boy","builder","bus","car","cinema","do
 export const BG = ["city","farm","forest","home","homescreen","kitchen","savanna","sea","space","toys"];
 // race pictures with artwork (img/race/<name>.png); the race draws the rest itself
 export const RACE_ART = ["car-blue","car-red","gate-bar","sign"];
+// set icons with artwork (img/icons/<set>.png); a set without one shows the sticker it is named after
+export const ICON_ART = [];

@@ -1,6 +1,6 @@
 // Content of the app: sticker sets, vocabulary, letters, letter teams, lesson tracks, album pages, the economy.
 // No DOM here: app/voice.js imports this file in Node to know every line the voice must say.
-import { ART } from './gen/art.js';
+import { ART, ICON_ART } from './gen/art.js';
 import { I } from './icons.js';
 import { SPEC_LESSONS, specTeaches } from './level1.js';
 
@@ -34,7 +34,7 @@ export const SETS = [
     ['☀️','sun',20],['🌙','moon',20],['⭐','star',20],['🪐','planet',20],['🌍','Earth',20],['🚀','rocket',20],['🧑‍🚀','astronaut',20],['👽','alien',20],
     ['☄️','comet',50,'rare'],['🛰️','satellite',50,'rare'],['🚙','rover',50,'rare'],['🛸','UFO',100,'special'] ]},
   // the city (Specs/features/city.md): four people at work, then four buildings, then (album only) five townspeople and an ordinary car; the rare ones are the three cars with a siren
-  { id:'city', name:'City', ru:'Город', icon:'🚒', group:'things', items:[
+  { id:'city', name:'City', ru:'Город', icon:'🏙️', group:'things', items:[
     ['🧑‍🚒','firefighter',20],['👮','police officer',20],['🧑‍⚕️','doctor',20],['👷','builder',20],['🏪','shop',20],['🏥','hospital',20],['🎬','cinema',20],['🏫','school',20],
     ['👨','man',20],['👩','woman',20],['👦','boy',20],['👧','girl',20],['🚗','car',20],
     ['🚒','fire truck',50,'rare'],['🚓','police car',50,'rare'],['🚑','ambulance',50,'rare'],['🚌','bus',100,'special'] ]},
@@ -43,8 +43,10 @@ export const slug = w => w.toLowerCase().replace(/[^a-z]+/g, "-");   // "teddy b
 export const STICKERS = {};
 SETS.forEach(s => s.items.forEach(([e,w,p,r]) => STICKERS[s.id+':'+w] = { key:s.id+':'+w, e, w, price:p, rarity:r||'common', set:s.id,
   img: (ART[s.id] || []).includes(slug(w)) ? `img/stickers/${s.id}/${slug(w)}.png` : null }));
-// a set's icon is the sticker it is named after (cow for Farm, fox for Forest...)
-SETS.forEach(s => { const it = s.items.find(([e]) => e === s.icon); s.img = it ? STICKERS[s.id + ':' + it[1]].img : null; });
+// a set's icon is its own picture when it has one (img/icons/<set>.png: the city's houses, the owner, 2026-12-12: «надо заменить на иконку города. пожарная машина там выглядит странно»),
+// else the sticker it is named after (cow for Farm, fox for Forest...)
+SETS.forEach(s => { const it = s.items.find(([e]) => e === s.icon);
+  s.img = (ICON_ART || []).includes(s.id) ? `img/icons/${s.id}.png` : it ? STICKERS[s.id + ':' + it[1]].img : null; });
 export const pic = o => o && o.img ? `<img class="spic" src="${o.img}" alt="" draggable="false">` : (o ? o.e : '');
 export const iconOf = s => s.img ? pic(s) : s.icon;
 export const STICKER_N = Object.keys(STICKERS).length;
@@ -233,7 +235,7 @@ export const SCENES = [
   { id:'home', css:'home', icon:'🛋️', bg:'#c9b3e6', deco:[['🖼️',180,80,110],['🪴',1080,300,150],['💡',620,10,70]] },
   { id:'kitchen', css:'kitchen', icon:'🍳', bg:'#ffe08a', deco:[['🪟',560,50,150],['🫖',150,250,90],['🍽️',980,260,90]] },
   { id:'space', css:'space', icon:'🚀', bg:'#5a5fb0', deco:[['🪐',120,70,120],['⭐',1040,60,60],['⭐',640,40,44],['🌑',980,430,140]] },
-  { id:'city', css:'city', icon:'🚒', bg:'#8fb8d8', deco:[['🌳',40,330,150],['🚦',1110,250,130],['☁️',380,130,90],['☁️',820,150,80]] },
+  { id:'city', css:'city', icon:'🏙️', bg:'#8fb8d8', deco:[['🌳',40,330,150],['🚦',1110,250,130],['☁️',380,130,90],['☁️',820,150,80]] },
 ];
 
 /* ---- rare and special stickers (SPEC 3.6, 3.7) ----

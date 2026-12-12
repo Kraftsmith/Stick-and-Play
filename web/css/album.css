@@ -44,7 +44,7 @@
 #album.sleep .sleepmsg { display: block; }
 .sleepmsg .m { font-size: 150px; }
 .sleepmsg .t { font-size: 46px; font-weight: 800; margin: 10px 0 30px; text-shadow: 0 3px 10px rgba(0,0,0,.5); }
-#album.sleep .shelf, #album.sleep .scenetabs { pointer-events: none; opacity: .4; }
+#album.sleep .shelf, #album.sleep .scenetabs, #album.sleep .shelfarr { pointer-events: none; opacity: .4; }
 .sleepmsg .keepon { font-size: 30px; padding: 14px 30px; margin-bottom: 16px; }
 
 /* Album artwork lives in backgrounds, underneath all draggable stickers. */
@@ -303,3 +303,16 @@
 .buybtn.paylock { background: linear-gradient(#f5f1e6, #ddd6c6); box-shadow: 0 7px 0 #b9b09c; }
 .buybtn.paylock:active { box-shadow: 0 2px 0 #b9b09c; }
 .buybtn.paylock .ic { font-size: 64px; }
+
+/* the arrows that page the shelf (the owner, 2026-12-12: "надо добавить контроллы чтобы листать стикеры и это будет объяснять игроку что там еще есть стикеры"):
+   round paper buttons at the window's edges, level with the stickers; one shows only while there are more stickers its
+   way, and the right one nudges sideways a few times, so the child sees the shelf goes on */
+.shelfarr { position: absolute; z-index: 6; bottom: 56px; width: 68px; height: 68px; padding: 0; border-radius: 50%;
+  display: grid; place-items: center; font-size: 34px; color: var(--ink); background: var(--paper); border: 3px solid #fff;
+  box-shadow: 0 5px 0 #d7d3bd, 0 8px 18px #44535226; cursor: pointer; transition: opacity .2s; }
+.shelfarr.l { left: calc(14px + var(--el)); }
+.shelfarr.r { right: calc(14px + var(--er)); }
+.shelfarr:active { transform: translateY(3px); box-shadow: 0 2px 0 #d7d3bd; }
+.shelfarr.off { opacity: 0; pointer-events: none; }
+.shelfarr.r:not(.off) { animation: shelfnudge 1.2s ease-in-out .8s 3; }
+@keyframes shelfnudge { 0%, 100% { translate: 0; } 30% { translate: 9px; } 60% { translate: 0; } }
