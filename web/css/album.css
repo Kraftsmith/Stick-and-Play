@@ -44,7 +44,7 @@
 #album.sleep .sleepmsg { display: block; }
 .sleepmsg .m { font-size: 150px; }
 .sleepmsg .t { font-size: 46px; font-weight: 800; margin: 10px 0 30px; text-shadow: 0 3px 10px rgba(0,0,0,.5); }
-#album.sleep .shelf, #album.sleep .scenetabs { pointer-events: none; opacity: .4; }
+#album.sleep .shelf, #album.sleep .scenetabs, #album.sleep .shelfarr { pointer-events: none; opacity: .4; }
 .sleepmsg .keepon { font-size: 30px; padding: 14px 30px; margin-bottom: 16px; }
 
 /* Album artwork lives in backgrounds, underneath all draggable stickers. */
@@ -81,12 +81,13 @@
 .sleepmsg .t { font-size: 38px; line-height: 1.35; color: #fff4d9; text-shadow: none; margin: 12px 0 22px; }
 #album.sleep .placed::after { animation-duration: 6s; }
 
-/* 8 albums */
+/* 9 albums */
 .scene.forest { background: radial-gradient(ellipse at 50% 120%, #4f8a55 0 38%, transparent 39%), linear-gradient(#cfe8d2 0 52%, #7fb683 52% 70%, #5d9a63 70%); }
 .scene.savanna { background: radial-gradient(ellipse at 30% 105%, #c9a04e 0 30%, transparent 31%), linear-gradient(#ffe7b3, #ffd27d 55%, #e2b866 55% 72%, #d4a650 72%); }
 .scene.home { background: repeating-linear-gradient(90deg, #ece2f6 0 80px, #e4d7f1 80px 160px) 0 0 / 100% 66% no-repeat, linear-gradient(#e7dcf3 0 66%, #b98f6a 66% 68%, #c99d75 68%); }
 .scene.kitchen { background: linear-gradient(#fff6dc 0 50%, transparent 50%), repeating-conic-gradient(#ffffff 0 25%, #ffe7a8 0 50%) 0 0 / 80px 80px; }
 .scene.space { background: radial-gradient(ellipse at 50% 125%, #cfc7e6 0 40%, transparent 41%), radial-gradient(circle at 20% 22%, #ffffff 0 2px, transparent 3px) 0 0 / 190px 150px, radial-gradient(circle at 70% 60%, #fff6c9 0 2px, transparent 3px) 0 0 / 230px 170px, linear-gradient(#2c2f6b, #5a5fb0); }
+.scene.city { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1280 620'%3E%3Cg fill='%23c9d6e6'%3E%3Cpath d='M0 470V300H90V250H170V470Z'/%3E%3Cpath d='M230 470V210H330V470Z'/%3E%3Cpath d='M900 470V230H990V190H1060V470Z'/%3E%3Cpath d='M1120 470V280H1280V470Z'/%3E%3C/g%3E%3Cg fill='%23eef3f9'%3E%3Crect x='110' y='280' width='34' height='40'/%3E%3Crect x='255' y='240' width='30' height='38'/%3E%3Crect x='255' y='310' width='30' height='38'/%3E%3Crect x='930' y='260' width='30' height='38'/%3E%3Crect x='1150' y='310' width='34' height='40'/%3E%3C/g%3E%3Cpath fill='%237a8696' d='M0 470H1280V620H0Z'/%3E%3Cpath fill='%23a9b3bf' d='M0 470H1280V492H0Z'/%3E%3Cpath stroke='%23f4f1e6' stroke-width='10' stroke-dasharray='70 60' d='M0 560H1280'/%3E%3C/svg%3E"), linear-gradient(#bfe0f5, #e6f2fa 75%); }
 .scene.kitchen::before { content: ''; position: absolute; left: 0; right: 0; top: 46%; height: 26px; background: #e2a35b; box-shadow: 0 6px 0 #c4843f; }
 .st.cup::before { content: ''; position: absolute; left: -12px; top: -14px; width: 30px; height: 30px; background: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2048%2048%22%20aria-hidden%3D%22true%22%3E%3Cpath%20d%3D%22M14%2040h20v4H14z%22%20fill%3D%22%23c98a1a%22%2F%3E%3Cpath%20d%3D%22M14%2038h20v4H14z%22%20fill%3D%22%23e9a832%22%2F%3E%3Cpath%20d%3D%22M20%2030h8v9h-8z%22%20fill%3D%22%23e9a832%22%2F%3E%3Cpath%20d%3D%22M12%206h24v12a12%2012%200%200%201-24%200z%22%20fill%3D%22%23e9a832%22%2F%3E%3Cpath%20d%3D%22M12%204h24v12a12%2012%200%200%201-24%200z%22%20fill%3D%22%23ffd25f%22%2F%3E%3Cpath%20d%3D%22M12%209H6v4a7%207%200%200%200%207%207M36%209h6v4a7%207%200%200%201-7%207%22%20fill%3D%22none%22%20stroke%3D%22%23e9a832%22%20stroke-width%3D%224%22%2F%3E%3Cpath%20d%3D%22M19%209v8%22%20stroke%3D%22%23fff4c4%22%20stroke-width%3D%223%22%20stroke-linecap%3D%22round%22%2F%3E%3C%2Fsvg%3E") center / contain no-repeat; }
 .scenetabs { gap: 12px; }
@@ -302,3 +303,16 @@
 .buybtn.paylock { background: linear-gradient(#f5f1e6, #ddd6c6); box-shadow: 0 7px 0 #b9b09c; }
 .buybtn.paylock:active { box-shadow: 0 2px 0 #b9b09c; }
 .buybtn.paylock .ic { font-size: 64px; }
+
+/* the arrows that page the shelf (the owner, 2026-12-12: "надо добавить контроллы чтобы листать стикеры и это будет объяснять игроку что там еще есть стикеры"):
+   round paper buttons at the window's edges, level with the stickers; one shows only while there are more stickers its
+   way, and the right one nudges sideways a few times, so the child sees the shelf goes on */
+.shelfarr { position: absolute; z-index: 6; bottom: 56px; width: 68px; height: 68px; padding: 0; border-radius: 50%;
+  display: grid; place-items: center; font-size: 34px; color: var(--ink); background: var(--paper); border: 3px solid #fff;
+  box-shadow: 0 5px 0 #d7d3bd, 0 8px 18px #44535226; cursor: pointer; transition: opacity .2s; }
+.shelfarr.l { left: calc(14px + var(--el)); }
+.shelfarr.r { right: calc(14px + var(--er)); }
+.shelfarr:active { transform: translateY(3px); box-shadow: 0 2px 0 #d7d3bd; }
+.shelfarr.off { opacity: 0; pointer-events: none; }
+.shelfarr.r:not(.off) { animation: shelfnudge 1.2s ease-in-out .8s 3; }
+@keyframes shelfnudge { 0%, 100% { translate: 0; } 30% { translate: 9px; } 60% { translate: 0; } }

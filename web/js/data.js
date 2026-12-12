@@ -1,11 +1,12 @@
 // Content of the app: sticker sets, vocabulary, letters, letter teams, lesson tracks, album pages, the economy.
 // No DOM here: app/voice.js imports this file in Node to know every line the voice must say.
-import { ART } from './gen/art.js';
+import { ART, ICON_ART } from './gen/art.js';
 import { I } from './icons.js';
 import { SPEC_LESSONS, specTeaches } from './level1.js';
 
 // Albums = sticker sets = vocabulary themes. Every sticker is an English word.
-// The first 8 items of a set are the theme's lesson words; then 3 rare and 1 special sticker.
+// The first 8 items of a set are the theme's lesson words; then 3 rare and 1 special sticker. The city has 5 more common
+// stickers after its 8 (man, woman, boy, girl, car; the owner, 2026-12-12): album stickers, not taught in its lessons.
 // group: odd-one-out never mixes two animal themes (a fox is not "odd" among farm animals).
 export const SETS = [
   { id:'farm', name:'Farm', ru:'Ферма', icon:'🐄', group:'animals', items:[
@@ -32,18 +33,25 @@ export const SETS = [
   { id:'space', name:'Space', ru:'Космос', icon:'🚀', group:'things', items:[
     ['☀️','sun',20],['🌙','moon',20],['⭐','star',20],['🪐','planet',20],['🌍','Earth',20],['🚀','rocket',20],['🧑‍🚀','astronaut',20],['👽','alien',20],
     ['☄️','comet',50,'rare'],['🛰️','satellite',50,'rare'],['🚙','rover',50,'rare'],['🛸','UFO',100,'special'] ]},
+  // the city (Specs/features/city.md): four people at work, then four buildings, then (album only) five townspeople and an ordinary car; the rare ones are the three cars with a siren
+  { id:'city', name:'City', ru:'Город', icon:'🏙️', group:'things', items:[
+    ['🧑‍🚒','firefighter',20],['👮','police officer',20],['🧑‍⚕️','doctor',20],['👷','builder',20],['🏪','shop',20],['🏥','hospital',20],['🎬','cinema',20],['🏫','school',20],
+    ['👨','man',20],['👩','woman',20],['👦','boy',20],['👧','girl',20],['🚗','car',20],
+    ['🚒','fire truck',50,'rare'],['🚓','police car',50,'rare'],['🚑','ambulance',50,'rare'],['🚌','bus',100,'special'] ]},
 ];
 export const slug = w => w.toLowerCase().replace(/[^a-z]+/g, "-");   // "teddy bear" -> teddy-bear.png
 export const STICKERS = {};
 SETS.forEach(s => s.items.forEach(([e,w,p,r]) => STICKERS[s.id+':'+w] = { key:s.id+':'+w, e, w, price:p, rarity:r||'common', set:s.id,
   img: (ART[s.id] || []).includes(slug(w)) ? `img/stickers/${s.id}/${slug(w)}.png` : null }));
-// a set's icon is the sticker it is named after (cow for Farm, fox for Forest...)
-SETS.forEach(s => { const it = s.items.find(([e]) => e === s.icon); s.img = it ? STICKERS[s.id + ':' + it[1]].img : null; });
+// a set's icon is its own picture when it has one (img/icons/<set>.png: the city's houses, the owner, 2026-12-12: «надо заменить на иконку города. пожарная машина там выглядит странно»),
+// else the sticker it is named after (cow for Farm, fox for Forest...)
+SETS.forEach(s => { const it = s.items.find(([e]) => e === s.icon);
+  s.img = (ICON_ART || []).includes(s.id) ? `img/icons/${s.id}.png` : it ? STICKERS[s.id + ':' + it[1]].img : null; });
 export const pic = o => o && o.img ? `<img class="spic" src="${o.img}" alt="" draggable="false">` : (o ? o.e : '');
 export const iconOf = s => s.img ? pic(s) : s.icon;
 export const STICKER_N = Object.keys(STICKERS).length;
 
-// Vocabulary: 8 themes × 8 words, studied in this order (the same order as the albums). The lessons of the spec
+// Vocabulary: 9 themes × 8 words (the city came ninth on 2026-12-12), studied in this order (the same order as the albums). The lessons of the spec
 // (level1.js) teach the theme's rare and special stickers too: the farm and the forest have 12 words each.
 export const THEME_ORDER = SETS.map(s => s.id);
 export const THEME_META = Object.fromEntries(SETS.map(s => [s.id, [s.icon, s.name]]));
@@ -89,6 +97,7 @@ export const SHAPES = [
   ['triangle', 'M300 115 L495 470 L105 470 Z'],
   ['zigzag', 'M85 445 L192 160 L300 445 L408 160 L515 445'],
   ['star', starPath],
+  ['rectangle', 'M150 175 H450 V425 H150 Z'],   // the city: a house, a window, a door
 ];
 // the shape as the picture in a circle of the lesson path
 export const shapeIcon = i => `<svg class="ic" viewBox="0 0 600 600" aria-hidden="true"><path d="${SHAPES[i][1]}" fill="none" stroke="#f28743" stroke-width="58" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
@@ -138,13 +147,13 @@ export function mkTrack(title, sayTxt, islands) {
 // a game on the path: its own circle right after the lesson it belongs to (SPEC 3.1)
 const game = (g, of) => ({ kind: 'game', game: g, of, theme: of.theme, level: of.level, icon: I[g] });
 // Level 1: words only (decided 2026-11-13: letters are too early here).
-// A theme the spec has written (level1.js SPEC_LESSONS: the farm, the forest) has the spec's lessons: groups of tasks with the games
+// A theme the spec has written (level1.js SPEC_LESSONS: the farm, the forest, the city) has the spec's lessons: groups of tasks with the games
 // among them, no game circles of their own (Specs/features/level-1-lessons.md). The other themes, until their spec comes,
 // are as in 0.8.2: 5 lessons and a game after each: words 1–4, pairs, the theme's shape, lines, words 5–8, pairs, the
 // shape again, lines, review, race. Progress is stored by circle number: the farm's 10 circles became 3 in 0.8.3 and
 // doc.js moveFarm moved the saved progress (document format 3, state.js progV 4); the forest's became 3 in 0.9.1,
 // doc.js moveForest (document format 4, progV 5).
-export const PZ_LEVEL_BY_THEME = [1, 1, 2, 2, 2, 3, 3, 3];
+export const PZ_LEVEL_BY_THEME = [1, 1, 2, 2, 2, 3, 3, 3, 3];
 // a lesson of the spec: its first new word is its picture on the path; a lesson with no new words is a review
 function specLesson(t, ti, level, spec, n) {
   const teaches = specTeaches(spec);
@@ -226,6 +235,7 @@ export const SCENES = [
   { id:'home', css:'home', icon:'🛋️', bg:'#c9b3e6', deco:[['🖼️',180,80,110],['🪴',1080,300,150],['💡',620,10,70]] },
   { id:'kitchen', css:'kitchen', icon:'🍳', bg:'#ffe08a', deco:[['🪟',560,50,150],['🫖',150,250,90],['🍽️',980,260,90]] },
   { id:'space', css:'space', icon:'🚀', bg:'#5a5fb0', deco:[['🪐',120,70,120],['⭐',1040,60,60],['⭐',640,40,44],['🌑',980,430,140]] },
+  { id:'city', css:'city', icon:'🏙️', bg:'#8fb8d8', deco:[['🌳',40,330,150],['🚦',1110,250,130],['☁️',380,130,90],['☁️',820,150,80]] },
 ];
 
 /* ---- rare and special stickers (SPEC 3.6, 3.7) ----
@@ -269,6 +279,10 @@ export const STICKER_FX = {
   'space:satellite':     { snd: 'three short friendly satellite beeps' },
   'space:rover':         { snd: 'a small robot rover motor whirring and a happy beep' },
   'space:UFO':           { snd: 'a friendly cartoon flying saucer hovering, a wobbly woo-woo sound, short', move: 'swim', act: 'spin', burst: 'stars' },
+  'city:fire truck':     { snd: 'a fire truck siren, a short wail, cartoon, not loud' },
+  'city:police car':     { snd: 'a police car siren, two short wee-woo, cartoon, not loud' },
+  'city:ambulance':      { snd: 'an ambulance siren, a short hi-lo nee-naw, cartoon, not loud' },
+  'city:bus':            { snd: 'a friendly cartoon bus horn honks twice, beep beep', move: 'trot', act: 'jump', burst: 'smoke' },
 };
 // the file app/sfx.js writes for a sticker: "toys:nesting dolls" -> audio/sfx/toys-nesting-dolls.mp3
 export const sfxFile = key => 'audio/sfx/' + key.toLowerCase().replace(/[^a-z0-9]+/g, '-') + '.mp3';

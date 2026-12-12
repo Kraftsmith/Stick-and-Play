@@ -3,6 +3,7 @@ import { VOICE } from '../web/js/gen/voice.js';
 import { SFX } from '../web/js/gen/sfx.js';
 import { I } from '../web/js/icons.js';
 import { STICKERS } from '../web/js/data.js';
+import { ICON_ART } from '../web/js/gen/art.js';
 
 const WEB = '../web/';
 // the header: the family's page for a browser that is signed in (Specs/features/account.md 3.7). No request is made: the
@@ -76,6 +77,7 @@ const ALBUMS = [
   ['Home', 'home', ['sofa', 'clock'], ['chair', 'bed', 'TV', 'window', 'Christmas tree']],
   ['Kitchen', 'kitchen', ['apple', 'pizza'], ['banana', 'cheese', 'milk', 'egg', 'cake']],
   ['Space', 'space', ['rocket', 'planet'], ['sun', 'moon', 'astronaut', 'comet', 'UFO']],
+  ['City', 'city', ['firefighter', 'school'], ['police officer', 'shop', 'fire truck', 'ambulance', 'bus']],
 ];
 const DEFAULT_ALBUM = 'toys';
 const SPOTS = [[20, 68], [80, 64]];   // where the two stickers lie: x %, y % of the page
@@ -201,17 +203,19 @@ async function demo() {
   if (run === demoRun) finger.style.opacity = 0;
 }
 
-/* ---- the Stick panel: four albums as they look in the game: the tabs of all eight, stickers on the page, the shelf ---- */
+/* ---- the Stick panel: four albums as they look in the game: the tabs of all nine, stickers on the page, the shelf ---- */
 {
+  // a tab shows the set's own icon when it has one (img/icons/<set>.png, the city), else the sticker named here
   const TABS = { farm: ['cow', '#9fdc7c'], forest: ['fox', '#5f9e6e'], sea: ['whale', '#3aa4d8'], savanna: ['lion', '#e8b85a'],
-    toys: ['teddy bear', '#ffd0e0'], home: ['sofa', '#c9b3e6'], kitchen: ['apple', '#ffe08a'], space: ['rocket', '#5a5fb0'] };
+    toys: ['teddy bear', '#ffd0e0'], home: ['sofa', '#c9b3e6'], kitchen: ['apple', '#ffe08a'], space: ['rocket', '#5a5fb0'],
+    city: ['fire truck', '#8fb8d8'] };
   const AT = [[20, 62, 17], [66, 58, 19], [44, 74, 15], [86, 76, 14]];   // the stickers on the page: x %, y %, width in cqw
   const pic = (set, w) => `<img src="${img(set, w)}" alt="">`;
   const DRIFT = [.05, -.04, -.06, .04];   // parallax: how far each album drifts as the page scrolls
   $('#fan').innerHTML = ['farm', 'sea', 'forest', 'toys'].map((set, n) => {
     const [, , onPage, inTray] = ALBUMS.find(a => a[1] === set);
     const stuck = [...onPage, inTray[0], inTray[1]];
-    const tabs = ALBUMS.map(([, id]) => `<i${id === set ? ' class="on"' : ''} style="background:${TABS[id][1]}">${pic(id, TABS[id][0])}</i>`).join('');
+    const tabs = ALBUMS.map(([, id]) => `<i${id === set ? ' class="on"' : ''} style="background:${TABS[id][1]}">${(ICON_ART || []).includes(id) ? `<img src="${WEB}img/icons/${id}.png" alt="">` : pic(id, TABS[id][0])}</i>`).join('');
     const placed = stuck.map((w, i) => `<img class="mst" src="${img(set, w)}" alt="" style="left:${AT[i][0]}%;top:${AT[i][1]}%;width:${AT[i][2]}cqw">`).join('');
     // the shelf: a sticker on the page has a tick, one not bought yet is pale and has its price
     const shelf = [onPage[0], inTray[0], inTray[1], inTray[2], onPage[1], inTray[3], inTray[4]].map(w => stuck.includes(w)
@@ -221,7 +225,7 @@ async function demo() {
   }).join('');
 }
 
-/* ---- the row of eight albums: a tap on a card opens it in the tablet ---- */
+/* ---- the row of nine albums: a tap on a card opens it in the tablet ---- */
 for (const [name, set, onPage, inTray] of ALBUMS) {
   const pic = document.createElement('div');
   pic.className = 'pic';
@@ -229,7 +233,7 @@ for (const [name, set, onPage, inTray] of ALBUMS) {
   for (const w of [...onPage, inTray[inTray.length - 1]]) pic.appendChild(sticker(set, w));
   const fig = document.createElement('figure');
   fig.appendChild(pic);
-  fig.insertAdjacentHTML('beforeend', `<figcaption>${name}<span>12 stickers</span></figcaption>`);
+  fig.insertAdjacentHTML('beforeend', `<figcaption>${name}<span>${Object.keys(STICKERS).filter(k => k.startsWith(set + ':')).length} stickers</span></figcaption>`);
   const card = document.createElement('div');
   card.className = 'album'; card.dataset.set = set;
   card.appendChild(fig);

@@ -160,7 +160,9 @@ export const known = () => ({ ...learnedBy(isDone), err: S.stats.err || {} });
 export function levelEarned(tr) {
   if (!TRACKS[tr]) return false;   // a placeholder level, no lessons yet (data.js LEVELS)
   const n = LEVELS.findIndex(l => l[0] === tr), before = n > 0 ? LEVELS[n - 1][0] : null;
-  return !before || nextIdx(before) >= TRACKS[before].lessons.length;
+  // a level the child has played in stays open when its level before gets new lessons at the end (a new theme on
+  // level 1, the city, 2026-12-12): a level reached by the child is never closed again (levels/README.md)
+  return !before || nextIdx(before) >= TRACKS[before].lessons.length || Object.keys(S.prog[tr] || {}).length > 0;
 }
 export function levelOpen(tr) {
   if (!TRACKS[tr]) return false;

@@ -43,7 +43,7 @@ export function checkSetComplete(setId) {
   save();
   setTimeout(() => {
     confetti(); say(ph('setDone'), en(set.name + '!'), ph('cup'), ph('showParent'));
-    overlay(`<div class="bigpic">${iconOf(set)}${I.trophy}</div><div class="gain">${set.name}: 12/12</div>
+    overlay(`<div class="bigpic">${iconOf(set)}${I.trophy}</div><div class="gain">${set.name}: ${set.items.length}/${set.items.length}</div>
       <div class="row"><button class="btn to-stick" id="tostick">${I.stick} Stick</button><button class="btn gray" id="cl">${I.close}</button></div>`);
     // already in this album: the button just closes the window
     $('tostick').onclick = () => { if (U.current === 'album' && U.sceneId === setId) { closeOverlay(); renderAlbum(); return; } U.sceneId = setId; go('album'); };
@@ -54,7 +54,7 @@ export function checkSetComplete(setId) {
 /* ================= album ================= */
 // features/stick.md: every album page can be opened, and looks open, with stickers or without; only an album outside the
 // free plan without a sticker of the child's is dimmed (premium.js albumOpen).
-// Its shelf holds all 12 stickers of the set; a sticker not bought (or with every piece on the page) is bought by
+// Its shelf holds all the stickers of the set (12; the city's 17); a sticker not bought (or with every piece on the page) is bought by
 // dragging it onto the page, if the coins are enough.
 let selected = null;   // the tapped sticker (its toolbar is open)
 function sceneData() { return S.scenes[U.sceneId] = S.scenes[U.sceneId] || []; }
@@ -92,6 +92,7 @@ function renderAlbum() {
   hideTools();
   renderShelf();
   $('shelf').scrollLeft = 0;
+  shelfArrows();
   if (timeUp()) { say(ph('sleep')); return; }
   hopAffordable();
   if (!S.stickHint) handHint();
@@ -110,6 +111,18 @@ function renderShelf() {
   }).join('');
   shelf.querySelectorAll('.tk').forEach(t => dragFromShelf(t));
 }
+// the arrows at the shelf's ends (the owner, 2026-12-12: «надо добавить контроллы чтобы листать стикеры и это будет объяснять игроку что там еще есть стикеры»): each shows while there
+// are more stickers its way; a tap pages the shelf by three quarters of what is in sight
+function shelfArrows() {
+  const sh = $('shelf'), max = sh.scrollWidth - sh.clientWidth;
+  $('shelfL').classList.toggle('off', sh.scrollLeft <= 4);
+  $('shelfR').classList.toggle('off', sh.scrollLeft >= max - 4);
+}
+$('shelf').addEventListener('scroll', shelfArrows, { passive: true });
+addEventListener('resize', () => { if (U.current === 'album') shelfArrows(); });
+[['shelfL', -1], ['shelfR', 1]].forEach(([id, d]) => $(id).onclick = () => {
+  const sh = $('shelf'); sfx.pop(); sh.scrollBy({ left: d * sh.clientWidth * .75, behavior: 'smooth' });
+});
 // on entering: the stickers the coins are enough for hop once, one after another (features/stick.md 4)
 function hopAffordable() {
   [...$('shelf').querySelectorAll('.tk.can:not(.have)')]
