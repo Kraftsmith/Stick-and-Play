@@ -58,6 +58,21 @@
 
 - 12 стикеров: `Art/stickers/city/<слово>.png`, шаблон и эталон стиля как у остальных (SPEC 6). Люди — целиком, в форме своей профессии, дружелюбные; здания — фасадом, с понятным признаком (крест у аптеки, касса у кинотеатра).
 - Фон: `Art/backgrounds/city.png`. В середине пусто, чтобы было куда клеить.
+- **Промпты для Codex CLI** (2026-12-12). Общая часть, как у остальных наборов, с эталоном `Art/style-ref-horse.png`: «A single cute children's sticker of {что}. Flat vector cartoon illustration for kids aged 4–6, soft gentle shading, rounded shapes, warm pastel colors, big friendly eyes, rosy cheeks, clean dark-brown outlines, thick white die-cut sticker border, transparent background, centered, fills about 85% of the square, no text.» Здания и машины — с лицом, как часы и паровоз в других наборах. {что}:
+  - firefighter — a smiling young firefighter in a red helmet and a tan suit with yellow reflective stripes, full body, waving
+  - police officer — a smiling young police officer in a dark blue uniform and cap with a gold badge, full body, waving
+  - doctor — a smiling young doctor in a white coat with a stethoscope, full body, waving
+  - builder — a smiling young builder in a yellow hard hat and an orange safety vest, holding a hammer, full body
+  - shop — a small friendly shop building with a striped awning, a big shop window with fruit and toys, a happy face on the front
+  - pharmacy — a small friendly pharmacy building with a big green cross sign, a happy face on the front
+  - cinema — a small friendly cinema building with a marquee of light bulbs, a film reel and a popcorn box by the door, a happy face
+  - school — a small friendly school building with a clock and a bell on the roof, a happy face on the front
+  - fire truck — a cheerful red fire truck with a ladder and a siren light, side view, a happy face
+  - police car — a cheerful blue and white police car with a red and blue siren light, side view, a happy face
+  - ambulance — a cheerful white ambulance with a red cross and a siren light, side view, a happy face
+  - bus — a cheerful yellow city bus, side view, a happy face
+  - фон `city` — the same style as the other album backgrounds: a sunny city street, houses and shops at the sides and far away, a road at the bottom, an empty open middle for stickers, no people, no cars, no text; 3:2
+- Пробный пожарный сгенерирован 2026-12-12 в Canva (тот же промпт, зелёный фон) и в стиле совпал с набором; в проект не взят: из этой сессии Canva отдаёт только превью 200×200.
 - Пока картинок нет, стикер показывается эмодзи, а страница — нарисованной в CSS улицей (`.scene.city` в `web/css/album.css`).
 - На сайте «City» не добавлен: лента альбомов и цифры (96 стикеров, 8 альбомов) показывают только нарисованные стикеры. Добавить вместе с картинками.
 
