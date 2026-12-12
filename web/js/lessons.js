@@ -209,7 +209,9 @@ function rewardCard({ stars, lvDone = false, lvNo = 0, delay, play }) {
     if (lvDone) [[180, 220], [1100, 200], [230, 560], [1050, 540], [140, 390], [1140, 380], [300, 90], [980, 80]].forEach(([x, y], k) =>
       setTimeout(() => { if (L === me && $('overlay').classList.contains('on')) firework(x, y, $('overlay')); }, 300 + k * 330));
     countUp($('totalN'), from, to, () => {
-      if (L !== me || !ts || !ts.isConnected) return;
+      // the card may be closed by now: a child who tapped Play while the number ran is already in the next task, and
+      // «Можно выбрать стикер!» said there cut its instruction short («Перетащи картинку к её тени!»; 0.9.5)
+      if (L !== me || !ts || !ts.isConnected || !$('overlay').classList.contains('on')) return;
       // Play stays centred while the number runs; when Stick comes in, Play slides aside instead of jumping
       const playBtn = $('nextl'), x0 = playBtn.offsetLeft;
       ts.classList.remove('later'); ts.classList.add('appear');
