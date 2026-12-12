@@ -143,7 +143,7 @@ export function mkTrack(title, sayTxt, islands) {
 // a game on the path: its own circle right after the lesson it belongs to (SPEC 3.1)
 const game = (g, of) => ({ kind: 'game', game: g, of, theme: of.theme, level: of.level, icon: I[g] });
 // Level 1: words only (decided 2026-11-13: letters are too early here).
-// A theme the spec has written (level1.js SPEC_LESSONS: the farm, the forest) has the spec's lessons: groups of tasks with the games
+// A theme the spec has written (level1.js SPEC_LESSONS: the farm, the forest, the city) has the spec's lessons: groups of tasks with the games
 // among them, no game circles of their own (Specs/features/level-1-lessons.md). The other themes, until their spec comes,
 // are as in 0.8.2: 5 lessons and a game after each: words 1–4, pairs, the theme's shape, lines, words 5–8, pairs, the
 // shape again, lines, review, race. Progress is stored by circle number: the farm's 10 circles became 3 in 0.8.3 and

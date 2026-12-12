@@ -249,6 +249,9 @@
 /* the word's balls in one row under the picture: a row is what the child has to build (an L of three read as "put them like this") */
 .lbar { display: flex; flex-wrap: nowrap; justify-content: center; gap: 6px; }
 .lbar b { width: 28px; height: 28px; flex: none; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #ffffffb0 0 14%, transparent 34%), var(--c); box-shadow: inset 0 -3px 0 #0002; }
+/* a long word (the city's ambulance, 9 balls) gets smaller balls, so the row stays inside the card */
+.lbar:has(b:nth-child(7)) { gap: 3px; }
+.lbar:has(b:nth-child(7)) b { width: 17px; height: 17px; }
 .lcard.fresh { animation: pop .4s; }
 .lcard.bump { animation: bump .45s; }
 .lcard.got { background: #e4f4d6; box-shadow: 0 6px 0 #9cc788; }
